@@ -1,0 +1,8 @@
+{# Template padrão de formulário do projeto ({{ form }}). #}
+{% if form.non_field_errors %}
+  <div class="mb-5">{% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}</div>
+{% endif %}
+{% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+<div class="space-y-5">
+  {% for campo in form.visible_fields %}{{ campo.as_field_group }}{% endfor %}
+</div>

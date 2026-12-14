@@ -1,0 +1,5 @@
+{% comment %}
+Badge. texto, tipo (neutro|primario|sucesso|aviso|perigo; padrão neutro), icone.
+O texto sempre diz o estado: a cor só reforça (regra de acessibilidade do projeto).
+{% endcomment %}
+<span class="badge badge-{{ tipo|default:'neutro' }}">{% if icone %}{% icon icone %}{% endif %}{{ texto }}</span>

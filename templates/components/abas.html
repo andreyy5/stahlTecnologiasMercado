@@ -1,0 +1,19 @@
+{% comment %}
+Abas. Uso:
+  {% componente "abas" abas=abas inicial="resumo" %}
+    <div x-show="aba === 'resumo'" role="tabpanel">...</div>
+  {% endcomponente %}
+  abas: lista de pares (id, rótulo). Setas ←/→ trocam de aba (padrão WAI-ARIA).
+{% endcomment %}
+<div x-data="abas('{{ inicial|default:abas.0.0|escapejs }}')">
+  <div role="tablist" class="flex gap-1 overflow-x-auto border-b border-border" @keydown.arrow-right.prevent="mover(1)" @keydown.arrow-left.prevent="mover(-1)">
+    {% for id, rotulo in abas %}
+      <button type="button" role="tab" data-aba="{{ id }}"
+              :aria-selected="(aba === '{{ id|escapejs }}').toString()" :tabindex="aba === '{{ id|escapejs }}' ? 0 : -1"
+              @click="aba = '{{ id|escapejs }}'"
+              class="-mb-px h-10 shrink-0 cursor-pointer border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150"
+              :class="aba === '{{ id|escapejs }}' ? 'border-primary text-fg' : 'border-transparent text-muted hover:text-fg'">{{ rotulo }}</button>
+    {% endfor %}
+  </div>
+  <div class="pt-4">{{ conteudo }}</div>
+</div>

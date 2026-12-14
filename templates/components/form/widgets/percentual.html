@@ -1,0 +1,5 @@
+{# Número com sufixo "%" (InputPercentual). #}
+<div class="campo-adorno">
+  <input type="{{ widget.type }}" name="{{ widget.name }}" inputmode="decimal" class="pr-9"{% if widget.value != None %} value="{{ widget.value|stringformat:'s' }}"{% endif %}{% include "django/forms/widgets/attrs.html" %}>
+  <span class="right-3" aria-hidden="true">%</span>
+</div>

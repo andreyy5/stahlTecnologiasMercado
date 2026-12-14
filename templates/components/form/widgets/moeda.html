@@ -1,0 +1,8 @@
+{# Campo de dinheiro (InputMoeda). Exibe "1.234,56"; envia "1234.56" no input oculto. #}
+<div class="campo-adorno" x-data="campoMoeda('{{ widget.value|default_if_none:''|escapejs }}')">
+  <span class="left-3" aria-hidden="true">R$</span>
+  <input type="text" inputmode="numeric" autocomplete="off" class="pl-10 text-right tabular"
+         value="{% if widget.value %}{{ widget.value|numero:2 }}{% endif %}"
+         :value="exibicao" @input="digitar($event)"{% include "django/forms/widgets/attrs.html" %}>
+  <input type="hidden" name="{{ widget.name }}" :value="valor" value="{{ widget.value|default_if_none:'' }}">
+</div>

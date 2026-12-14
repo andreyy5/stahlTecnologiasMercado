@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{# Vitrine dos componentes (/ui/). Só existe com DEBUG ligado. #}
+
+{% block conteudo %}
+<div class="space-y-12">
+
+  <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="max-w-2xl text-muted">Todos os componentes do sistema, para validar o visual nos dois temas antes de construir as telas. Troque o tema aqui ou no topo.</p>
+      <nav class="mt-4 flex flex-wrap gap-1" aria-label="Seções da página">
+        {% for ancora, rotulo in secoes %}<a href="#{{ ancora }}" class="chip">{{ rotulo }}</a>{% endfor %}
+      </nav>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" class="btn btn-secundario" @click="$store.tema.definir('claro')">{% icon "sun" %}Claro</button>
+      <button type="button" class="btn btn-secundario" @click="$store.tema.definir('escuro')">{% icon "moon" %}Escuro</button>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ cores #}
+  <section id="cores" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Cores (tokens)</h2>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-page"></div><p class="p-3 text-xs"><b class="block text-sm">page</b>--bg</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-surface"></div><p class="p-3 text-xs"><b class="block text-sm">surface</b>--surface</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-surface-2"></div><p class="p-3 text-xs"><b class="block text-sm">surface-2</b>--surface-2</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-border"></div><p class="p-3 text-xs"><b class="block text-sm">border</b>--border</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-fg"></div><p class="p-3 text-xs"><b class="block text-sm">fg</b>--text</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-muted"></div><p class="p-3 text-xs"><b class="block text-sm">muted</b>--text-muted</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-primary"></div><p class="p-3 text-xs"><b class="block text-sm">primary</b>--primary</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-primary-hover"></div><p class="p-3 text-xs"><b class="block text-sm">primary-hover</b>--primary-hover</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-primary-soft"></div><p class="p-3 text-xs"><b class="block text-sm">primary-soft</b>--primary-soft</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-primary-solid"></div><p class="p-3 text-xs"><b class="block text-sm">primary-solid</b>fundo do botão</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-primary-solid-hover"></div><p class="p-3 text-xs"><b class="block text-sm">primary-solid-hover</b>botão (hover)</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-campo"></div><p class="p-3 text-xs"><b class="block text-sm">campo</b>fundo dos campos</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-success"></div><p class="p-3 text-xs"><b class="block text-sm">success</b>--success</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-warning"></div><p class="p-3 text-xs"><b class="block text-sm">warning</b>--warning</p></div>
+      <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-danger"></div><p class="p-3 text-xs"><b class="block text-sm">danger</b>--danger</p></div>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ tipografia #}
+  <section id="tipografia" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Tipografia</h2>
+    <div class="card grid gap-6 p-6 lg:grid-cols-[1fr_auto]">
+      <div class="space-y-3">
+        <p class="text-xs text-muted">12 · Legendas e rótulos auxiliares</p>
+        <p class="text-sm">14 · Texto padrão da interface</p>
+        <p class="text-base">16 · Destaque de parágrafo</p>
+        <p class="text-xl font-semibold">20 · Título de seção</p>
+        <p class="text-2xl font-semibold tracking-tight">24 · Valor de KPI</p>
+        <p class="text-3xl font-semibold tracking-tight">32 · Título de página</p>
+        <p class="text-5xl font-semibold tracking-tight">48 · Total</p>
+      </div>
+      <div class="flex flex-col items-start justify-center gap-1 rounded-xl bg-surface-2 p-6 lg:items-end">
+        <p class="text-xs font-medium tracking-wide text-muted uppercase">Total da venda</p>
+        <p class="text-5xl font-bold tracking-tight text-primary tabular lg:text-6xl">{{ 1234.5|moeda }}</p>
+        <p class="text-sm text-muted tabular">Algarismos tabulares: {{ 1111.11|moeda }} / {{ 8888.88|moeda }}</p>
+      </div>
+    </div>
+    <div class="card flex flex-wrap items-center gap-10 p-6">
+      <div class="text-fg">{% include "components/logo.html" with classe="h-10 w-auto" %}</div>
+      <div class="text-fg">{% include "components/logo_marca.html" with classe="h-10 w-auto" %}</div>
+      <p class="text-xs text-muted">Logo vetorizada: base na cor do texto, acento na cor de destaque do tema.</p>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ botões #}
+  <section id="botoes" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Botões</h2>
+    <div class="card space-y-6 p-6">
+      {% for variante in variantes %}
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="w-24 text-xs text-muted">{{ variante }}</span>
+          {% for tamanho in tamanhos %}
+            {% include "components/botao.html" with texto="Salvar" icone="check" variante=variante tamanho=tamanho %}
+          {% endfor %}
+          {% include "components/botao.html" with icone="plus" variante=variante rotulo="Adicionar" %}
+          {% include "components/botao.html" with texto="Desabilitado" variante=variante desabilitado=True %}
+        </div>
+      {% endfor %}
+      <div class="flex flex-wrap items-center gap-3 border-t border-border pt-6">
+        <span class="w-24 text-xs text-muted">carregando</span>
+        <button type="button" class="btn btn-primario htmx-request">
+          <span class="htmx-indicator">{% icon "loader-circle" classe="animate-spin" %}</span>
+          <span class="icone-normal inline-flex">{% icon "check" %}</span>Salvando...
+        </button>
+        <a href="#botoes" class="btn btn-secundario">{% icon "external-link" %}Link como botão</a>
+        <button type="button" class="btn btn-perigo">{% icon "trash-2" %}Cancelar venda</button>
+      </div>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ campos #}
+  <section id="campos" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Campos de formulário</h2>
+    <div class="grid gap-6 lg:grid-cols-2">
+      {% componente "card" titulo="Normal" subtitulo="Renderizado pelo padrão do projeto" %}
+        <form onsubmit="return false" novalidate>{{ form_valido }}</form>
+      {% endcomponente %}
+      {% componente "card" titulo="Com erros" subtitulo="Ícone + texto, nunca só a cor" %}
+        <form onsubmit="return false" novalidate>{{ form_erro }}</form>
+      {% endcomponente %}
+    </div>
+    {% componente "card" titulo="Campos avulsos" %}
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="rotulo" for="ex-busca">Busca com ícone</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{% icon "search" classe="size-4" %}</span>
+            <input id="ex-busca" type="search" class="campo pl-9" placeholder="Nome ou código de barras">
+          </div>
+        </div>
+        <div>
+          <label class="rotulo" for="ex-select">Seleção</label>
+          <select id="ex-select" class="campo"><option>Dinheiro</option><option>Pix</option><option>Crédito</option></select>
+        </div>
+        <div>
+          <label class="rotulo" for="ex-qtd">Quantidade</label>
+          <input id="ex-qtd" type="number" class="campo" value="3" min="0">
+        </div>
+      </div>
+    {% endcomponente %}
+  </section>
+
+  {# ------------------------------------------------------------ badges e alertas #}
+  <section id="badges" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Badges e alertas</h2>
+    <div class="card flex flex-wrap items-center gap-2 p-6">
+      {% include "components/badge.html" with texto="Neutro" %}
+      {% include "components/badge.html" with texto="Destaque" tipo="primario" icone="star" %}
+      {% include "components/badge.html" with texto="Em estoque" tipo="sucesso" icone="circle-check" %}
+      {% include "components/badge.html" with texto="Estoque baixo" tipo="aviso" icone="triangle-alert" %}
+      {% include "components/badge.html" with texto="Sem estoque" tipo="perigo" icone="circle-x" %}
+      <span class="kbd">F2</span><span class="kbd">Ctrl K</span><span class="kbd">Esc</span>
+    </div>
+    <div class="grid gap-3 lg:grid-cols-2">
+      {% include "components/alerta.html" with tipo="info" titulo="Informação" texto="O caixa fecha automaticamente às 23h." %}
+      {% include "components/alerta.html" with tipo="sucesso" titulo="Tudo certo" texto="A entrada de mercadorias foi confirmada." %}
+      {% include "components/alerta.html" with tipo="aviso" titulo="Atenção" texto="7 produtos estão abaixo do estoque mínimo." %}
+      {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível finalizar" texto="O valor pago é menor que o total da venda." %}
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ KPIs e cards #}
+  <section id="kpis" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">KPIs e cards</h2>
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {% include "components/kpi.html" with rotulo="Faturamento hoje" valor=2847.9|moeda variacao=12.4 legenda="vs. média das terças" icone="trending-up" serie=serie %}
+      {% include "components/kpi.html" with rotulo="Vendas" valor=137|numero variacao=-3.1 legenda="vs. ontem" icone="receipt-text" serie=serie_queda %}
+      {% include "components/kpi.html" with rotulo="Ticket médio" valor=20.79|moeda variacao=0 legenda="estável" icone="shopping-basket" %}
+      {% include "components/kpi.html" with rotulo="Despesas do mês" valor=4120|moeda variacao=8.0 legenda="subir é ruim aqui" icone="wallet" inverter=True %}
+    </div>
+    <div class="grid gap-4 lg:grid-cols-2">
+      {% componente "card" titulo="Card com ações" subtitulo="Cabeçalho, conteúdo e rodapé" icone="package" %}
+        {% slot "acoes" %}<button type="button" class="btn btn-fantasma btn-sm">{% icon "ellipsis" %}<span class="sr-only">Mais ações</span></button>{% endslot %}
+        <p class="text-muted">Conteúdo livre do card. Os slots <code class="text-fg">acoes</code> e <code class="text-fg">rodape</code> são opcionais.</p>
+        {% slot "rodape" %}<button type="button" class="btn btn-secundario">Cancelar</button><button type="button" class="btn btn-primario">Confirmar</button>{% endslot %}
+      {% endcomponente %}
+      {% componente "card" titulo="Card simples" %}
+        <p class="text-muted">Sem ícone e sem rodapé.</p>
+      {% endcomponente %}
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ tabela #}
+  <section id="tabela" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Tabela</h2>
+    {% componente "card" titulo="Produtos" subtitulo="Cabeçalho fixo, zebra suave, valores alinhados" corpo_classe="" %}
+      {% slot "acoes" %}<a href="#tabela" class="btn btn-primario btn-sm">{% icon "plus" %}Novo produto</a>{% endslot %}
+      <div class="max-h-80 overflow-auto">
+        <table class="tabela">
+          <thead><tr><th>Produto</th><th>Código</th><th class="num">Estoque</th><th class="num">Preço</th><th>Situação</th></tr></thead>
+          <tbody>
+            {% for nome, codigo, estoque, preco, situacao in produtos %}
+              <tr>
+                <td class="font-medium">{{ nome }}</td>
+                <td class="text-muted">{{ codigo|default:"sem código" }}</td>
+                <td class="num">{{ estoque|quantidade }}</td>
+                <td class="num">{{ preco|moeda }}</td>
+                <td>
+                  {% if situacao == "ok" %}{% include "components/badge.html" with texto="Em estoque" tipo="sucesso" icone="circle-check" %}
+                  {% elif situacao == "baixo" %}{% include "components/badge.html" with texto="Baixo" tipo="aviso" icone="triangle-alert" %}
+                  {% else %}{% include "components/badge.html" with texto="Zerado" tipo="perigo" icone="circle-x" %}{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% endcomponente %}
+    <div class="grid gap-4 lg:grid-cols-2">
+      {% componente "card" titulo="Tabela vazia" corpo_classe="" %}
+        <table class="tabela"><thead><tr><th>Cliente</th><th class="num">Saldo</th></tr></thead>
+          <tbody>{% include "components/tabela_vazia.html" with colunas=2 icone="users" titulo="Nenhum cliente com fiado" texto="Quando alguém comprar fiado, aparece aqui." %}</tbody>
+        </table>
+      {% endcomponente %}
+      {% componente "card" titulo="Carregando" corpo_classe="" %}
+        {% include "components/esqueleto.html" with tipo="tabela" linhas=4 %}
+      {% endcomponente %}
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ abas #}
+  <section id="abas" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Abas</h2>
+    {% componente "card" %}
+      {% componente "abas" abas=abas inicial="resumo" %}
+        <div x-show="aba === 'resumo'" role="tabpanel"><p class="text-muted">Resumo da venda: 4 itens, total {{ 47.3|moeda }}.</p></div>
+        <div x-show="aba === 'itens'" x-cloak role="tabpanel"><p class="text-muted">Lista de itens da venda.</p></div>
+        <div x-show="aba === 'pagamentos'" x-cloak role="tabpanel"><p class="text-muted">Dinheiro {{ 20|moeda }} · Pix {{ 27.3|moeda }}.</p></div>
+      {% endcomponente %}
+    {% endcomponente %}
+  </section>
+
+  {# ------------------------------------------------------------ modal, bottom sheet e toasts #}
+  <section id="dialogos" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Modal, bottom sheet e toasts</h2>
+    <div class="card flex flex-wrap gap-3 p-6">
+      <button type="button" class="btn btn-secundario" data-abrir-dialogo="exemplo-modal">{% icon "app-window" %}Abrir modal</button>
+      <button type="button" class="btn btn-secundario" data-abrir-dialogo="exemplo-sheet">{% icon "panel-bottom" %}Abrir bottom sheet</button>
+      <span class="hidden w-px bg-border sm:block"></span>
+      <button type="button" class="btn btn-fantasma" onclick="Stahl.toast('Venda finalizada. Troco: R$ 3,50', 'sucesso')">{% icon "circle-check" %}Toast sucesso</button>
+      <button type="button" class="btn btn-fantasma" onclick="Stahl.toast('Produto não encontrado: 7891234', 'erro')">{% icon "circle-alert" %}Toast erro</button>
+      <button type="button" class="btn btn-fantasma" onclick="Stahl.toast('Estoque ficará negativo', 'aviso')">{% icon "triangle-alert" %}Toast aviso</button>
+      <button type="button" class="btn btn-fantasma" onclick="Stahl.toast('Caixa aberto por Andrey', 'info')">{% icon "info" %}Toast info</button>
+    </div>
+
+    {% componente "modal" id="exemplo-modal" titulo="Abrir caixa" descricao="Informe o fundo de troco na gaveta." icone="lock-open" %}
+      <div class="grupo-campo">
+        <label class="rotulo" for="ex-fundo">Valor de abertura</label>
+        <div class="campo-adorno" x-data="campoMoeda('100.00')">
+          <span class="left-3" aria-hidden="true">R$</span>
+          <input id="ex-fundo" type="text" inputmode="numeric" class="pl-10 text-right tabular" :value="exibicao" @input="digitar($event)">
+        </div>
+      </div>
+      {% slot "rodape" %}
+        <button type="button" class="btn btn-secundario" data-fechar-dialogo>Cancelar</button>
+        <button type="button" class="btn btn-primario" data-fechar-dialogo>{% icon "lock-open" %}Abrir caixa</button>
+      {% endslot %}
+    {% endcomponente %}
+
+    {% componente "bottom_sheet" id="exemplo-sheet" titulo="Pagamento" descricao="No celular, sobe da parte de baixo da tela." icone="wallet" %}
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" class="btn btn-secundario btn-xl">{% icon "banknote" %}Dinheiro</button>
+        <button type="button" class="btn btn-secundario btn-xl">{% icon "qr-code" %}Pix</button>
+        <button type="button" class="btn btn-secundario btn-xl">{% icon "credit-card" %}Débito</button>
+        <button type="button" class="btn btn-secundario btn-xl">{% icon "credit-card" %}Crédito</button>
+      </div>
+      {% slot "rodape" %}
+        <button type="button" class="btn btn-primario btn-lg w-full" data-fechar-dialogo>Finalizar · {{ 47.3|moeda }}</button>
+      {% endslot %}
+    {% endcomponente %}
+  </section>
+
+  {# ------------------------------------------------------------ vazio e carregando #}
+  <section id="estados" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Estado vazio e carregando</h2>
+    <div class="grid gap-4 lg:grid-cols-2">
+      {% componente "card" corpo_classe="px-6" %}
+        {% include "components/empty_state.html" with icone="package-open" titulo="Nenhum produto cadastrado" texto="Cadastre o primeiro produto bipando o código de barras." acao_texto="Cadastrar produto" acao_url="#estados" acao_icone="plus" %}
+      {% endcomponente %}
+      <div class="space-y-4">
+        {% include "components/esqueleto.html" with tipo="card" %}
+        <div class="card p-5">{% include "components/esqueleto.html" with linhas=4 %}</div>
+      </div>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ período #}
+  <section id="periodo" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Filtro de período</h2>
+    <div class="card space-y-4 p-6">
+      {% include "components/filtro_periodo.html" %}
+      <p class="text-sm text-muted">Selecionado: <b class="text-fg">{{ periodo.rotulo }}</b> ({{ periodo.dias }} dia{{ periodo.dias|pluralize }}). Comparação: {{ periodo.anterior.inicio|date:"d/m/Y" }} a {{ periodo.anterior.fim|date:"d/m/Y" }}.</p>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------------ ícones #}
+  <section id="icones" class="scroll-mt-24 space-y-4">
+    <h2 class="text-xl font-semibold">Ícones (Lucide)</h2>
+    <div class="card grid grid-cols-4 gap-2 p-6 sm:grid-cols-8 lg:grid-cols-12">
+      {% for nome in icones_exemplo %}
+        <div class="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center hover:bg-surface-2" title="{{ nome }}">
+          {% icon nome %}<span class="w-full truncate text-xs text-muted">{{ nome }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

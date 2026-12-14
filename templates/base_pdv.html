@@ -1,0 +1,19 @@
+{% extends "base_raiz.html" %}
+{# Layout do PDV: tela cheia, sem menu lateral. A tela completa é construída na Fase 4. #}
+
+{% block body_class %}bg-page text-fg overflow-hidden{% endblock %}
+
+{% block corpo %}
+<div class="flex h-dvh flex-col">
+  <header class="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface px-4">
+    <a href="{% url 'painel:inicio' %}" class="flex items-center gap-2 rounded-lg" aria-label="Voltar ao painel">
+      {% include "components/logo_marca.html" with classe="h-7 w-auto text-fg" %}
+    </a>
+    <div class="min-w-0 flex-1">{% block pdv_cabecalho %}{% endblock %}</div>
+    {% include "partials/alternar_tema.html" %}
+  </header>
+  <main id="conteudo" class="min-h-0 flex-1">
+    {% block pdv %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# Linha de "nenhum resultado" para o <tbody>. colunas, icone, titulo, texto, acao_texto, acao_url. #}
+<tr>
+  <td colspan="{{ colunas|default:1 }}" class="bg-transparent! px-4 py-10">
+    {% include "components/empty_state.html" with compacto=True %}
+  </td>
+</tr>

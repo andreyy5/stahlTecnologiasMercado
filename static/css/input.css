@@ -1,0 +1,507 @@
+/*
+ * Stahl Tecnologias: entrada do Tailwind CSS v4 (CLI standalone).
+ * Gera static/css/output.css (não editar à mão). Comandos: just css-watch / just css-build.
+ *
+ * Regra do projeto: nenhuma cor fora dos tokens. A paleta padrão do Tailwind está desligada
+ * (--color-*: initial), então classes como bg-red-500 nem existem. Use:
+ *   bg-page, bg-surface, bg-surface-2, border-border, text-fg, text-muted,
+ *   bg-primary / text-primary / bg-primary-soft, text-on-primary,
+ *   bg-primary-solid (fundo sólido com texto branco), bg-campo (fundo de inputs),
+ *   success / warning / danger (com opacidade: bg-danger/10), bg-overlay.
+ */
+@import "tailwindcss";
+
+@source "../../templates";
+@source "../../apps";
+@source "../js";
+
+/* Tema escuro por classe no <html>; menu recolhido por atributo (aplicados antes da pintura). */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant menu-recolhido (&:where([data-menu="recolhido"], [data-menu="recolhido"] *));
+
+/* ------------------------------------------------------------------ fonte (Inter, vendorizada) */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/inter/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ------------------------------------------------------------------ tokens dos temas */
+:root {
+  color-scheme: light;
+  /* Tema claro "Calma" */
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #efefeb;
+  --border: #e2e2dc;
+  --text: #17181a;
+  --text-muted: #6b6e73;
+  --primary: #3b5b6d;
+  --primary-hover: #2f4a59;
+  --primary-soft: #e3ebef;
+  --on-primary: #ffffff;
+  /* Fundo sólido com texto branco (botão primário, contadores): garante 4,5:1. */
+  --primary-solid: var(--primary);
+  --primary-solid-hover: var(--primary-hover);
+  /* Fundo dos campos: branco no claro (placeholder com 5,1:1 em vez de 4,4:1). */
+  --campo: var(--surface);
+  --success: #2f7d5b;
+  --warning: #b7791f;
+  --danger: #c0392b;
+  --overlay: rgb(23 24 26 / 0.45);
+  --sombra: 0 1px 2px rgb(23 24 26 / 0.04), 0 1px 3px rgb(23 24 26 / 0.03);
+  /* Detalhes da logo (listras do carrinho, barra e triângulo do A) seguem o destaque do tema.
+     Para usar o azul original da marca: --logo-acento: #006cfd; */
+  --logo-acento: var(--primary);
+}
+
+.dark {
+  color-scheme: dark;
+  /* Tema escuro "Stahl" */
+  --bg: #0b0b0d;
+  --surface: #141417;
+  --surface-2: #1d1d21;
+  --border: #2a2a30;
+  --text: #f2f2f3;
+  --text-muted: #9a9aa3;
+  --primary: #e5383b;
+  --primary-hover: #f25c5f;
+  --primary-soft: #2a1215;
+  --on-primary: #ffffff;
+  /* Branco sobre #e5383b dá só 4,2:1; o botão usa um vermelho um pouco mais fechado. */
+  --primary-solid: #d62f32;
+  --primary-solid-hover: #c42a2d;
+  --campo: var(--surface-2);
+  --success: #34c77b;
+  --warning: #f2b33d;
+  --danger: #ff6b6b;
+  --overlay: rgb(0 0 0 / 0.6);
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+@theme {
+  --color-*: initial;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Escala tipográfica: 12 / 14 (padrão) / 16 / 20 / 24 / 32 / 48 / 64 */
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.375rem;
+  --text-6xl: 4rem;
+  --text-6xl--line-height: 1;
+
+  --animate-piscar: piscar 1s ease-out;
+  @keyframes piscar {
+    from {
+      background-color: var(--primary-soft);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}
+
+@theme inline {
+  --color-page: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-campo: var(--campo);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-overlay: var(--overlay);
+  --shadow-card: var(--sombra);
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply font-sans text-sm antialiased;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--text);
+  }
+  [x-cloak] {
+    display: none !important;
+  }
+  /* Valores, quantidades e tabelas sempre com algarismos de largura fixa. */
+  table,
+  .tabular,
+  input[inputmode="decimal"],
+  input[inputmode="numeric"],
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Troca de tema sem animar centenas de elementos ao mesmo tempo. */
+  .trocando-tema *,
+  .trocando-tema *::before,
+  .trocando-tema *::after {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ componentes */
+@layer components {
+  /* Botões: .btn + variante (.btn-primario|secundario|fantasma|perigo) + tamanho opcional */
+  .btn {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap select-none transition-colors duration-150;
+    @apply disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50;
+  }
+  .btn svg {
+    @apply size-4 shrink-0;
+  }
+  .btn-sm {
+    @apply h-8 gap-1.5 rounded-md px-2.5 text-xs;
+  }
+  .btn-sm svg {
+    @apply size-3.5;
+  }
+  .btn-lg {
+    @apply h-11 px-5 text-base;
+  }
+  .btn-lg svg {
+    @apply size-5;
+  }
+  .btn-xl {
+    @apply h-14 rounded-xl px-6 text-xl font-semibold;
+  }
+  .btn-xl svg {
+    @apply size-6;
+  }
+  .btn-icone {
+    @apply aspect-square px-0;
+  }
+  .btn-primario {
+    @apply bg-primary-solid text-on-primary shadow-card hover:bg-primary-solid-hover;
+  }
+  .btn-secundario {
+    @apply border border-border bg-surface text-fg shadow-card hover:bg-surface-2;
+  }
+  .btn-fantasma {
+    @apply text-fg hover:bg-surface-2;
+  }
+  /* Perigo é contornado: no tema escuro o destaque já é vermelho e não pode se confundir. */
+  .btn-perigo {
+    @apply border border-danger/40 bg-danger/8 text-danger hover:bg-danger/15;
+  }
+
+  /* Campos de formulário */
+  .rotulo {
+    @apply mb-1.5 block text-sm font-medium text-fg;
+  }
+  .ajuda {
+    @apply mt-1.5 text-xs text-muted;
+  }
+  .erro-campo {
+    @apply mt-1.5 flex items-center gap-1.5 text-xs font-medium text-danger;
+  }
+  .campo,
+  .grupo-campo
+    :where(
+      input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"]),
+      select,
+      textarea
+    ) {
+    @apply block h-10 w-full rounded-lg border border-border bg-campo px-3 text-sm text-fg transition-colors duration-150;
+    @apply placeholder:text-muted hover:border-muted/50 focus:border-primary focus:bg-surface focus:outline-none;
+    @apply aria-invalid:border-danger;
+  }
+  .campo:focus-visible,
+  .grupo-campo :where(input, select, textarea):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--primary) 35%, transparent);
+    outline-offset: 0;
+  }
+  textarea.campo,
+  .grupo-campo textarea {
+    @apply h-auto min-h-20 py-2.5;
+  }
+  select.campo,
+  .grupo-campo select {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.65rem center;
+    background-size: 1rem;
+  }
+  .dark select.campo,
+  .dark .grupo-campo select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .grupo-campo input[type="file"],
+  .campo-arquivo {
+    @apply block w-full text-sm text-muted file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:text-sm file:font-medium file:text-fg hover:file:bg-surface-2;
+  }
+  .grupo-campo input[type="checkbox"]:not([role="switch"]),
+  .grupo-campo input[type="radio"],
+  .caixa-selecao {
+    @apply size-4 shrink-0 cursor-pointer;
+    accent-color: var(--primary);
+  }
+  /* Prefixo/sufixo dentro do campo (R$, %) */
+  .campo-adorno {
+    @apply relative;
+  }
+  .campo-adorno > span {
+    @apply pointer-events-none absolute inset-y-0 flex items-center text-sm text-muted;
+  }
+
+  /* Interruptor (checkbox com role="switch") */
+  input[type="checkbox"][role="switch"] {
+    @apply relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-border transition-colors duration-150;
+  }
+  input[type="checkbox"][role="switch"]::after {
+    content: "";
+    @apply absolute top-0.5 left-0.5 size-4 rounded-full shadow-card transition-transform duration-150;
+    background-color: var(--on-primary);
+  }
+  input[type="checkbox"][role="switch"]:checked {
+    @apply bg-primary;
+  }
+  input[type="checkbox"][role="switch"]:checked::after {
+    @apply translate-x-4;
+  }
+
+  /* Indicador de carregamento do HTMX dentro de botões: troca o ícone pelo spinner. */
+  .btn .htmx-indicator {
+    display: none;
+  }
+  .btn.htmx-request .htmx-indicator,
+  .htmx-request .btn .htmx-indicator {
+    display: inline-flex;
+  }
+  /* !important: o span do ícone usa a utilitária inline-flex, que venceria esta regra. */
+  .btn.htmx-request .icone-normal,
+  .htmx-request .btn .icone-normal {
+    display: none !important;
+  }
+
+  /* Menus suspensos (tema, usuário, ações) */
+  .menu-suspenso {
+    @apply absolute right-0 z-30 mt-2 rounded-xl border border-border bg-surface p-1 shadow-card;
+  }
+  .item-menu {
+    @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-2;
+  }
+  .item-menu > svg {
+    @apply size-4 shrink-0 text-muted;
+  }
+
+  /* Ícone do alternador de tema (segue o data-tema do <html>, já certo na primeira pintura) */
+  .icone-tema {
+    display: none;
+  }
+  [data-tema="claro"] .icone-tema-claro,
+  [data-tema="escuro"] .icone-tema-escuro,
+  [data-tema="sistema"] .icone-tema-sistema {
+    display: inline-flex;
+  }
+
+  /* Chips (filtro de período, filtros rápidos) */
+  .chip {
+    @apply inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg;
+  }
+  .chip.ativo {
+    @apply bg-primary-soft text-fg;
+  }
+
+  /* Card */
+  .card {
+    @apply rounded-xl border border-border bg-surface shadow-card;
+  }
+
+  /* Badge: texto sempre na cor do texto (contraste); a cor do estado vai no fundo e no ícone. */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap text-fg;
+  }
+  .badge svg {
+    @apply size-3.5 shrink-0;
+  }
+  .badge-neutro {
+    @apply border-border bg-surface-2;
+  }
+  .badge-neutro svg {
+    @apply text-muted;
+  }
+  .badge-primario {
+    @apply border-primary/25 bg-primary-soft;
+  }
+  .badge-primario svg {
+    @apply text-primary;
+  }
+  .badge-sucesso {
+    @apply border-success/30 bg-success/10;
+  }
+  .badge-sucesso svg {
+    @apply text-success;
+  }
+  .badge-aviso {
+    @apply border-warning/40 bg-warning/12;
+  }
+  .badge-aviso svg {
+    @apply text-warning;
+  }
+  .badge-perigo {
+    @apply border-danger/35 bg-danger/10;
+  }
+  .badge-perigo svg {
+    @apply text-danger;
+  }
+
+  /* Tabela */
+  .tabela {
+    @apply w-full border-separate border-spacing-0 text-sm;
+  }
+  .tabela thead th {
+    @apply sticky top-0 z-[1] border-b border-border bg-surface px-4 py-2.5 text-left text-xs font-medium tracking-wide text-muted uppercase;
+  }
+  .tabela tbody td {
+    @apply border-b border-border px-4 py-3 align-middle;
+  }
+  .tabela tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .tabela tbody tr:nth-child(even) td {
+    background-color: color-mix(in oklab, var(--surface-2) 40%, transparent);
+  }
+  .tabela tbody tr:hover td {
+    @apply bg-surface-2;
+  }
+  .tabela .num {
+    @apply text-right whitespace-nowrap;
+  }
+
+  /* Tecla de atalho */
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-page px-1 font-sans text-xs font-medium text-muted;
+  }
+
+  /* Esqueleto (carregando): usa a cor da borda para aparecer bem também sobre cards brancos. */
+  .esqueleto {
+    @apply animate-pulse rounded-md;
+    background-color: color-mix(in oklab, var(--border) 85%, transparent);
+  }
+
+  /* Logo vetorizada */
+  .logo-acento {
+    fill: var(--logo-acento);
+  }
+}
+
+/*
+ * Diálogos (<dialog> nativo: foco preso, Esc e camada superior de graça).
+ * Ficam FORA das camadas de propósito: CSS sem camada vence as utilitárias, então um
+ * container com space-y-*, gap ou m-* não consegue tirar o modal do centro.
+ */
+dialog.modal {
+    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-surface p-0 text-fg shadow-card;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.18s ease-out,
+      transform 0.18s ease-out,
+      overlay 0.18s allow-discrete,
+      display 0.18s allow-discrete;
+  }
+  dialog.modal:not([open]) {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  @starting-style {
+    dialog.modal[open] {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+  dialog.modal::backdrop {
+    background-color: var(--overlay);
+    backdrop-filter: blur(2px);
+  }
+  dialog.modal-lg {
+    @apply w-[min(48rem,calc(100vw-2rem))];
+  }
+  dialog.modal-topo {
+    @apply mt-[12vh];
+  }
+  /* Drawer do menu no celular */
+  dialog.drawer {
+    @apply m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-border bg-surface p-0 text-fg shadow-card;
+    transform: none;
+    transition:
+      transform 0.2s ease-out,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+  }
+  dialog.drawer:not([open]) {
+    transform: translateX(-100%);
+  }
+  @starting-style {
+    dialog.drawer[open] {
+      transform: translateX(-100%);
+    }
+  }
+  dialog.drawer::backdrop {
+    background-color: var(--overlay);
+  }
+
+  /* No celular o bottom sheet gruda embaixo; a partir de md vira um modal comum. */
+  @media (width < 48rem) {
+    dialog.bottom-sheet {
+      @apply mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-full rounded-t-2xl rounded-b-none border-x-0 border-b-0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    dialog.bottom-sheet:not([open]) {
+      transform: translateY(100%);
+    }
+    @starting-style {
+      dialog.bottom-sheet[open] {
+        transform: translateY(100%);
+      }
+    }
+  }

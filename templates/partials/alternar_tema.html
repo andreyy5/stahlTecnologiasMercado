@@ -1,0 +1,26 @@
+{# Alternador de tema: Claro / Escuro / Seguir o sistema. O ícone vem do data-tema do <html>. #}
+<div class="relative" x-data="{ aberto: false }" @keydown.escape="aberto = false" @click.outside="aberto = false">
+  <button type="button" class="btn btn-fantasma btn-icone" @click="aberto = !aberto"
+          :aria-expanded="aberto.toString()" aria-haspopup="menu" aria-label="Tema da interface">
+    <span class="icone-tema icone-tema-claro">{% icon "sun" %}</span>
+    <span class="icone-tema icone-tema-escuro">{% icon "moon" %}</span>
+    <span class="icone-tema icone-tema-sistema">{% icon "sun-moon" %}</span>
+  </button>
+  <div x-show="aberto" x-cloak x-transition.origin.top.right class="menu-suspenso w-52" role="menu" aria-label="Tema">
+    <button type="button" role="menuitemradio" class="item-menu" :aria-checked="($store.tema.valor === 'claro').toString()"
+            @click="$store.tema.definir('claro'); aberto = false">
+      {% icon "sun" %}<span class="flex-1">Claro</span>
+      <span x-show="$store.tema.valor === 'claro'" class="text-primary">{% icon "check" %}</span>
+    </button>
+    <button type="button" role="menuitemradio" class="item-menu" :aria-checked="($store.tema.valor === 'escuro').toString()"
+            @click="$store.tema.definir('escuro'); aberto = false">
+      {% icon "moon" %}<span class="flex-1">Escuro</span>
+      <span x-show="$store.tema.valor === 'escuro'" class="text-primary">{% icon "check" %}</span>
+    </button>
+    <button type="button" role="menuitemradio" class="item-menu" :aria-checked="($store.tema.valor === 'sistema').toString()"
+            @click="$store.tema.definir('sistema'); aberto = false">
+      {% icon "monitor" %}<span class="flex-1">Seguir o sistema</span>
+      <span x-show="$store.tema.valor === 'sistema'" class="text-primary">{% icon "check" %}</span>
+    </button>
+  </div>
+</div>

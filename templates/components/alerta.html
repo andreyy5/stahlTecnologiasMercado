@@ -1,0 +1,16 @@
+{% comment %}
+Alerta em linha (dentro da página). tipo (info|sucesso|aviso|erro), titulo, texto, lista (itens).
+{% endcomment %}
+<div class="flex gap-3 rounded-xl border p-3.5 text-sm {% if tipo == 'erro' %}border-danger/35 bg-danger/8{% elif tipo == 'aviso' %}border-warning/40 bg-warning/10{% elif tipo == 'sucesso' %}border-success/30 bg-success/8{% else %}border-primary/25 bg-primary-soft{% endif %}"
+     role="{% if tipo == 'erro' %}alert{% else %}status{% endif %}">
+  <span class="mt-px shrink-0 {% if tipo == 'erro' %}text-danger{% elif tipo == 'aviso' %}text-warning{% elif tipo == 'sucesso' %}text-success{% else %}text-primary{% endif %}">
+    {% if tipo == 'erro' %}{% icon "circle-alert" classe="size-5" %}{% elif tipo == 'aviso' %}{% icon "triangle-alert" classe="size-5" %}{% elif tipo == 'sucesso' %}{% icon "circle-check" classe="size-5" %}{% else %}{% icon "info" classe="size-5" %}{% endif %}
+  </span>
+  <div class="min-w-0">
+    {% if titulo %}<p class="font-semibold">{{ titulo }}</p>{% endif %}
+    {% if texto %}<p{% if titulo %} class="mt-0.5"{% endif %}>{{ texto }}</p>{% endif %}
+    {% if lista %}
+      <ul class="{% if titulo or texto %}mt-1 {% endif %}list-disc space-y-0.5 pl-4">{% for item in lista %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+</div>

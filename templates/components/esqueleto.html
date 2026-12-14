@@ -1,0 +1,31 @@
+{% comment %}
+Esqueleto de carregamento. tipo: texto (padrão) | card | tabela; linhas (padrão 3).
+Use como hx-indicator ou conteúdo inicial de um hx-trigger="load".
+{% endcomment %}
+{% with n=linhas|default:3 %}
+<div class="animate-pulse" aria-busy="true" aria-label="Carregando">
+  {% if tipo == "card" %}
+    <div class="card space-y-3 p-5">
+      <div class="esqueleto h-3 w-24"></div>
+      <div class="esqueleto h-7 w-36"></div>
+      <div class="esqueleto h-3 w-20"></div>
+    </div>
+  {% elif tipo == "tabela" %}
+    <div class="space-y-px">
+      {% for _ in ""|ljust:n|make_list %}
+        <div class="flex items-center gap-4 px-4 py-3">
+          <div class="esqueleto h-3 flex-1"></div>
+          <div class="esqueleto h-3 w-20"></div>
+          <div class="esqueleto h-3 w-16"></div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="space-y-2.5">
+      {% for _ in ""|ljust:n|make_list %}
+        <div class="esqueleto h-3 {% cycle 'w-full' 'w-11/12' 'w-4/5' 'w-2/3' %}"></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endwith %}

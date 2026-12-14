@@ -1,0 +1,35 @@
+{# Paginação (page_obj da ListView). Mantém os filtros da URL. #}
+{% if page_obj.paginator.num_pages > 1 %}
+  {% faixa_paginas page_obj as paginas %}
+  <nav class="flex items-center justify-between gap-3 px-4 py-3" aria-label="Paginação">
+    <p class="text-xs text-muted tabular">
+      {{ page_obj.start_index|numero }}–{{ page_obj.end_index|numero }} de {{ page_obj.paginator.count|numero }}
+    </p>
+    <div class="flex items-center gap-1">
+      {% if page_obj.has_previous %}
+        <a href="{% url_com_params page=page_obj.previous_page_number %}" class="btn btn-secundario btn-sm" rel="prev" aria-label="Página anterior">{% icon "chevron-left" %}</a>
+      {% else %}
+        <span class="btn btn-secundario btn-sm" aria-disabled="true">{% icon "chevron-left" %}</span>
+      {% endif %}
+
+      <span class="px-2 text-xs text-muted tabular sm:hidden">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      <span class="hidden items-center gap-1 sm:flex">
+        {% for n in paginas %}
+          {% if n == page_obj.paginator.ELLIPSIS %}
+            <span class="px-1 text-muted" aria-hidden="true">…</span>
+          {% elif n == page_obj.number %}
+            <span class="btn btn-sm min-w-8 bg-primary-soft text-fg tabular" aria-current="page">{{ n }}</span>
+          {% else %}
+            <a href="{% url_com_params page=n %}" class="btn btn-fantasma btn-sm min-w-8 tabular">{{ n }}</a>
+          {% endif %}
+        {% endfor %}
+      </span>
+
+      {% if page_obj.has_next %}
+        <a href="{% url_com_params page=page_obj.next_page_number %}" class="btn btn-secundario btn-sm" rel="next" aria-label="Próxima página">{% icon "chevron-right" %}</a>
+      {% else %}
+        <span class="btn btn-secundario btn-sm" aria-disabled="true">{% icon "chevron-right" %}</span>
+      {% endif %}
+    </div>
+  </nav>
+{% endif %}

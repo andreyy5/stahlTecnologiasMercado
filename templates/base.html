@@ -1,0 +1,30 @@
+{% extends "base_raiz.html" %}
+{# Layout das telas de gestão: menu lateral retrátil (desktop), drawer (celular) e topo. #}
+
+{% block body_attrs %}x-data="layout" @keydown.window="atalhos($event)"{% endblock %}
+
+{% block corpo %}
+<a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-card">Pular para o conteúdo</a>
+
+{# Menu lateral (a partir de lg) #}
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-62 flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex menu-recolhido:w-18"
+       aria-label="Menu principal">
+  {% include "partials/menu_lateral.html" with drawer=False %}
+</aside>
+
+{# Drawer (celular e tablet): <dialog> nativo, com foco preso e Esc para fechar. #}
+<dialog id="menu-drawer" class="drawer lg:hidden" aria-label="Menu principal">
+  <div class="flex h-full flex-col">
+    {% include "partials/menu_lateral.html" with drawer=True %}
+  </div>
+</dialog>
+
+<div class="min-h-dvh transition-[padding] duration-200 lg:pl-62 lg:menu-recolhido:pl-18">
+  {% include "partials/topo.html" %}
+  <main id="conteudo" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+
+{% include "partials/busca_global.html" %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{# Upload de imagem com prévia (InputImagem). #}
+<div class="flex items-center gap-4">
+  {% if widget.is_initial %}
+    <img src="{{ widget.value.url }}" alt="Imagem atual" class="size-16 shrink-0 rounded-lg border border-border bg-surface-2 object-contain p-1">
+  {% else %}
+    <div class="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-surface-2 text-muted" aria-hidden="true">{% icon "image" %}</div>
+  {% endif %}
+  <div class="min-w-0 flex-1 space-y-2">
+    <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+    {% if widget.is_initial and not widget.required %}
+      <label class="flex cursor-pointer items-center gap-2 text-xs text-muted">
+        <input type="checkbox" class="caixa-selecao" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+        Remover a imagem atual
+      </label>
+    {% endif %}
+  </div>
+</div>

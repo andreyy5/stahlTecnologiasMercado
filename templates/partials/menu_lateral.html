@@ -1,0 +1,63 @@
+{# Conteúdo do menu lateral. `drawer`: True na versão do celular, que nunca recolhe. #}
+<div class="flex h-16 shrink-0 items-center gap-2 border-b border-border px-5{% if not drawer %} menu-recolhido:justify-center menu-recolhido:px-0{% endif %}">
+  <a href="{% url 'painel:inicio' %}" class="flex min-w-0 items-center rounded-lg text-fg" aria-label="Stahl Tecnologias: ir para o painel">
+    {% if drawer %}
+      {% include "components/logo.html" with classe="h-7 w-auto" %}
+    {% else %}
+      <span class="menu-recolhido:hidden">{% include "components/logo.html" with classe="h-7 w-auto" %}</span>
+      <span class="hidden menu-recolhido:block">{% include "components/logo_marca.html" with classe="h-7 w-auto" %}</span>
+    {% endif %}
+  </a>
+  {% if drawer %}
+    <button type="button" class="btn btn-fantasma btn-icone ml-auto" data-fechar-dialogo aria-label="Fechar menu">{% icon "x" %}</button>
+  {% endif %}
+</div>
+
+<nav class="flex-1 overflow-y-auto px-3 py-4{% if not drawer %} menu-recolhido:overflow-visible{% endif %}" aria-label="Seções">
+  <ul class="space-y-1">
+    {% for item in menu %}
+      <li>
+        {% if item.em_breve %}
+          <span class="group relative flex h-10 cursor-not-allowed items-center gap-3 rounded-lg px-3 text-muted/60{% if not drawer %} menu-recolhido:justify-center menu-recolhido:px-0{% endif %}"
+                aria-disabled="true">
+            {% icon item.icone classe="size-5 shrink-0" %}
+            <span class="truncate{% if not drawer %} menu-recolhido:sr-only{% endif %}">{{ item.rotulo }}</span>
+            <span class="ml-auto rounded-full border border-border px-1.5 py-px text-xs text-muted{% if not drawer %} menu-recolhido:hidden{% endif %}">Em breve</span>
+            {% if not drawer %}
+              <span role="tooltip" class="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-fg opacity-0 shadow-card transition-opacity duration-150 group-hover:opacity-100 menu-recolhido:block">{{ item.rotulo }} · em breve</span>
+            {% endif %}
+          </span>
+        {% else %}
+          <a href="{{ item.url }}"
+             class="group relative flex h-10 items-center gap-3 rounded-lg px-3 font-medium transition-colors duration-150 {% if item.ativo %}bg-primary-soft text-fg{% else %}text-muted hover:bg-surface-2 hover:text-fg{% endif %}{% if not drawer %} menu-recolhido:justify-center menu-recolhido:px-0{% endif %}"
+             {% if item.ativo %}aria-current="page"{% endif %}>
+            {% if item.ativo %}<span class="absolute inset-y-2 left-0 w-0.75 rounded-r-full bg-primary" aria-hidden="true"></span>{% endif %}
+            {% if item.ativo %}{% icon item.icone classe="size-5 shrink-0 text-primary" %}{% else %}{% icon item.icone classe="size-5 shrink-0" %}{% endif %}
+            <span class="truncate{% if not drawer %} menu-recolhido:sr-only{% endif %}">{{ item.rotulo }}</span>
+            {% if item.badge %}
+              <span class="ml-auto rounded-full bg-primary-solid px-1.5 text-xs font-semibold text-on-primary tabular{% if not drawer %} menu-recolhido:absolute menu-recolhido:top-1 menu-recolhido:right-2 menu-recolhido:ml-0{% endif %}">{{ item.badge }}</span>
+            {% endif %}
+            {% if not drawer %}
+              <span role="tooltip" class="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-fg opacity-0 shadow-card transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 menu-recolhido:block">{{ item.rotulo }}</span>
+            {% endif %}
+          </a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<div class="shrink-0 border-t border-border p-3">
+  {% if drawer %}
+    <p class="truncate px-3 py-2 text-xs text-muted">{{ configuracao.nome_fantasia }}</p>
+  {% else %}
+    <button type="button" @click="alternarMenu()"
+            class="group relative flex h-10 w-full items-center gap-3 rounded-lg px-3 text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg menu-recolhido:justify-center menu-recolhido:px-0"
+            :aria-expanded="(!recolhido).toString()" aria-label="Recolher ou expandir o menu">
+      <span class="menu-recolhido:hidden">{% icon "panel-left-close" classe="size-5" %}</span>
+      <span class="hidden menu-recolhido:block">{% icon "panel-left-open" classe="size-5" %}</span>
+      <span class="truncate text-sm menu-recolhido:sr-only">Recolher menu</span>
+      <span role="tooltip" class="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-fg opacity-0 shadow-card transition-opacity duration-150 group-hover:opacity-100 menu-recolhido:block">Expandir menu</span>
+    </button>
+  {% endif %}
+</div>

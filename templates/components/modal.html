@@ -1,0 +1,25 @@
+{% comment %}
+Modal com <dialog> nativo. Uso:
+  <button data-abrir-dialogo="meu-modal">Abrir</button>
+  {% componente "modal" id="meu-modal" titulo="Título" %} ... {% slot "rodape" %}...{% endslot %}{% endcomponente %}
+  id, titulo, descricao, icone, tamanho ("lg"), variante ("bottom-sheet": gruda embaixo no celular)
+  Botões com data-fechar-dialogo fecham. Esc e clique fora também.
+{% endcomment %}
+<dialog id="{{ id }}" class="modal{% if tamanho == 'lg' %} modal-lg{% endif %}{% if variante == 'bottom-sheet' %} bottom-sheet{% endif %}"
+        aria-labelledby="{{ id }}-titulo"{% if descricao %} aria-describedby="{{ id }}-descricao"{% endif %}>
+  <div class="flex max-h-[inherit] flex-col">
+    {% if variante == 'bottom-sheet' %}<div class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border md:hidden" aria-hidden="true"></div>{% endif %}
+    <header class="flex shrink-0 items-start gap-3 px-5 pt-5">
+      {% if icone %}<span class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon icone classe="size-5" %}</span>{% endif %}
+      <div class="min-w-0 flex-1">
+        <h2 id="{{ id }}-titulo" class="text-base font-semibold">{{ titulo }}</h2>
+        {% if descricao %}<p id="{{ id }}-descricao" class="mt-1 text-sm text-muted">{{ descricao }}</p>{% endif %}
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icone btn-sm -mt-1 -mr-2" data-fechar-dialogo aria-label="Fechar">{% icon "x" %}</button>
+    </header>
+    <div class="min-h-0 overflow-y-auto px-5 py-4">{{ conteudo }}</div>
+    {% if slots.rodape %}
+      <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-border px-5 py-3 sm:flex-row sm:justify-end">{{ slots.rodape }}</footer>
+    {% endif %}
+  </div>
+</dialog>

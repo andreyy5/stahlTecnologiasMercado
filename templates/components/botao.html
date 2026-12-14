@@ -1,0 +1,13 @@
+{% comment %}
+Botão (ou link com cara de botão).
+  texto, variante (primario|secundario|fantasma|perigo; padrão secundario), tamanho (sm|md|lg|xl),
+  icone, icone_direita, tipo (button|submit), href, classe, desabilitado, rotulo (aria-label,
+  obrigatório quando não há texto), carregando (True: mostra spinner durante requisições HTMX).
+Para atributos extras (hx-post, @click...), escreva o elemento à mão com as classes .btn .btn-*.
+{% endcomment %}
+{% if href %}<a href="{{ href }}"{% if desabilitado %} aria-disabled="true" tabindex="-1"{% endif %}{% else %}<button type="{{ tipo|default:'button' }}"{% if desabilitado %} disabled{% endif %}{% endif %} class="btn btn-{{ variante|default:'secundario' }}{% if tamanho and tamanho != 'md' %} btn-{{ tamanho }}{% endif %}{% if not texto %} btn-icone{% endif %}{% if classe %} {{ classe }}{% endif %}"{% if rotulo %} aria-label="{{ rotulo }}"{% endif %}>
+  {% if carregando %}<span class="htmx-indicator">{% icon "loader-circle" classe="animate-spin" %}</span>{% endif %}
+  {% if icone %}<span class="icone-normal inline-flex">{% icon icone %}</span>{% endif %}
+  {% if texto %}<span>{{ texto }}</span>{% endif %}
+  {% if icone_direita %}{% icon icone_direita %}{% endif %}
+{% if href %}</a>{% else %}</button>{% endif %}

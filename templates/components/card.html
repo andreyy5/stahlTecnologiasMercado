@@ -1,0 +1,25 @@
+{% comment %}
+Card. Uso: {% componente "card" titulo="Vendas" icone="receipt-text" %} ... {% endcomponente %}
+  titulo, subtitulo, icone, classe, corpo_classe (padrão "p-5"; use "" para tabelas de ponta a ponta)
+  slots: acoes (canto do cabeçalho), rodape
+{% endcomment %}
+<section class="card{% if classe %} {{ classe }}{% endif %}">
+  {% if titulo or slots.acoes %}
+    <header class="flex items-start justify-between gap-3 px-5 pt-4{% if corpo_classe == '' %} pb-4 border-b border-border{% endif %}">
+      <div class="flex min-w-0 items-center gap-3">
+        {% if icone %}
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon icone classe="size-4" %}</span>
+        {% endif %}
+        <div class="min-w-0">
+          <h2 class="truncate text-base font-semibold">{{ titulo }}</h2>
+          {% if subtitulo %}<p class="truncate text-xs text-muted">{{ subtitulo }}</p>{% endif %}
+        </div>
+      </div>
+      {% if slots.acoes %}<div class="flex shrink-0 items-center gap-2">{{ slots.acoes }}</div>{% endif %}
+    </header>
+  {% endif %}
+  <div class="{% if corpo_classe is None %}p-5{% else %}{{ corpo_classe }}{% endif %}">{{ conteudo }}</div>
+  {% if slots.rodape %}
+    <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3">{{ slots.rodape }}</footer>
+  {% endif %}
+</section>

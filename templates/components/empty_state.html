@@ -1,0 +1,15 @@
+{% comment %}
+Estado vazio. icone (padrão "inbox"), titulo, texto, acao_texto + acao_url (+ acao_icone), compacto.
+{% endcomment %}
+<div class="flex flex-col items-center text-center{% if compacto %}{% else %} py-12{% endif %}">
+  <div class="relative mb-4 grid {% if compacto %}size-12{% else %}size-16{% endif %} place-items-center" aria-hidden="true">
+    <span class="absolute inset-0 rotate-6 rounded-2xl border border-border bg-surface-2"></span>
+    <span class="absolute inset-0 -rotate-3 rounded-2xl border border-border bg-surface shadow-card"></span>
+    <span class="relative text-primary">{% icon icone|default:"inbox" classe="size-6" %}</span>
+  </div>
+  <h3 class="text-base font-semibold">{{ titulo }}</h3>
+  {% if texto %}<p class="mt-1 max-w-sm text-sm text-muted">{{ texto }}</p>{% endif %}
+  {% if acao_texto and acao_url %}
+    <a href="{{ acao_url }}" class="btn btn-primario mt-5">{% if acao_icone %}{% icon acao_icone %}{% endif %}{{ acao_texto }}</a>
+  {% endif %}
+</div>

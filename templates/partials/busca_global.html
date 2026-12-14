@@ -1,0 +1,13 @@
+{# Busca global (Ctrl+K). Por enquanto só a casca: ganha resultados com os cadastros. #}
+<dialog id="busca-global" class="modal modal-topo" aria-label="Busca global">
+  <div class="flex items-center gap-3 border-b border-border px-4">
+    {% icon "search" classe="size-5 shrink-0 text-muted" %}
+    <input type="search" autocomplete="off" aria-label="Buscar produto, cliente ou venda"
+           placeholder="Buscar produto, cliente ou venda..."
+           class="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-muted focus-visible:outline-none">
+    <button type="button" class="kbd cursor-pointer" data-fechar-dialogo aria-label="Fechar busca">Esc</button>
+  </div>
+  <div class="px-4 py-8">
+    {% include "components/empty_state.html" with icone="search" titulo="A busca chega junto com os cadastros" texto="Produtos, clientes e vendas vão aparecer aqui conforme cada módulo for ficando pronto." compacto=True %}
+  </div>
+</dialog>

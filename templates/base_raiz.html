@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema-servidor="{{ tema_usuario }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block titulo %}{% if page_title %}{{ page_title }} · {% endif %}Stahl{% endblock %}</title>
+
+  {# Aplica tema e estado do menu antes da primeira pintura (evita "flash"). #}
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var servidor = d.dataset.temaServidor;
+        var tema = servidor || localStorage.getItem("stahl:tema") || "sistema";
+        if (servidor) localStorage.setItem("stahl:tema", servidor);
+        var escuro = tema === "escuro" || (tema === "sistema" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (escuro) d.classList.add("dark");
+        d.dataset.tema = tema;
+        if (localStorage.getItem("stahl:menu") === "recolhido") d.dataset.menu = "recolhido";
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'img/marca/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'img/marca/apple-touch-icon.png' %}">
+  {# Cor da barra do navegador no celular: valores de --bg de cada tema. #}
+  <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+
+  <link rel="preload" href="{% static 'vendor/inter/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+  {# Alpine por último: os scripts acima registram stores/componentes no alpine:init. #}
+  <script src="{% static 'vendor/alpine/alpine.min.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}bg-page text-fg{% endblock %}"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      {% if user.is_authenticated %}data-url-tema="{% url 'core:tema' %}"{% endif %}
+      {% block body_attrs %}{% endblock %}>
+  {% block corpo %}{% endblock %}
+  {% include "components/toasts.html" %}
+  {% mensagens_iniciais %}
+</body>
+</html>

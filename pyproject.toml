@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stahl"
+version = "0.1.0"
+description = "Stahl Tecnologias: gestão para mercado (PDV, estoque, financeiro e relatórios)"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1,<6.2",
+    "django-htmx>=1.29",
+    "psycopg[binary]>=3.3",
+    # Necessário para os ImageField (logo da loja, imagem de produto).
+    "pillow>=12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "pytest-django>=4.14",
+    "factory-boy>=3.3",
+    "ruff>=0.17",
+    "django-browser-reload>=1.21",
+    "django-debug-toolbar>=9",
+    # Executor de tarefas (justfile). Instalado via pip porque o Windows não tem make.
+    "rust-just>=1.59",
+]
+
+[tool.setuptools.packages.find]
+include = ["apps*", "config*"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["static", "media", "staticfiles", "*/migrations/*"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "DJ",       # django
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "RUF",      # ruff
+]
+ignore = [
+    "RUF012",   # atributos de classe mutáveis são o padrão das CBVs/ModelAdmin
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+testpaths = ["apps"]

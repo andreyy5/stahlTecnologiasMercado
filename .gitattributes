@@ -1,0 +1,9 @@
+# Texto sempre com LF (igual no Windows e no Linux do deploy).
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.sqlite3 binary

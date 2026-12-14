@@ -1,0 +1,33 @@
+{# Menu do usuário logado. #}
+<div class="relative" x-data="{ aberto: false }" @keydown.escape="aberto = false" @click.outside="aberto = false">
+  <button type="button" @click="aberto = !aberto" :aria-expanded="aberto.toString()" aria-haspopup="menu"
+          class="flex items-center gap-2 rounded-full p-0.5 transition-colors duration-150 hover:bg-surface-2 sm:rounded-lg sm:py-1 sm:pr-2 sm:pl-1"
+          aria-label="Menu do usuário">
+    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-fg">{{ user.nome_exibicao|iniciais }}</span>
+    <span class="hidden text-left leading-tight sm:block">
+      <span class="block max-w-32 truncate text-sm font-medium">{{ user.first_name|default:user.username }}</span>
+      <span class="block text-xs text-muted">{{ user.get_papel_display }}</span>
+    </span>
+    {% icon "chevron-down" classe="hidden size-4 text-muted sm:block" %}
+  </button>
+
+  <div x-show="aberto" x-cloak x-transition.origin.top.right class="menu-suspenso w-64" role="menu">
+    <div class="mb-1 border-b border-border px-2.5 pt-1.5 pb-2.5">
+      <p class="truncate text-sm font-medium">{{ user.nome_exibicao }}</p>
+      <p class="truncate text-xs text-muted">@{{ user.username }} · {{ user.get_papel_display }}</p>
+    </div>
+    {% if user.is_admin %}
+      <a href="{% url 'core:configuracoes' %}" class="item-menu" role="menuitem">{% icon "settings" %}Configurações</a>
+      {% if modo_debug %}
+        <a href="{% url 'core:styleguide' %}" class="item-menu" role="menuitem">{% icon "palette" %}Componentes (UI)</a>
+      {% endif %}
+    {% endif %}
+    {% if user.is_superuser %}
+      <a href="{% url 'admin:index' %}" class="item-menu" role="menuitem">{% icon "shield" %}Administração técnica</a>
+    {% endif %}
+    <form method="post" action="{% url 'core:logout' %}" class="mt-1 border-t border-border pt-1">
+      {% csrf_token %}
+      <button type="submit" class="item-menu" role="menuitem">{% icon "log-out" %}Sair</button>
+    </form>
+  </div>
+</div>

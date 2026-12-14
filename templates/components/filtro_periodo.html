@@ -1,0 +1,30 @@
+{# Filtro de período (FiltroPeriodoMixin: periodo, periodo_opcoes). Mantém os demais filtros da URL. #}
+<div class="flex flex-wrap items-center gap-x-3 gap-y-2" x-data="{ personalizado: {% if periodo.chave == 'personalizado' %}true{% else %}false{% endif %} }">
+  <div class="flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-surface p-1" role="group" aria-label="Período">
+    {% for chave, rotulo in periodo_opcoes %}
+      {% if chave == "personalizado" %}
+        <button type="button" class="chip{% if periodo.chave == chave %} ativo{% endif %}" @click="personalizado = !personalizado"
+                :aria-expanded="personalizado.toString()">{% icon "calendar" classe="size-3.5" %}{{ rotulo }}</button>
+      {% else %}
+        <a href="{% url_com_params periodo=chave inicio='' fim='' page='' %}" class="chip{% if periodo.chave == chave %} ativo{% endif %}"
+           {% if periodo.chave == chave %}aria-current="true"{% endif %}>{{ rotulo }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <form method="get" x-show="personalizado" x-cloak class="flex flex-wrap items-end gap-2">
+    {% campos_ocultos_query excluir="periodo,inicio,fim,page" %}
+    <input type="hidden" name="periodo" value="personalizado">
+    <label class="text-xs text-muted">De
+      <input type="date" name="inicio" value="{{ periodo.inicio|date:'Y-m-d' }}" class="campo mt-1 h-9 w-auto" required>
+    </label>
+    <label class="text-xs text-muted">Até
+      <input type="date" name="fim" value="{{ periodo.fim|date:'Y-m-d' }}" class="campo mt-1 h-9 w-auto" required>
+    </label>
+    <button type="submit" class="btn btn-primario">Aplicar</button>
+  </form>
+
+  <p class="text-xs text-muted tabular" x-show="!personalizado">
+    {{ periodo.inicio|date:"d/m/Y" }}{% if periodo.inicio != periodo.fim %} a {{ periodo.fim|date:"d/m/Y" }}{% endif %}
+  </p>
+</div>

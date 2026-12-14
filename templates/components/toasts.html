@@ -1,0 +1,22 @@
+{# Pilha de toasts (store Alpine "toasts"). No celular aparece no topo; no desktop, canto inferior direito. #}
+<div x-data class="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:top-auto sm:bottom-0 sm:left-auto sm:items-end sm:p-5"
+     aria-live="polite">
+  <template x-for="t in $store.toasts.itens" :key="t.id">
+    <div class="pointer-events-auto flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-xl border border-border bg-surface py-3 pr-2 pl-3.5 shadow-card"
+         :role="t.tipo === 'erro' ? 'alert' : 'status'"
+         x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="translate-y-2 opacity-0"
+         x-transition:leave="transition duration-150 ease-in" x-transition:leave-end="opacity-0">
+      <span class="mt-px shrink-0"
+            :class="{ 'text-success': t.tipo === 'sucesso', 'text-danger': t.tipo === 'erro', 'text-warning': t.tipo === 'aviso', 'text-primary': t.tipo === 'info' }">
+        <template x-if="t.tipo === 'sucesso'">{% icon "circle-check" %}</template>
+        <template x-if="t.tipo === 'erro'">{% icon "circle-alert" %}</template>
+        <template x-if="t.tipo === 'aviso'">{% icon "triangle-alert" %}</template>
+        <template x-if="t.tipo === 'info'">{% icon "info" %}</template>
+      </span>
+      <p class="min-w-0 flex-1 pt-px text-sm text-fg" x-text="t.texto"></p>
+      <button type="button" class="btn btn-fantasma btn-icone btn-sm -my-1 text-muted" @click="$store.toasts.fechar(t.id)" aria-label="Fechar aviso">
+        {% icon "x" %}
+      </button>
+    </div>
+  </template>
+</div>

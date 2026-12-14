@@ -1,0 +1,40 @@
+{# Barra superior: título/trilha, busca (Ctrl+K), status do caixa, tema e usuário. #}
+<header class="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-surface/85 px-4 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8">
+  <button type="button" class="btn btn-fantasma btn-icone -ml-2 lg:hidden" data-abrir-dialogo="menu-drawer" aria-label="Abrir menu">
+    {% icon "menu" %}
+  </button>
+
+  <div class="min-w-0 flex-1">
+    {% if breadcrumbs|length > 1 %}
+      <nav aria-label="Trilha de navegação" class="hidden sm:block">
+        <ol class="flex items-center gap-1 text-xs text-muted">
+          {% for item in breadcrumbs %}
+            <li class="flex items-center gap-1">
+              {% if not forloop.first %}{% icon "chevron-right" classe="size-3" %}{% endif %}
+              {% if item.url and not forloop.last %}
+                <a href="{{ item.url }}" class="rounded hover:text-fg">{{ item.rotulo }}</a>
+              {% else %}
+                <span{% if forloop.last %} aria-current="page"{% endif %}>{{ item.rotulo }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+    {% endif %}
+    <h1 class="truncate text-base font-semibold tracking-tight sm:text-xl">{{ page_title|default:"Stahl" }}</h1>
+  </div>
+
+  <button type="button" @click="abrirBusca()"
+          class="hidden h-9 w-64 items-center gap-2 rounded-lg border border-border bg-campo px-3 text-sm text-muted transition-colors duration-150 hover:border-muted/50 hover:text-fg md:flex xl:w-80">
+    {% icon "search" classe="size-4" %}
+    <span class="flex-1 text-left">Buscar...</span>
+    <kbd class="kbd">Ctrl K</kbd>
+  </button>
+  <button type="button" @click="abrirBusca()" class="btn btn-fantasma btn-icone md:hidden" aria-label="Buscar">
+    {% icon "search" %}
+  </button>
+
+  {% include "components/status_caixa.html" %}
+  {% include "partials/alternar_tema.html" %}
+  {% include "partials/menu_usuario.html" %}
+</header>

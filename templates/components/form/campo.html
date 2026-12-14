@@ -1,0 +1,38 @@
+{% comment %}
+Grupo de campo: rótulo, controle, ajuda e erro ({{ form.campo.as_field_group }}).
+Os ids de ajuda/erro seguem o padrão do Django, que já liga o aria-describedby do controle.
+{% endcomment %}
+{% with id_ajuda=field.auto_id|add:"_helptext" id_erro=field.auto_id|add:"_error" %}
+<div class="grupo-campo">
+  {% if field.widget_type == "checkbox" %}
+    {% if field.field.widget.attrs.role == "switch" %}
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <label for="{{ field.id_for_label }}" class="cursor-pointer text-sm font-medium text-fg">{{ field.label }}</label>
+          {% if field.help_text %}<p class="ajuda mt-0.5" id="{{ id_ajuda }}">{{ field.help_text|safe }}</p>{% endif %}
+        </div>
+        {{ field }}
+      </div>
+    {% else %}
+      <div class="flex items-start gap-3">
+        <span class="pt-0.5">{{ field }}</span>
+        <div class="min-w-0">
+          <label for="{{ field.id_for_label }}" class="cursor-pointer text-sm font-medium text-fg">{{ field.label }}</label>
+          {% if field.help_text %}<p class="ajuda mt-0.5" id="{{ id_ajuda }}">{{ field.help_text|safe }}</p>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    {% if field.label %}
+      <label for="{{ field.id_for_label }}" class="rotulo">
+        {{ field.label }}{% if not field.field.required %} <span class="font-normal text-muted">(opcional)</span>{% endif %}
+      </label>
+    {% endif %}
+    {{ field }}
+    {% if field.help_text %}<p class="ajuda" id="{{ id_ajuda }}">{{ field.help_text|safe }}</p>{% endif %}
+  {% endif %}
+  {% for erro in field.errors %}
+    <p class="erro-campo"{% if forloop.first %} id="{{ id_erro }}"{% endif %}>{% icon "circle-alert" classe="size-3.5 shrink-0" %}{{ erro }}</p>
+  {% endfor %}
+</div>
+{% endwith %}

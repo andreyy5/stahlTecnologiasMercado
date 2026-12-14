@@ -1,0 +1,177 @@
+/*
+ * Comportamentos gerais da interface: layout (menu/drawer), toasts, diálogos, atalhos e
+ * campo de moeda. Sem regra de negócio aqui: o servidor sempre recalcula e valida.
+ */
+(function () {
+  "use strict";
+
+  const html = document.documentElement;
+
+  function guardar(chave, valor) {
+    try {
+      if (valor === null) localStorage.removeItem(chave);
+      else localStorage.setItem(chave, valor);
+    } catch (e) {
+      /* sem localStorage (modo privado): segue sem guardar */
+    }
+  }
+
+  // ------------------------------------------------------------ dinheiro (sem float)
+  // Trabalha com centavos em string de dígitos: "123456" -> "1.234,56" / "1234.56".
+  function normalizarCentavos(digitos) {
+    const limpo = String(digitos || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+    return limpo || "0";
+  }
+
+  function centavosDeDecimal(texto) {
+    const valor = String(texto || "").trim();
+    if (!valor) return "0";
+    const [inteiro, fracao = ""] = valor.replace(",", ".").split(".");
+    return normalizarCentavos(inteiro + (fracao + "00").slice(0, 2));
+  }
+
+  function partes(centavos) {
+    const s = centavos.padStart(3, "0");
+    return [s.slice(0, -2), s.slice(-2)];
+  }
+
+  window.Stahl = {
+    centavosDeDecimal,
+    decimalDeCentavos(centavos) {
+      const [inteiro, fracao] = partes(normalizarCentavos(centavos));
+      return `${inteiro}.${fracao}`;
+    },
+    formatarCentavos(centavos) {
+      const [inteiro, fracao] = partes(normalizarCentavos(centavos));
+      return `${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${fracao}`;
+    },
+    toast(texto, tipo = "info") {
+      window.dispatchEvent(new CustomEvent("toast", { detail: { texto, tipo } }));
+    },
+  };
+
+  // ------------------------------------------------------------ Alpine
+  document.addEventListener("alpine:init", () => {
+    const Alpine = window.Alpine;
+
+    Alpine.data("layout", () => ({
+      recolhido: html.dataset.menu === "recolhido",
+
+      alternarMenu() {
+        this.recolhido = !this.recolhido;
+        if (this.recolhido) html.dataset.menu = "recolhido";
+        else delete html.dataset.menu;
+        guardar("stahl:menu", this.recolhido ? "recolhido" : null);
+      },
+
+      abrirBusca() {
+        const dialogo = document.getElementById("busca-global");
+        if (dialogo && !dialogo.open) {
+          dialogo.showModal();
+          dialogo.querySelector("input")?.focus();
+        }
+      },
+
+      atalhos(evento) {
+        if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "k") {
+          evento.preventDefault();
+          this.abrirBusca();
+        }
+      },
+    }));
+
+    Alpine.store("toasts", {
+      itens: [],
+      sequencia: 0,
+      mostrar({ texto, tipo = "info", duracao } = {}) {
+        if (!texto) return;
+        const id = ++this.sequencia;
+        this.itens.push({ id, texto, tipo });
+        const tempo = duracao ?? (tipo === "erro" ? 7000 : 4500);
+        if (tempo > 0) setTimeout(() => this.fechar(id), tempo);
+      },
+      fechar(id) {
+        this.itens = this.itens.filter((t) => t.id !== id);
+      },
+    });
+
+    // Abas com navegação por setas (components/abas.html).
+    Alpine.data("abas", (inicial) => ({
+      aba: inicial,
+      mover(direcao) {
+        const botoes = [...this.$el.querySelectorAll('[role="tab"]')];
+        const atual = botoes.findIndex((b) => b.dataset.aba === this.aba);
+        const proximo = botoes[(atual + direcao + botoes.length) % botoes.length];
+        this.aba = proximo.dataset.aba;
+        proximo.focus();
+      },
+    }));
+
+    Alpine.data("campoMoeda", (inicial) => ({
+      centavos: centavosDeDecimal(inicial),
+      get valor() {
+        return window.Stahl.decimalDeCentavos(this.centavos);
+      },
+      get exibicao() {
+        return window.Stahl.formatarCentavos(this.centavos);
+      },
+      digitar(evento) {
+        this.centavos = normalizarCentavos(evento.target.value);
+        evento.target.value = this.exibicao;
+      },
+    }));
+  });
+
+  // ------------------------------------------------------------ toasts
+  function mostrarToasts(lista) {
+    const store = window.Alpine && window.Alpine.store("toasts");
+    if (!store) return;
+    (lista || []).forEach((m) => store.mostrar(m));
+  }
+
+  // Mensagens do Django em respostas HTMX (HX-Trigger: {"mensagens": {"itens": [...]}}).
+  window.addEventListener("mensagens", (e) => mostrarToasts(e.detail && e.detail.itens));
+  // Toast disparado pelo próprio front: Stahl.toast("Texto", "sucesso").
+  window.addEventListener("toast", (e) => mostrarToasts([e.detail]));
+
+  // Mensagens renderizadas com a página (json_script "mensagens-iniciais").
+  document.addEventListener("alpine:initialized", () => {
+    const fonte = document.getElementById("mensagens-iniciais");
+    if (fonte) mostrarToasts(JSON.parse(fonte.textContent));
+  });
+
+  // Falha de rede/servidor em requisições HTMX.
+  document.addEventListener("htmx:responseError", (e) => {
+    const status = e.detail.xhr ? e.detail.xhr.status : 0;
+    const texto =
+      status === 403
+        ? "Você não tem permissão para esta ação."
+        : "Não foi possível concluir a ação. Tente de novo.";
+    mostrarToasts([{ texto, tipo: "erro" }]);
+  });
+  document.addEventListener("htmx:sendError", () =>
+    mostrarToasts([{ texto: "Sem conexão com o servidor.", tipo: "erro" }]),
+  );
+
+  // ------------------------------------------------------------ diálogos (<dialog>)
+  // <button data-abrir-dialogo="id"> abre; [data-fechar-dialogo] fecha; clique no fundo fecha.
+  document.addEventListener("click", (e) => {
+    const abrir = e.target.closest("[data-abrir-dialogo]");
+    if (abrir) {
+      const dialogo = document.getElementById(abrir.dataset.abrirDialogo);
+      if (dialogo && !dialogo.open) dialogo.showModal();
+      return;
+    }
+    const fechar = e.target.closest("[data-fechar-dialogo]");
+    if (fechar) {
+      fechar.closest("dialog")?.close();
+      return;
+    }
+    if (e.target instanceof HTMLDialogElement && e.target.open) {
+      const r = e.target.getBoundingClientRect();
+      const fora =
+        e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      if (fora) e.target.close();
+    }
+  });
+})();

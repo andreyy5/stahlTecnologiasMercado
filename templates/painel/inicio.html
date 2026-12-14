@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# Painel provisório (Fase 0). Os cards de indicadores chegam na Fase 8. #}
+
+{% block conteudo %}
+<div class="space-y-8">
+  <section>
+    <p class="text-sm text-muted">{{ hoje|date:"l, j \d\e F \d\e Y"|lower|capfirst }}</p>
+    <h2 class="mt-1 text-3xl font-semibold tracking-tight">{{ saudacao }}, {{ user.first_name|default:user.username }}.</h2>
+    <p class="mt-2 text-muted">Bem-vindo ao sistema do {{ configuracao.nome_fantasia }}.</p>
+  </section>
+
+  {% componente "card" corpo_classe="px-6" %}
+    {% include "components/empty_state.html" with icone="layout-dashboard" titulo="O painel ganha vida com as vendas" texto="Assim que o caixa começar a registrar vendas, aqui vão aparecer o faturamento do dia, os produtos mais vendidos, os melhores clientes e os alertas do estoque." %}
+  {% endcomponente %}
+
+  {% if user.is_admin %}
+    <section>
+      <h3 class="mb-3 text-sm font-medium text-muted">Enquanto isso</h3>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <a href="{% url 'core:configuracoes' %}" class="card group flex items-center gap-4 p-5 transition-colors duration-150 hover:bg-surface-2">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon "store" %}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium">Configurar a loja</span>
+            <span class="block text-sm text-muted">Nome, contato, rodapé do cupom e limites.</span>
+          </span>
+          {% icon "chevron-right" classe="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" %}
+        </a>
+        {% if user.is_superuser %}
+          <a href="{% url 'admin:core_usuario_changelist' %}" class="card group flex items-center gap-4 p-5 transition-colors duration-150 hover:bg-surface-2">
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon "users" %}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium">Cadastrar quem usa o caixa</span>
+              <span class="block text-sm text-muted">Usuários, papéis e PIN de autorização.</span>
+            </span>
+            {% icon "chevron-right" classe="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" %}
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

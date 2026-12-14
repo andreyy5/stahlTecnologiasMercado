@@ -1,0 +1,85 @@
+{% extends "base_raiz.html" %}
+
+{% block titulo %}Entrar · Stahl{% endblock %}
+
+{% block corpo %}
+<div class="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+
+  {# Painel da marca (desktop) #}
+  <section class="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16" aria-hidden="true">
+    {# Grade sutil ao fundo, desenhada com a cor da borda do tema #}
+    <div class="pointer-events-none absolute inset-0 opacity-70 [background-image:linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_30%_40%,black_10%,transparent_70%)]"></div>
+    <div class="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-primary/10 blur-3xl"></div>
+
+    <div class="relative text-fg">{% include "components/logo.html" with classe="h-11 w-auto" %}</div>
+
+    <div class="relative max-w-md">
+      <p class="text-3xl font-semibold tracking-tight text-balance">Gestão simples para quem vive o balcão.</p>
+      <p class="mt-4 text-base text-muted">Caixa, estoque, financeiro e relatórios{% if configuracao.nome_fantasia %} do {{ configuracao.nome_fantasia }}{% endif %} em um só lugar.</p>
+      <ul class="mt-10 space-y-4">
+        <li class="flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-lg border border-border bg-surface text-primary shadow-card">{% icon "scan-barcode" classe="size-4.5" %}</span>
+          <span>Caixa rápido, com leitor de código de barras</span>
+        </li>
+        <li class="flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-lg border border-border bg-surface text-primary shadow-card">{% icon "package-check" classe="size-4.5" %}</span>
+          <span>Estoque conferido a cada venda e entrada</span>
+        </li>
+        <li class="flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-lg border border-border bg-surface text-primary shadow-card">{% icon "chart-column" classe="size-4.5" %}</span>
+          <span>Relatórios que ajudam a decidir o que comprar</span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="relative text-xs text-muted">© {% now "Y" %} Stahl Tecnologias</p>
+  </section>
+
+  {# Formulário #}
+  <section class="relative flex flex-col px-6 py-8 sm:px-10">
+    <div class="flex justify-end">{% include "partials/alternar_tema.html" %}</div>
+
+    <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+      <div class="mb-10 text-fg lg:hidden">{% include "components/logo.html" with classe="h-9 w-auto" %}</div>
+
+      <h1 class="text-2xl font-semibold tracking-tight">Entrar</h1>
+      <p class="mt-1.5 text-muted">Use o usuário e a senha cadastrados para você.</p>
+
+      {% if form.non_field_errors %}
+        <div class="mt-6">
+          {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível entrar" texto="Usuário ou senha incorretos. Confira as maiúsculas e minúsculas e tente de novo." %}
+        </div>
+      {% endif %}
+
+      <form method="post" class="mt-8 space-y-5" x-data="{ enviando: false, verSenha: false }" @submit="enviando = true" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {{ form.username.as_field_group }}
+
+        <div class="grupo-campo">
+          <label for="{{ form.password.id_for_label }}" class="rotulo">Senha</label>
+          <div class="relative">
+            {{ form.password }}
+            <button type="button" class="btn btn-fantasma btn-icone btn-sm absolute top-1 right-1 text-muted"
+                    @click="verSenha = !verSenha" :aria-pressed="verSenha.toString()"
+                    :aria-label="verSenha ? 'Ocultar senha' : 'Mostrar senha'">
+              <span x-show="!verSenha">{% icon "eye" %}</span>
+              <span x-show="verSenha" x-cloak>{% icon "eye-off" %}</span>
+            </button>
+          </div>
+          {% for erro in form.password.errors %}
+            <p class="erro-campo">{% icon "circle-alert" classe="size-3.5 shrink-0" %}{{ erro }}</p>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primario btn-lg w-full" :disabled="enviando">
+          <span x-show="enviando" x-cloak>{% icon "loader-circle" classe="size-5 animate-spin" %}</span>
+          <span x-text="enviando ? 'Entrando...' : 'Entrar'">Entrar</span>
+        </button>
+      </form>
+
+      <p class="mt-8 text-center text-xs text-muted">Esqueceu a senha? Peça ao administrador do sistema.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

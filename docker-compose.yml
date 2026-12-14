@@ -1,0 +1,21 @@
+# Postgres para desenvolvimento (opcional). O dev rápido usa SQLite.
+# Uso: docker compose up -d   e, no .env, DB_ENGINE=postgres
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stahl
+      POSTGRES_USER: stahl
+      POSTGRES_PASSWORD: stahl
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stahl -d stahl"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-dados:

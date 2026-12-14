@@ -1,0 +1,30 @@
+{% comment %}
+Card de KPI.
+  rotulo, valor (texto já formatado, ex.: valor|moeda), variacao (número em %, ou None),
+  legenda (ex.: "vs. semana passada"), icone, serie (lista de números para o sparkline),
+  inverter (True quando subir é ruim, ex.: despesas), classe
+{% endcomment %}
+<div class="card flex flex-col p-5{% if classe %} {{ classe }}{% endif %}">
+  <div class="flex items-center justify-between gap-2">
+    <p class="truncate text-sm font-medium text-muted">{{ rotulo }}</p>
+    {% if icone %}<span class="text-muted">{% icon icone classe="size-4" %}</span>{% endif %}
+  </div>
+  <p class="mt-2 text-2xl font-semibold tracking-tight tabular">{{ valor }}</p>
+  <div class="mt-auto flex items-end justify-between gap-3 pt-3">
+    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {% if variacao is not None %}
+        {% if variacao == 0 %}
+          <span class="badge badge-neutro tabular">{{ variacao|percentual }}<span class="sr-only">sem variação</span></span>
+        {% else %}
+          <span class="badge tabular {% if variacao > 0 %}{% if inverter %}badge-perigo{% else %}badge-sucesso{% endif %}{% else %}{% if inverter %}badge-sucesso{% else %}badge-perigo{% endif %}{% endif %}">
+            <span aria-hidden="true">{% if variacao > 0 %}▲{% else %}▼{% endif %}</span>
+            {% if variacao > 0 %}+{% endif %}{{ variacao|percentual }}
+            <span class="sr-only">{% if variacao > 0 %}de aumento{% else %}de queda{% endif %}</span>
+          </span>
+        {% endif %}
+      {% endif %}
+      {% if legenda %}<span class="truncate text-xs text-muted">{{ legenda }}</span>{% endif %}
+    </div>
+    {% if serie %}{% sparkline serie classe="h-9 w-24 shrink-0 text-primary" %}{% endif %}
+  </div>
+</div>
