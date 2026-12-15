@@ -18,7 +18,7 @@ from apps.core.mixins import (
 )
 
 from ..codigos import normalizar_codigo, parece_codigo_de_barras, validar_codigo_barras
-from ..forms import BuscaProdutoForm, ProdutoForm
+from ..forms import BuscaProdutoForm, EmbalagemForm, ProdutoForm
 from ..models import Categoria, Produto
 from ..services import definir_ativo, definir_favorito, filtro_por_termo, produto_por_codigo
 
@@ -107,6 +107,49 @@ class ProdutoDetailView(OperadorRequiredMixin, PageTitleMixin, DetailView):
             {"rotulo": "Produtos", "url": reverse("catalogo:produto_lista")},
             {"rotulo": self.object.nome, "url": None},
         ]
+
+    def get_context_data(self, **kwargs):
+        produto = self.object
+        kwargs["embalagens"] = produto.embalagens.filter(ativa=True)
+        if produto.controla_validade:
+            kwargs["lotes"] = produto.lotes.filter(quantidade_restante__gt=0)
+        if self.request.user.is_admin:
+            kwargs["embalagem_form"] = EmbalagemForm(produto=produto)
+            kwargs["movimentos"] = produto.movimentos.select_related("criado_por")[:5]
+        return super().get_context_data(**kwargs)
+
+
+class EmbalagemCreateView(AdminRequiredMixin, View):
+    """Cadastra o código de um fardo/caixa (card "Embalagens" da ficha do produto)."""
+
+    def post(self, request, pk):
+        produto = get_object_or_404(Produto, pk=pk)
+        form = EmbalagemForm(request.POST, produto=produto)
+        if form.is_valid():
+            form.instance.criado_por = request.user
+            form.save()
+            messages.success(request, "Embalagem cadastrada.")
+            form = EmbalagemForm(produto=produto)
+        return _render_embalagens(request, produto, form)
+
+
+class EmbalagemDesativarView(AdminRequiredMixin, View):
+    def post(self, request, pk, embalagem_pk):
+        produto = get_object_or_404(Produto, pk=pk)
+        embalagem = get_object_or_404(produto.embalagens, pk=embalagem_pk)
+        embalagem.ativa = False
+        embalagem.save(update_fields=["ativa", "atualizado_em"])
+        messages.success(request, "Embalagem removida.")
+        return _render_embalagens(request, produto, EmbalagemForm(produto=produto))
+
+
+def _render_embalagens(request, produto, form):
+    contexto = {
+        "produto": produto,
+        "embalagens": produto.embalagens.filter(ativa=True),
+        "embalagem_form": form,
+    }
+    return render(request, "catalogo/parciais/embalagens.html", contexto)
 
 
 class ProdutoCreateView(

@@ -139,6 +139,17 @@ def quantidade(valor) -> str:
 
 
 @register.filter
+def valor_campo(valor, casas_min=0) -> str:
+    """Valor para dentro de um <input>: vírgula decimal e sem milhar ("0,8333", "12", "5,00")."""
+    numero_ = _decimal(valor)
+    if numero_ is None:
+        return ""
+    normalizado = numero_.normalize()
+    casas = max(int(casas_min), -normalizado.as_tuple().exponent, 0)
+    return format(numero_.quantize(Decimal(1).scaleb(-casas)), "f").replace(".", ",")
+
+
+@register.filter
 def percentual(valor, casas=1) -> str:
     """12.345 -> '12,3%'."""
     numero_ = _decimal(valor)

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "estoque/parciais/navegacao.html" with atual="alertas" %}
+    <a href="{% url 'estoque:entrada_nova' %}" class="btn btn-primario">{% icon "package-plus" %}Nova entrada</a>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <a href="#negativos" class="card p-5 transition-colors duration-150 hover:bg-surface-2">
+      <p class="flex items-center gap-2 text-sm text-muted">{% icon "circle-alert" classe="size-4 text-danger" %}Estoque negativo</p>
+      <p class="mt-1 text-3xl font-semibold tabular">{{ alertas.negativos|length }}</p>
+    </a>
+    <a href="#abaixo" class="card p-5 transition-colors duration-150 hover:bg-surface-2">
+      <p class="flex items-center gap-2 text-sm text-muted">{% icon "triangle-alert" classe="size-4 text-warning" %}Abaixo do mínimo</p>
+      <p class="mt-1 text-3xl font-semibold tabular">{{ alertas.abaixo_minimo|length }}</p>
+    </a>
+    <a href="#vencendo" class="card p-5 transition-colors duration-150 hover:bg-surface-2">
+      <p class="flex items-center gap-2 text-sm text-muted">{% icon "calendar-clock" classe="size-4 text-warning" %}Vencendo em {{ alertas.dias_validade }} dias</p>
+      <p class="mt-1 text-3xl font-semibold tabular">{{ alertas.vencendo|length }}</p>
+    </a>
+    <a href="#parados" class="card p-5 transition-colors duration-150 hover:bg-surface-2">
+      <p class="flex items-center gap-2 text-sm text-muted">{% icon "snowflake" classe="size-4 text-muted" %}Parados há {{ alertas.dias_parado }}+ dias</p>
+      <p class="mt-1 text-3xl font-semibold tabular">{{ alertas.parados|length }}{% if alertas.parados|length >= 100 %}+{% endif %}</p>
+    </a>
+  </div>
+
+  {% if not alertas.total and not alertas.parados %}
+    {% componente "card" corpo_classe="px-6" %}
+      {% include "components/empty_state.html" with icone="circle-check" titulo="Tudo em ordem" texto="Nenhum produto negativo, abaixo do mínimo, vencendo ou parado." %}
+    {% endcomponente %}
+  {% endif %}
+
+  {% if alertas.negativos %}
+    <section id="negativos">
+      {% componente "card" titulo="Estoque negativo" subtitulo="Vendeu mais do que o sistema tinha: falta lançar entrada ou fazer inventário." icone="circle-alert" corpo_classe="" %}
+        {% include "estoque/parciais/alerta_produtos.html" with produtos=alertas.negativos acao="inventario" %}
+      {% endcomponente %}
+    </section>
+  {% endif %}
+
+  {% if alertas.abaixo_minimo %}
+    <section id="abaixo">
+      {% componente "card" titulo="Abaixo do mínimo" subtitulo="Hora de comprar." icone="triangle-alert" corpo_classe="" %}
+        {% include "estoque/parciais/alerta_produtos.html" with produtos=alertas.abaixo_minimo %}
+      {% endcomponente %}
+    </section>
+  {% endif %}
+
+  {% if alertas.vencendo %}
+    <section id="vencendo">
+      {% componente "card" titulo="Vencidos e vencendo" subtitulo="Venda primeiro, faça promoção ou lance como perda." icone="calendar-clock" corpo_classe="" %}
+        <ul class="divide-y divide-border">
+          {% for lote in alertas.vencendo %}
+            <li class="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+              <a href="{% url 'catalogo:produto_detalhe' lote.produto.pk %}" class="min-w-0 flex-1 font-medium hover:text-primary">{{ lote.produto.nome }}</a>
+              <span class="tabular text-muted">{{ lote.quantidade_restante|quantidade }} {{ lote.produto.unidade }} · {{ lote.validade|date:"d/m/Y" }}</span>
+              {% include "estoque/parciais/badge_validade.html" %}
+              <a href="{% url 'estoque:ajuste_novo' %}?produto={{ lote.produto.pk }}&tipo=perda_vencimento" class="btn btn-fantasma btn-sm">Lançar perda</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endcomponente %}
+    </section>
+  {% endif %}
+
+  {% if alertas.parados %}
+    <section id="parados">
+      {% componente "card" titulo="Produtos parados" subtitulo="Têm estoque, mas não giram. O dinheiro está parado na prateleira." icone="snowflake" corpo_classe="" %}
+        {% include "estoque/parciais/alerta_produtos.html" with produtos=alertas.parados %}
+      {% endcomponente %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

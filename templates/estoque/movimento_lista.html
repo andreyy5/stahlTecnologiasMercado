@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% if produto %}
+    <section class="card flex flex-wrap items-center gap-4 p-4">
+      {% include "catalogo/parciais/miniatura.html" %}
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-semibold">{{ produto.nome }}</p>
+        <p class="text-xs text-muted tabular">{{ produto.codigo_exibicao }}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-muted">Estoque atual</p>
+        <p class="text-2xl font-semibold tabular">{{ produto.estoque_atual|quantidade }} <span class="text-sm font-normal text-muted">{{ produto.unidade }}</span></p>
+      </div>
+      <a href="{% url 'estoque:ajuste_novo' %}?produto={{ produto.pk }}" class="btn btn-secundario">{% icon "package-minus" %}Ajustar</a>
+    </section>
+  {% else %}
+    {% include "estoque/parciais/navegacao.html" with atual="movimentos" %}
+  {% endif %}
+
+  <div class="space-y-3">
+    {% include "components/filtro_periodo.html" %}
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      {% for nome, valor in request.GET.items %}{% if nome != "tipo" and nome != "page" %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endif %}{% endfor %}
+      <label for="filtro-tipo" class="text-sm text-muted">Tipo</label>
+      <select id="filtro-tipo" name="tipo" class="campo w-auto" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        {% for valor, rotulo in tipos %}<option value="{{ valor }}"{% if tipo_atual == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="card @container overflow-hidden">
+    {% if movimentos %}
+      <div class="hidden grid-cols-[9rem_minmax(0,1fr)_6rem_6rem_7rem] gap-x-4 border-b border-border px-5 py-2.5 text-xs font-medium tracking-wide text-muted uppercase @2xl:grid" aria-hidden="true">
+        <span>Data</span><span>Movimento</span><span class="text-right">Qtd</span><span class="text-right">Saldo</span><span class="text-right">Custo un.</span>
+      </div>
+      <ul class="divide-y divide-border">
+        {% for m in movimentos %}
+          <li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 px-5 py-3 text-sm @2xl:grid-cols-[9rem_minmax(0,1fr)_6rem_6rem_7rem]">
+            <span class="text-xs text-muted tabular @2xl:text-sm">{{ m.criado_em|date:"d/m/Y H:i" }}</span>
+            <span class="row-start-2 min-w-0 @2xl:row-start-auto">
+              <span class="block truncate font-medium">{% if not produto %}<a href="{% url 'estoque:kardex' m.produto.pk %}" class="hover:text-primary">{{ m.produto.nome }}</a> · {% endif %}{{ m.get_tipo_display }}</span>
+              <span class="block truncate text-xs text-muted">
+                {% if m.entrada_id %}<a href="{% url 'estoque:entrada_detalhe' m.entrada_id %}" class="hover:text-primary">Entrada nº {{ m.entrada_id }}</a>{% elif m.inventario_id %}<a href="{% url 'estoque:inventario_detalhe' m.inventario_id %}" class="hover:text-primary">{{ m.inventario }}</a>{% endif %}
+                {% if m.motivo and not m.inventario_id %}{{ m.motivo }}{% endif %}
+                {% if m.criado_por %} · {{ m.criado_por.nome_exibicao }}{% endif %}
+              </span>
+            </span>
+            <span class="row-span-2 self-center text-right @2xl:row-span-1">{% include "estoque/parciais/qtd_movimento.html" %}</span>
+            <span class="hidden text-right tabular @2xl:block">{{ m.saldo_apos|quantidade }}</span>
+            <span class="hidden text-right text-muted tabular @2xl:block">{{ m.custo_unitario|moeda }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">{% include "components/empty_state.html" with icone="history" titulo="Nenhuma movimentação no período" texto="Troque o período ou o tipo." %}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

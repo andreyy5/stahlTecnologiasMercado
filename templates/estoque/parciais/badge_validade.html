@@ -1,0 +1,2 @@
+{# Situação de um lote (lote). O texto sempre diz o estado; a cor só reforça. #}
+{% with s=lote.situacao %}{% include "components/badge.html" with tipo=s.0 icone=s.1 texto=s.2 %}{% endwith %}

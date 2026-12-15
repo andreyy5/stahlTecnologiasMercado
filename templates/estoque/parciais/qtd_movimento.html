@@ -1,0 +1,2 @@
+{# Quantidade com sinal (+ entra, − sai). m = movimento. #}
+<span class="font-medium tabular {% if m.quantidade > 0 %}text-success{% else %}text-danger{% endif %}">{% if m.quantidade > 0 %}+{% else %}−{% endif %}{{ m.quantidade|quantidade|cut:"-" }}</span>

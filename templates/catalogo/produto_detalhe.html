@@ -45,7 +45,14 @@
     <div class="card p-5">
       <p class="text-sm text-muted">Estoque atual</p>
       <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ produto.estoque_atual|quantidade }} <span class="text-base font-normal text-muted">{{ produto.unidade }}</span></p>
-      <p class="mt-1 text-xs text-muted">Muda pelas entradas, vendas e ajustes.</p>
+      {% if user.is_admin %}
+        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          <a href="{% url 'estoque:ajuste_novo' %}?produto={{ produto.pk }}" class="font-medium text-primary hover:underline">Ajustar estoque</a>
+          <a href="{% url 'estoque:kardex' produto.pk %}" class="font-medium text-primary hover:underline">Movimentações</a>
+        </div>
+      {% else %}
+        <p class="mt-1 text-xs text-muted">Muda pelas entradas, vendas e ajustes.</p>
+      {% endif %}
     </div>
     <div class="card p-5">
       <p class="text-sm text-muted">Estoque mínimo</p>
@@ -71,6 +78,33 @@
       <div><dt class="text-muted">Última alteração</dt><dd class="mt-0.5 font-medium tabular">{{ produto.atualizado_em|date:"d/m/Y H:i" }}</dd></div>
     </dl>
   {% endcomponente %}
+
+  {% if lotes %}
+    {% componente "card" titulo="Validades em estoque" icone="calendar-clock" corpo_classe="" %}
+      <table class="tabela">
+        <thead><tr><th scope="col">Validade</th><th scope="col">Lote</th><th scope="col" class="num">Quantidade</th></tr></thead>
+        <tbody>
+          {% for lote in lotes %}
+            <tr>
+              <td class="tabular">{{ lote.validade|date:"d/m/Y" }} {% include "estoque/parciais/badge_validade.html" %}</td>
+              <td>{{ lote.lote|default:"—" }}</td>
+              <td class="num">{{ lote.quantidade_restante|quantidade }} {{ produto.unidade }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endcomponente %}
+  {% endif %}
+
+  {% if user.is_admin %}
+    <div class="grid gap-6 lg:grid-cols-2">
+      {% componente "card" titulo="Últimas movimentações" icone="history" corpo_classe="" %}
+        {% slot "acoes" %}<a href="{% url 'estoque:kardex' produto.pk %}" class="btn btn-fantasma btn-sm">Ver todas</a>{% endslot %}
+        {% include "estoque/parciais/movimentos_compacto.html" %}
+      {% endcomponente %}
+      {% include "catalogo/parciais/embalagens.html" %}
+    </div>
+  {% endif %}
 </div>
 
 {% if user.is_admin and produto.ativo %}

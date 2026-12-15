@@ -1,0 +1,4 @@
+{% extends "estoque/form_simples.html" %}
+{% block intro %}{% if not object %}<p class="text-sm text-muted">Comece pelos dados da nota. Na próxima tela você bipa os produtos.</p>{% endif %}{% endblock %}
+{% block voltar %}{% if object %}{% url 'estoque:entrada_detalhe' object.pk %}{% else %}{% url 'estoque:entrada_lista' %}{% endif %}{% endblock %}
+{% block botao %}{% if object %}Salvar{% else %}Começar a bipar{% endif %}{% endblock %}

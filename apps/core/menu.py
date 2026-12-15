@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
+from django.utils.module_loading import import_string
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,7 @@ class ItemMenu:
     namespaces: tuple[str, ...] = ()
     somente_admin: bool = False
     nova_aba: bool = False
+    badge: str | None = None  # caminho de uma função sem argumentos que devolve o contador
 
 
 @dataclass
@@ -34,7 +36,14 @@ MENU = [
     ItemMenu("PDV", "scan-barcode", "vendas:pdv"),
     ItemMenu("Vendas", "receipt-text", "vendas:venda_lista", ("vendas",)),
     ItemMenu("Produtos", "package", "catalogo:produto_lista", ("catalogo",)),
-    ItemMenu("Estoque", "warehouse", "estoque:inicio", ("estoque",), somente_admin=True),
+    ItemMenu(
+        "Estoque",
+        "warehouse",
+        "estoque:inicio",
+        ("estoque",),
+        somente_admin=True,
+        badge="apps.estoque.services.total_alertas",
+    ),
     ItemMenu("Clientes", "users", "clientes:cliente_lista", ("clientes",)),
     ItemMenu("Financeiro", "wallet", "financeiro:inicio", ("financeiro",), somente_admin=True),
     ItemMenu(
@@ -63,5 +72,10 @@ def montar_menu(request) -> list[ItemMenuRenderizado]:
         ativo = url is not None and (
             view_name == item.url_name or (namespace and namespace in item.namespaces)
         )
-        itens.append(ItemMenuRenderizado(item.rotulo, item.icone, url, bool(ativo), item.nova_aba))
+        badge = import_string(item.badge)() if item.badge and url else None
+        itens.append(
+            ItemMenuRenderizado(
+                item.rotulo, item.icone, url, bool(ativo), item.nova_aba, badge or None
+            )
+        )
     return itens

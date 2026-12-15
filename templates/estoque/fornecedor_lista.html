@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "estoque/parciais/navegacao.html" with atual="fornecedores" %}
+    <a href="{% url 'estoque:fornecedor_novo' %}" class="btn btn-primario">{% icon "plus" %}Novo fornecedor</a>
+  </div>
+  <form method="get" class="max-w-md">
+    <label for="busca-fornecedor" class="sr-only">Buscar fornecedor</label>
+    <input id="busca-fornecedor" type="search" name="q" value="{{ termo }}" placeholder="Buscar por nome ou CNPJ" class="campo">
+  </form>
+  <div class="card overflow-hidden">
+    {% if fornecedores %}
+      <ul class="divide-y divide-border">
+        {% for fornecedor in fornecedores %}
+          <li>
+            <a href="{% url 'estoque:fornecedor_editar' fornecedor.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ fornecedor.nome }}</span>
+                <span class="block text-xs text-muted tabular">{{ fornecedor.telefone|default:"Sem telefone" }}{% if fornecedor.documento %} · {{ fornecedor.documento }}{% endif %} · {{ fornecedor.n_entradas }} entrada{{ fornecedor.n_entradas|pluralize }}</span>
+              </span>
+              {% if not fornecedor.ativo %}{% include "components/badge.html" with tipo="neutro" icone="eye-off" texto="Inativo" %}{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">
+        {% url 'estoque:fornecedor_novo' as url_novo %}
+        {% include "components/empty_state.html" with icone="truck" titulo="Nenhum fornecedor" texto="Cadastre quem vende para a loja: fica fácil saber de quem foi cada compra." acao_texto="Novo fornecedor" acao_url=url_novo acao_icone="plus" %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

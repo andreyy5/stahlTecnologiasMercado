@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "estoque/parciais/navegacao.html" with atual="ajustes" %}
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <form method="post" class="card space-y-5 p-5" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}{% include "components/alerta.html" with tipo="erro" lista=form.non_field_errors %}{% endif %}
+
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">{{ form.tipo.label }}</legend>
+        <div class="flex flex-wrap gap-2">
+          {% for opcao in form.tipo %}
+            <label class="chip relative cursor-pointer has-checked:bg-primary-soft has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-primary">
+              {{ opcao.tag }}{{ opcao.choice_label }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      {% if produto_inicial %}
+        <div class="flex items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
+          {% include "catalogo/parciais/miniatura.html" with produto=produto_inicial %}
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium">{{ produto_inicial.nome }}</p>
+            <p class="text-xs text-muted tabular">Estoque atual: {{ produto_inicial.estoque_atual|quantidade }} {{ produto_inicial.unidade }}</p>
+          </div>
+        </div>
+      {% endif %}
+
+      <div @codigo-lido="document.getElementById('id_quantidade').focus()">{{ form.codigo.as_field_group }}</div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {{ form.quantidade.as_field_group }}
+        {{ form.validade.as_field_group }}
+      </div>
+      {{ form.motivo.as_field_group }}
+
+      <div class="flex justify-end">
+        <button type="submit" class="btn btn-primario">{% icon "check" %}Registrar</button>
+      </div>
+    </form>
+
+    {% componente "card" titulo="Últimos lançamentos" icone="history" corpo_classe="" %}
+      {% if recentes %}
+        <ul class="divide-y divide-border">
+          {% for m in recentes %}
+            <li class="flex items-center gap-3 px-5 py-3 text-sm">
+              <span class="min-w-0 flex-1">
+                <a href="{% url 'estoque:kardex' m.produto.pk %}" class="block truncate font-medium hover:text-primary">{{ m.produto.nome }}</a>
+                <span class="block truncate text-xs text-muted">{{ m.get_tipo_display }} · {{ m.motivo }}</span>
+              </span>
+              {% include "estoque/parciais/qtd_movimento.html" %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {% include "components/empty_state.html" with icone="history" titulo="Nada lançado ainda" compacto=True %}
+      {% endif %}
+    {% endcomponente %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <section class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    <div class="min-w-0 flex-1 space-y-1">
+      <div class="flex flex-wrap items-center gap-2">{% include "estoque/parciais/badge_inventario.html" %}<span class="text-sm text-muted">{{ inventario.escopo }}</span></div>
+      <h2 class="text-xl font-semibold tracking-tight">{{ inventario }}</h2>
+      <p class="text-sm text-muted tabular">Iniciado em {{ inventario.criado_em|date:"d/m/Y H:i" }}{% if inventario.criado_por %} por {{ inventario.criado_por.nome_exibicao }}{% endif %}{% if inventario.confirmado_em %} · confirmado em {{ inventario.confirmado_em|date:"d/m/Y H:i" }}{% endif %}</p>
+    </div>
+    {% if inventario.aberto %}
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <a href="{% url 'estoque:inventario_revisar' inventario.pk %}" class="btn btn-primario flex-1 sm:flex-none">{% icon "list-checks" %}Revisar e confirmar</a>
+        <button type="button" class="btn btn-fantasma flex-1 sm:flex-none" hx-post="{% url 'estoque:inventario_cancelar' inventario.pk %}" hx-confirm="Cancelar esta contagem? Nada muda no estoque.">{% icon "ban" %}Cancelar</button>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if inventario.aberto %}
+    <form class="card p-3" hx-post="{% url 'estoque:inventario_contar' inventario.pk %}" hx-target="#contagem" hx-swap="outerHTML"
+          hx-trigger="codigo-lido" hx-on::after-request="if (event.detail.successful && event.detail.elt === this) { this.reset(); document.getElementById('id_codigo').focus(); }">
+      {{ bipar.codigo }}
+      <p class="mt-2 px-1 text-xs text-muted">Cada bipe soma 1 (o fardo soma o fardo todo). Para várias de uma vez: <span class="kbd">6*</span> antes do código. Dá para corrigir o número na lista.</p>
+    </form>
+  {% endif %}
+
+  {% partialdef contagem inline %}
+  <div id="contagem" class="space-y-3">
+    {% if aviso_erro %}
+      {% include "components/alerta.html" with tipo="erro" texto=aviso_erro %}
+    {% elif item_lido %}
+      <p class="flex items-center gap-2 text-sm text-success" role="status">{% icon "circle-check" classe="size-4" %}<span><b class="font-semibold">{{ item_lido.produto.nome }}</b>: {{ item_lido.quantidade_contada|quantidade }} contado{{ item_lido.quantidade_contada|pluralize }}.</span></p>
+    {% elif leitura and leitura.opcoes %}
+      <div class="card p-3" role="status">
+        <p class="mb-2 px-1 text-sm text-muted">Qual destes?</p>
+        <div class="flex flex-wrap gap-2">
+          {% for opcao in leitura.opcoes %}
+            <button type="button" class="btn btn-secundario btn-sm" hx-post="{% url 'estoque:inventario_contar' inventario.pk %}" hx-vals='{"produto": "{{ opcao.pk }}", "codigo": "{{ leitura.quantidade|valor_campo }}*"}' hx-target="#contagem" hx-swap="outerHTML">{{ opcao.nome }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    {% elif leitura %}
+      {% include "components/alerta.html" with tipo="aviso" texto="Nada encontrado para “"|add:leitura.termo|add:"”." %}
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2.5 text-xs font-medium tracking-wide text-muted uppercase">
+        <span>Produto</span><span>{% if inventario.aberto %}Contado{% else %}Sistema → contado{% endif %}</span>
+      </div>
+      {% for item in itens %}
+        <div class="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium">{{ item.produto.nome }}</p>
+            <p class="text-xs text-muted tabular">{{ item.produto.codigo_exibicao }}</p>
+          </div>
+          {% if inventario.aberto %}
+            <form hx-post="{% url 'estoque:inventario_item' inventario.pk item.pk %}" hx-trigger="change" hx-target="#contagem" hx-swap="outerHTML" class="w-24">
+              <label class="sr-only" for="ic-{{ item.pk }}">Contado de {{ item.produto.nome }}</label>
+              <input id="ic-{{ item.pk }}" name="quantidade" value="{{ item.quantidade_contada|valor_campo }}" inputmode="decimal" autocomplete="off" class="campo text-right tabular" data-proximo="id_codigo">
+            </form>
+            <button type="button" class="btn btn-fantasma btn-icone btn-sm" aria-label="Tirar {{ item.produto.nome }} da contagem" title="Tirar da contagem"
+                    hx-post="{% url 'estoque:inventario_item' inventario.pk item.pk %}" hx-vals='{"remover": "1"}' hx-target="#contagem" hx-swap="outerHTML">{% icon "x" %}</button>
+          {% else %}
+            <span class="text-right text-sm tabular">
+              <span class="text-muted">{{ item.quantidade_sistema|quantidade }} →</span> <b class="font-semibold">{{ item.quantidade_contada|quantidade }}</b>
+              {% if item.diferenca %}<span class="block text-xs {% if item.diferenca > 0 %}text-success{% else %}text-danger{% endif %}">{% if item.diferenca > 0 %}+{% else %}−{% endif %}{{ item.diferenca|quantidade|cut:"-" }}</span>{% endif %}
+            </span>
+          {% endif %}
+        </div>
+      {% empty %}
+        {% include "components/empty_state.html" with icone="scan-barcode" titulo="Nada contado ainda" texto="Bipe os produtos da prateleira." compacto=True %}
+      {% endfor %}
+    </section>
+  </div>
+  {% endpartialdef %}
+</div>
+{% endblock %}

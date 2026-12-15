@@ -1,0 +1,19 @@
+{# Últimos movimentos de um produto (ficha). movimentos, produto. #}
+{% if movimentos %}
+  <ul class="divide-y divide-border">
+    {% for m in movimentos %}
+      <li class="flex items-center gap-3 px-5 py-3 text-sm">
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium">{{ m.get_tipo_display }}</span>
+          <span class="block truncate text-xs text-muted tabular">{{ m.criado_em|date:"d/m/Y H:i" }}{% if m.criado_por %} · {{ m.criado_por.nome_exibicao }}{% endif %}{% if m.motivo %} · {{ m.motivo }}{% endif %}</span>
+        </span>
+        <span class="text-right">
+          {% include "estoque/parciais/qtd_movimento.html" %}
+          <span class="block text-xs text-muted tabular">saldo {{ m.saldo_apos|quantidade }}</span>
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  {% include "components/empty_state.html" with icone="history" titulo="Sem movimentações" texto="O estoque muda pelas entradas de mercadoria, vendas e ajustes." compacto=True %}
+{% endif %}

@@ -1,0 +1,3 @@
+{% extends "estoque/form_simples.html" %}
+{% block voltar %}{% url 'estoque:fornecedor_lista' %}{% endblock %}
+{% block botao %}{% if object %}Salvar{% else %}Cadastrar fornecedor{% endif %}{% endblock %}

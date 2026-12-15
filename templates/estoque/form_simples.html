@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# Formulário de uma coluna. Blocos: intro, botao, voltar. #}
+
+{% block conteudo %}
+<form method="post" class="mx-auto max-w-2xl space-y-5" novalidate>
+  {% csrf_token %}
+  {% block intro %}{% endblock %}
+  <div class="card space-y-5 p-5">{{ form }}</div>
+  <div class="flex flex-wrap justify-end gap-2">
+    <a href="{% block voltar %}{% url 'estoque:inicio' %}{% endblock %}" class="btn btn-secundario">Voltar</a>
+    <button type="submit" class="btn btn-primario">{% icon "check" %}{% block botao %}Salvar{% endblock %}</button>
+  </div>
+</form>
+{% endblock %}

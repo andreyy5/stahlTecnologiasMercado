@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "estoque/parciais/navegacao.html" with atual="inventarios" %}
+    <a href="{% url 'estoque:inventario_novo' %}" class="btn btn-primario">{% icon "plus" %}Nova contagem</a>
+  </div>
+  <div class="card overflow-hidden">
+    {% if inventarios %}
+      <ul class="divide-y divide-border">
+        {% for inventario in inventarios %}
+          <li>
+            <a href="{% url 'estoque:inventario_detalhe' inventario.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ inventario }}</span>
+                <span class="block text-xs text-muted tabular">{{ inventario.escopo }} · {{ inventario.criado_em|date:"d/m/Y" }} · {{ inventario.n_itens }} contado{{ inventario.n_itens|pluralize }}</span>
+              </span>
+              {% include "estoque/parciais/badge_inventario.html" %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">
+        {% url 'estoque:inventario_novo' as url_nova %}
+        {% include "components/empty_state.html" with icone="clipboard-list" titulo="Nenhuma contagem ainda" texto="Conte o que há na prateleira (dá para bipar pelo celular) e o sistema acerta as diferenças." acao_texto="Nova contagem" acao_url=url_nova acao_icone="plus" %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

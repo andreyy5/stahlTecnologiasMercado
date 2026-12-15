@@ -1,0 +1,33 @@
+{# Card "Embalagens" da ficha do produto (admin). produto, embalagens, embalagem_form. #}
+<section id="embalagens" class="card">
+  <div class="flex items-center gap-3 border-b border-border px-5 py-4">
+    <span class="grid size-8 place-items-center rounded-lg bg-primary-soft text-primary">{% icon "boxes" classe="size-4" %}</span>
+    <div>
+      <h3 class="font-semibold">Fardos e caixas</h3>
+      <p class="text-xs text-muted">Bipar o código da embalagem lança todas as unidades dela.</p>
+    </div>
+  </div>
+  {% if embalagens %}
+    <ul class="divide-y divide-border">
+      {% for embalagem in embalagens %}
+        <li class="flex items-center gap-3 px-5 py-3 text-sm">
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium">{{ embalagem.rotulo }} {{ produto.unidade }}</span>
+            <span class="block text-xs text-muted tabular">{{ embalagem.codigo_barras }}</span>
+          </span>
+          <button type="button" class="btn btn-fantasma btn-icone btn-sm" aria-label="Remover {{ embalagem.rotulo }}" title="Remover"
+                  hx-post="{% url 'catalogo:embalagem_remover' produto.pk embalagem.pk %}" hx-target="#embalagens" hx-swap="outerHTML">{% icon "trash-2" %}</button>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <form class="grid gap-4 p-5 sm:grid-cols-2" hx-post="{% url 'catalogo:embalagem_nova' produto.pk %}" hx-target="#embalagens" hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="sm:col-span-2">{{ embalagem_form.codigo_barras.as_field_group }}</div>
+    {{ embalagem_form.descricao.as_field_group }}
+    {{ embalagem_form.quantidade.as_field_group }}
+    <div class="flex justify-end sm:col-span-2">
+      <button type="submit" class="btn btn-secundario">{% icon "plus" %}Adicionar embalagem</button>
+    </div>
+  </form>
+</section>

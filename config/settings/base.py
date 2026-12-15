@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     # projeto
     "apps.core",
     "apps.catalogo",
+    "apps.estoque",
     "apps.painel",
 ]
 

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <section class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
+    <div class="min-w-0 flex-1 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        {% include "estoque/parciais/badge_entrada.html" %}
+        {% if entrada.numero_nota %}<span class="text-sm text-muted">Nota {{ entrada.numero_nota }}</span>{% endif %}
+      </div>
+      <h2 class="text-xl font-semibold tracking-tight">{{ entrada.fornecedor.nome|default:"Sem fornecedor" }}</h2>
+      <p class="text-sm text-muted tabular">
+        Compra de {{ entrada.data|date:"d/m/Y" }}
+        {% if entrada.confirmada_em %} · confirmada em {{ entrada.confirmada_em|date:"d/m/Y H:i" }} por {{ entrada.confirmada_por.nome_exibicao }}{% endif %}
+      </p>
+      {% if entrada.observacao %}<p class="text-sm">{{ entrada.observacao }}</p>{% endif %}
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+      {% if entrada.editavel %}
+        <button type="button" class="btn btn-primario flex-1 sm:flex-none" data-abrir-dialogo="modal-confirmar">{% icon "check" %}Confirmar entrada</button>
+        <a href="{% url 'estoque:entrada_editar' entrada.pk %}" class="btn btn-secundario flex-1 sm:flex-none">{% icon "pencil" %}Dados da nota</a>
+      {% endif %}
+      {% if entrada.status != "cancelada" %}
+        <button type="button" class="btn btn-fantasma flex-1 sm:flex-none" data-abrir-dialogo="modal-cancelar">{% icon "ban" %}Cancelar</button>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if entrada.status == "cancelada" %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Entrada cancelada" texto=entrada.motivo_cancelamento %}
+  {% endif %}
+
+  {% if entrada.editavel %}
+    <form class="card p-3" hx-post="{% url 'estoque:entrada_bipar' entrada.pk %}" hx-target="#painel-entrada" hx-swap="outerHTML"
+          hx-trigger="codigo-lido" hx-on::after-request="if (event.detail.successful && event.detail.elt === this) this.reset()">
+      {{ bipar.codigo }}
+      <p class="mt-2 px-1 text-xs text-muted">Bipe cada produto (ou o fardo). Para várias unidades: <span class="kbd">3*</span> antes do código. Depois do bipe, digite a quantidade e o custo; <span class="kbd">Enter</span> passa para o próximo campo.</p>
+    </form>
+  {% endif %}
+
+  {% partialdef painel inline %}
+  <div id="painel-entrada" class="space-y-3">
+    {# Retorno da última leitura #}
+    {% if aviso_erro %}
+      {% include "components/alerta.html" with tipo="erro" texto=aviso_erro %}
+    {% elif item_lido %}
+      <p class="flex items-center gap-2 text-sm text-success" role="status">{% icon "circle-check" classe="size-4" %}<span><b class="font-semibold">{{ item_lido.produto.nome }}</b>{% if leitura.embalagem %} ({{ leitura.embalagem.rotulo }}){% endif %}: {{ item_lido.quantidade|quantidade }} {{ item_lido.produto.unidade }} na nota.</span></p>
+    {% elif leitura and leitura.opcoes %}
+      <div class="card p-3" role="status">
+        <p class="mb-2 px-1 text-sm text-muted">Qual destes?</p>
+        <div class="flex flex-wrap gap-2">
+          {% for opcao in leitura.opcoes %}
+            <button type="button" class="btn btn-secundario btn-sm" hx-post="{% url 'estoque:entrada_bipar' entrada.pk %}" hx-vals='{"produto": "{{ opcao.pk }}", "codigo": "{{ leitura.quantidade|valor_campo }}*"}' hx-target="#painel-entrada" hx-swap="outerHTML">{{ opcao.nome }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    {% elif leitura %}
+      {% include "components/alerta.html" with tipo="aviso" texto="Nada encontrado para “"|add:leitura.termo|add:"”." %}
+    {% endif %}
+
+    <section class="card overflow-hidden">
+      <div class="hidden grid-cols-[minmax(0,1fr)_6rem_7.5rem_7.5rem_2.5rem] gap-3 border-b border-border px-4 py-2.5 text-xs font-medium tracking-wide text-muted uppercase md:grid">
+        <span>Produto</span><span class="text-right">Qtd</span><span class="text-right">Custo un.</span><span class="text-right">Total</span><span></span>
+      </div>
+      {% for item in itens %}
+        {% include "estoque/parciais/item_entrada.html" %}
+      {% empty %}
+        {% include "components/empty_state.html" with icone="scan-barcode" titulo="Nenhum produto ainda" texto="Bipe ou digite o código do primeiro produto da nota." compacto=True %}
+      {% endfor %}
+      {% include "estoque/parciais/resumo_entrada.html" %}
+    </section>
+  </div>
+  {% endpartialdef %}
+</div>
+
+{% if entrada.editavel %}
+  {% componente "modal" id="modal-confirmar" titulo="Confirmar a entrada?" icone="check" descricao="As quantidades entram no estoque e o custo médio dos produtos é recalculado. Depois disso, só dá para cancelar (com estorno)." %}
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <form method="post" action="{% url 'estoque:entrada_confirmar' entrada.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primario w-full">{% icon "check" %}Confirmar</button>
+      </form>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-produto" titulo="Produto novo" icone="package-plus" descricao="Este código não está cadastrado. Cadastre agora e ele entra na nota." %}
+    <div id="modal-produto-corpo"></div>
+  {% endcomponente %}
+{% endif %}
+
+{% if entrada.status != "cancelada" %}
+  {% componente "modal" id="modal-cancelar" titulo="Cancelar esta entrada?" icone="ban" descricao="A entrada fica registrada como cancelada." %}
+    <form id="form-cancelar" method="post" action="{% url 'estoque:entrada_cancelar' entrada.pk %}" class="space-y-3">
+      {% csrf_token %}
+      {% if entrada.status == "confirmada" %}
+        {% include "components/alerta.html" with tipo="aviso" texto="Ela já foi confirmada: as quantidades saem do estoque de novo (estorno)." %}
+      {% endif %}
+      {{ cancelar.motivo.as_field_group }}
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-cancelar" class="btn btn-perigo">{% icon "ban" %}Cancelar entrada</button>
+    {% endslot %}
+  {% endcomponente %}
+{% endif %}
+{% endblock %}

@@ -189,7 +189,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - `Entrada` (documento de compra): fornecedor, número da nota (opcional), data, status (rascunho/confirmada/cancelada), valor total, observação.
 - `ItemEntrada`: entrada, produto, quantidade, custo unitário, validade (opcional), lote (opcional).
 - `MovimentoEstoque` (**fonte da verdade**): produto, tipo, quantidade (sinal: + entra, − sai), custo unitário no momento, `saldo_apos`, origem (FK genérica ou campos `venda`/`entrada`/`inventario`), motivo, usuário, data.
-  - Tipos: `ENTRADA_COMPRA`, `SAIDA_VENDA`, `ESTORNO_VENDA`, `AJUSTE_POSITIVO`, `AJUSTE_NEGATIVO`, `PERDA_AVARIA`, `PERDA_VENCIMENTO`, `CONSUMO_INTERNO`, `DEVOLUCAO_FORNECEDOR`, `INVENTARIO`.
+  - Tipos: `ENTRADA_COMPRA`, `ESTORNO_ENTRADA` (cancelamento de entrada confirmada), `SAIDA_VENDA`, `ESTORNO_VENDA`, `AJUSTE_POSITIVO`, `AJUSTE_NEGATIVO`, `PERDA_AVARIA`, `PERDA_VENCIMENTO`, `CONSUMO_INTERNO`, `DEVOLUCAO_FORNECEDOR`, `INVENTARIO`.
 - `Inventario` + `ItemInventario`: contagem física (total ou por categoria). Ao confirmar, gera movimentos `INVENTARIO` com a diferença.
 - `LoteValidade` (se `controla_validade`): produto, validade, quantidade restante (saída por FEFO, o que vence primeiro sai primeiro).
 
@@ -548,7 +548,7 @@ just test -k caixa    # pytest com argumentos
 # utilitários do projeto
 python scripts/baixar_vendor.py      # atualiza htmx/alpine/inter/lucide/zxing (versões fixas no script)
 python manage.py seed_demo           # (Fase 9)
-python manage.py verificar_estoque   # (Fase 2)
+python manage.py verificar_estoque   # estoque_atual × soma dos movimentos (sai com erro se divergir)
 ```
 
 Atualize esta seção sempre que um comando mudar.
@@ -592,6 +592,7 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-14: Contraste AA.** Dois tokens novos para fechar os pares que não passavam: `--primary-solid` (botão primário; #D62F32 no escuro, igual ao `--primary` no claro) e `--campo` (fundo dos inputs; `--surface` no claro, `--surface-2` no escuro). Todos os pares principais passam AA.
 - **2026-12-14: Preço fixo.** Cada produto tem um preço por unidade, sem balança e sem preço de atacado. Se o atacado vier a existir, entra depois com uma migração simples.
 - **2026-12-14: Leitor.** O computador do caixa usa leitor USB em modo teclado (digita o código e manda Enter); no celular, a câmera.
+- **2026-12-15: Estoque (Fase 2).** Fardo/caixa como `ProdutoEmbalagem` (código que vale N unidades); validade por lote com saída FEFO e alerta; entrada confirmada pode ser cancelada pelo admin, com motivo e estorno (`ESTORNO_ENTRADA`, que desfaz a média quando ainda sobra estoque).
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -600,8 +601,8 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 
 - [x] Fase 0: Fundação (2026-12-14, revisada)
-- [x] Fase 1: Catálogo (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 2: Estoque
+- [x] Fase 1: Catálogo (2026-12-15, revisada)
+- [x] Fase 2: Estoque (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 3: Financeiro base
 - [ ] Fase 4: PDV
 - [ ] Fase 5: Clientes e fiado
@@ -610,33 +611,35 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [ ] Fase 8: Painel inicial
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-15. A Fase 1 foi implementada (app `apps/catalogo`, URLs em `/produtos/`):
-- `Categoria` (cor para os chips, ordem do PDV) e `Produto` com código interno automático, `nome_busca` sem acento e validação do dígito verificador (EAN-8/UPC-A/EAN-13/GTIN-14);
-- cadastro com o código primeiro: bipar um código existente abre a edição, um código livre passa o foco para o nome, e "Salvar e cadastrar outro" (Enter) permite cadastrar em série;
-- lista com busca e filtros (categoria, abaixo do mínimo, sem código, favoritos, inativos): bipar um código cadastrado abre a ficha, bipar um código novo oferece "Cadastrar com este código";
-- ficha do produto, inativar/reativar, favorito do PDV, categorias em modal com ordem por setas;
-- `scanner.js`: câmera com `BarcodeDetector` e fallback ZXing (`static/vendor/zxing/`) num bottom sheet compartilhado; botão de câmera em todo `InputCodigoBarras`;
-- busca rápida `catalogo:produto_buscar` (HTML parcial ou JSON, sem custo) e `Ctrl+K` buscando produtos;
-- importação por CSV (modelo para baixar, `;` ou `,`, UTF-8 ou Windows-1252) com prévia linha a linha antes de gravar;
-- imagens convertidas para WebP de até 600 px;
-- 263 testes; ruff limpo.
+**Última sessão:** 2026-12-15. A Fase 2 foi implementada (app `apps/estoque`, URLs em `/estoque/`):
+- `registrar_movimento()` é o único código que altera `estoque_atual` e `custo_medio` (média ponderada, 4 casas); trava o produto com `select_for_update` e respeita `permitir_estoque_negativo`;
+- entrada de mercadorias: rascunho com "bipa e digita" (foco: código → quantidade → custo → código; Enter avança; `3*código`; editar o total recalcula o custo unitário), cadastro rápido de produto novo em modal, confirmar e cancelar com estorno;
+- fardo/caixa (`ProdutoEmbalagem`, card na ficha do produto): bipar a embalagem lança N unidades na entrada e no inventário;
+- validade por lote (`LoteValidade`): obrigatória na entrada de produto que controla validade; saídas baixam primeiro o que vence antes;
+- saídas e ajustes num formulário só (motivo obrigatório); movimentações (kardex) geral e por produto, com filtro de período e tipo;
+- inventário: bipar para contar (celular), corrigir o número, revisar (sistema × contado × diferença × R$) e confirmar, com opção de zerar os não contados;
+- alertas (início do estoque: negativos, abaixo do mínimo, vencendo, parados) e badge no menu (cache de 5 min, limpo a cada movimento);
+- comando `verificar_estoque`; 346 testes; ruff limpo.
 
 **Critérios de pronto:**
-- Bipar no cadastro e na lista: verificado no navegador.
-- Câmera: leu um EAN-13 em vídeo simulado no Edge pelo caminho ZXing, a 1440 e a 360 px, e liberou a câmera depois. **Falta testar num celular de verdade.**
-- Busca: mediana de 16–20 ms com 2.000 produtos no navegador (meta: < 200 ms), com no máximo 3 consultas, coberta por teste.
-- Visual: conferido nos dois temas, em 360/768/1024/1440 px, sem rolagem lateral e com zero erros de console.
+- Testes de custo médio, entrada confirmada/cancelada, ajuste e inventário: feitos.
+- `estoque_atual` = soma dos movimentos: teste com 60 operações aleatórias + `verificar_estoque`.
+- Navegador (Edge, 1440 claro/escuro e 360 escuro): fluxo de entrada inteiro pelo teclado, cadastro rápido, confirmação, embalagem e inventário pelo celular, sem rolagem lateral e com zero erros de console.
 
-**Próximo passo:** o Andrey revisa a Fase 1. Depois, apresentar o plano da Fase 2 (Estoque).
+**Próximo passo:** o Andrey revisa a Fase 2. Depois, apresentar o plano da Fase 3 (Financeiro base).
 
 **Pendências/observações:**
+- Ao confirmar a entrada, lançar como conta a pagar ao fornecedor: entra na Fase 6 (depende de `Despesa`).
+- Sugestão de compra e previsão de ruptura: dependem das vendas (depois da Fase 4).
+- "Produto parado" usa a última venda; até existir o PDV, conta a última entrada.
+- Na Fase 4, `finalizar_venda` deve chamar `registrar_movimento(..., SAIDA_VENDA)` (e o estorno, `ESTORNO_VENDA`).
 - **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).
-- `custo_medio` e `estoque_atual` aparecem só para leitura no cadastro: quem mexe neles é o `registrar_movimento()` da Fase 2. A importação por CSV também não lança estoque.
+- A importação de produtos por CSV não lança estoque: o saldo inicial entra por inventário ou entrada.
 - `Ctrl+K` busca só produtos; clientes e vendas entram nas Fases 5 e 4.
 - Listagens largas trocam lista por tabela conforme a largura do card (container queries `@2xl:`), não da tela, porque o menu lateral muda o espaço disponível.
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
 - O PIN do admin e o cadastro de usuários ficam, por enquanto, no admin do Django (`/admin/`). Tela própria quando o PDV precisar (Fase 4).
 - Status do caixa (topo) ainda é só visual. Ganha dados na Fase 3.
-- Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Badges de alerta entram nas Fases 2 e 6.
+- Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Badge do Financeiro entra na Fase 6 (`ItemMenu.badge`).
 - `settings.STAHL_CAIXA_ABERTO` liga o `CaixaAbertoRequiredMixin` ao app financeiro na Fase 3.
 - Os testes rodam em SQLite. Rodar em Postgres antes do deploy (Fase 9).

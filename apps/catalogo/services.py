@@ -3,13 +3,16 @@
 A importação por CSV fica em importacao.py; o tratamento de imagem, em imagens.py.
 """
 
+from dataclasses import dataclass
+from decimal import Decimal
+
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
 
 from apps.core.texto import normalizar_busca
 
-from .codigos import normalizar_codigo
-from .models import Categoria, Produto
+from .codigos import normalizar_codigo, parece_codigo_de_barras
+from .models import Categoria, Produto, ProdutoEmbalagem
 
 LIMITE_BUSCA = 20
 # Códigos internos são curtos; acima disso o número só pode ser código de barras.
@@ -28,6 +31,100 @@ def produto_por_codigo(codigo, *, incluir_inativos: bool = False) -> Produto | N
     if encontrado is None and _pode_ser_codigo_interno(normalizado):
         encontrado = produtos.filter(codigo_interno=int(normalizado)).first()
     return encontrado
+
+
+@dataclass(frozen=True)
+class CodigoLido:
+    """Resultado de um código bipado: o produto e quantas unidades ele vale."""
+
+    produto: Produto
+    quantidade: Decimal = Decimal("1")
+    embalagem: ProdutoEmbalagem | None = None
+
+
+def resolver_codigo(codigo, *, incluir_inativos: bool = False) -> CodigoLido | None:
+    """Como produto_por_codigo, mas também reconhece o código de um fardo/caixa."""
+    produto = produto_por_codigo(codigo, incluir_inativos=incluir_inativos)
+    if produto is not None:
+        return CodigoLido(produto)
+    normalizado = normalizar_codigo(codigo)
+    if not normalizado:
+        return None
+    embalagens = ProdutoEmbalagem.objects.select_related("produto__categoria").filter(
+        codigo_barras=normalizado, ativa=True
+    )
+    if not incluir_inativos:
+        embalagens = embalagens.filter(produto__ativo=True)
+    embalagem = embalagens.first()
+    if embalagem is None:
+        return None
+    return CodigoLido(embalagem.produto, embalagem.quantidade, embalagem)
+
+
+def separar_multiplicador(texto) -> tuple[Decimal, str]:
+    """ "3*7891234567895" → (3, "7891234567895"). Sem "*", a quantidade é 1."""
+    texto = str(texto or "").strip()
+    if "*" in texto:
+        antes, _, depois = texto.partition("*")
+        try:
+            quantidade = Decimal(antes.strip().replace(",", "."))
+        except ArithmeticError:
+            return Decimal("1"), texto
+        if quantidade > 0 and quantidade.is_finite():
+            return quantidade, depois.strip()
+    return Decimal("1"), texto
+
+
+@dataclass
+class Leitura:
+    """O que o campo de leitura recebeu: um produto certo, opções pelo nome ou um código novo."""
+
+    termo: str
+    produto: Produto | None = None
+    quantidade: Decimal = Decimal("1")
+    embalagem: ProdutoEmbalagem | None = None
+    opcoes: list[Produto] | None = None
+    codigo_novo: str | None = None
+
+
+def interpretar_leitura(texto, *, produto_pk=None, limite_opcoes: int = 8) -> Leitura:
+    """Bipou ou digitou: aceita "3*código", código de fardo e busca por nome.
+
+    Um único resultado pelo nome já vale como escolhido; vários viram opções.
+    """
+    multiplicador, termo = separar_multiplicador(texto)
+    if produto_pk:
+        produto = Produto.objects.ativos().filter(pk=produto_pk).first()
+        return Leitura(termo, produto, multiplicador)
+    lido = resolver_codigo(termo)
+    if lido is not None:
+        return Leitura(termo, lido.produto, multiplicador * lido.quantidade, lido.embalagem)
+    opcoes = buscar_produtos(termo, limite=limite_opcoes) if termo else []
+    if len(opcoes) == 1:
+        return Leitura(termo, opcoes[0], multiplicador)
+    codigo = normalizar_codigo(termo)
+    novo = codigo if not opcoes and parece_codigo_de_barras(codigo) else None
+    return Leitura(termo, quantidade=multiplicador, opcoes=opcoes, codigo_novo=novo)
+
+
+def codigo_em_uso(codigo, *, produto=None, embalagem=None) -> str | None:
+    """Diz quem já usa o código (produto ou embalagem), ignorando o próprio registro."""
+    normalizado = normalizar_codigo(codigo)
+    if not normalizado:
+        return None
+    produtos = Produto.objects.filter(codigo_barras=normalizado)
+    if produto is not None and produto.pk:
+        produtos = produtos.exclude(pk=produto.pk)
+    if (outro := produtos.first()) is not None:
+        return f"o produto “{outro.nome}”"
+    embalagens = ProdutoEmbalagem.objects.select_related("produto").filter(
+        codigo_barras=normalizado
+    )
+    if embalagem is not None and embalagem.pk:
+        embalagens = embalagens.exclude(pk=embalagem.pk)
+    if (outra := embalagens.first()) is not None:
+        return f"a embalagem “{outra.rotulo}” de {outra.produto.nome}"
+    return None
 
 
 def buscar_produtos(

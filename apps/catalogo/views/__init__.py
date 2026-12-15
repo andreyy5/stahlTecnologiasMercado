@@ -12,6 +12,8 @@ from .importacao import (
     ProdutoImportarView,
 )
 from .produtos import (
+    EmbalagemCreateView,
+    EmbalagemDesativarView,
     ProdutoAtivoView,
     ProdutoCreateView,
     ProdutoDetailView,
@@ -26,6 +28,8 @@ __all__ = [
     "CategoriaListView",
     "CategoriaMoverView",
     "CategoriaUpdateView",
+    "EmbalagemCreateView",
+    "EmbalagemDesativarView",
     "ProdutoAtivoView",
     "ProdutoBuscarView",
     "ProdutoCreateView",

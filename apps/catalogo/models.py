@@ -208,3 +208,47 @@ class Produto(ModeloBase):
                     raise
         self.codigo_interno = None
         raise IntegrityError("Não foi possível gerar o código interno do produto.")
+
+
+class ProdutoEmbalagem(ModeloBase):
+    """Código de barras de fardo/caixa que equivale a N unidades do produto.
+
+    Bipar o fardo de 12 na entrada (ou no inventário) lança 12 unidades.
+    """
+
+    produto = models.ForeignKey(
+        Produto, verbose_name="produto", on_delete=models.PROTECT, related_name="embalagens"
+    )
+    descricao = models.CharField("descrição", max_length=40, blank=True)
+    codigo_barras = models.CharField(
+        "código de barras",
+        max_length=14,
+        unique=True,
+        validators=[validar_codigo_barras],
+        error_messages={"unique": "Já existe uma embalagem com esse código de barras."},
+    )
+    quantidade = models.DecimalField(
+        "unidades por embalagem",
+        max_digits=12,
+        decimal_places=3,
+        validators=[MinValueValidator(Decimal("1.001"))],
+    )
+    ativa = models.BooleanField("ativa", default=True)
+
+    class Meta:
+        verbose_name = "embalagem"
+        verbose_name_plural = "embalagens"
+        ordering = ["quantidade"]
+
+    def __str__(self):
+        return f"{self.rotulo} ({self.produto})"
+
+    @property
+    def rotulo(self) -> str:
+        qtd = format(self.quantidade.normalize(), "f").replace(".", ",")
+        return f"{self.descricao or 'Embalagem'} com {qtd}"
+
+    def save(self, *args, **kwargs):
+        self.descricao = limpar_espacos(self.descricao)
+        self.codigo_barras = normalizar_codigo(self.codigo_barras)
+        super().save(*args, **kwargs)

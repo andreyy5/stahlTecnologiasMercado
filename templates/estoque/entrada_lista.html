@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "estoque/parciais/navegacao.html" with atual="entradas" %}
+    <a href="{% url 'estoque:entrada_nova' %}" class="btn btn-primario">{% icon "plus" %}Nova entrada</a>
+  </div>
+
+  <div class="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label="Situação">
+    <a href="?" class="chip{% if not status_atual %} ativo{% endif %}">Todas</a>
+    {% for valor, rotulo in status_opcoes %}
+      <a href="?status={{ valor }}" class="chip{% if status_atual == valor %} ativo{% endif %}">{{ rotulo }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="card overflow-hidden">
+    {% if entradas %}
+      <ul class="divide-y divide-border">
+        {% for entrada in entradas %}
+          <li>
+            <a href="{% url 'estoque:entrada_detalhe' entrada.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ entrada.fornecedor.nome|default:"Sem fornecedor" }}</span>
+                <span class="block text-xs text-muted tabular">Nº {{ entrada.pk }} · {{ entrada.data|date:"d/m/Y" }}{% if entrada.numero_nota %} · nota {{ entrada.numero_nota }}{% endif %} · {{ entrada.n_itens }} produto{{ entrada.n_itens|pluralize }}</span>
+              </span>
+              {% include "estoque/parciais/badge_entrada.html" %}
+              <span class="w-28 text-right font-semibold tabular">{{ entrada.valor_total|moeda }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">
+        {% url 'estoque:entrada_nova' as url_nova %}
+        {% include "components/empty_state.html" with icone="package-plus" titulo="Nenhuma entrada" texto="Lance aqui cada compra de mercadoria: o estoque e o custo médio se atualizam ao confirmar." acao_texto="Nova entrada" acao_url=url_nova acao_icone="plus" %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

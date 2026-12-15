@@ -1,0 +1,41 @@
+{# Linha da entrada. item, entrada. No rascunho, cada campo salva ao mudar (change). #}
+{% if entrada.editavel %}
+  <form id="item-{{ item.pk }}" class="grid grid-cols-3 items-start gap-x-3 gap-y-2 border-b border-border px-4 py-3 md:grid-cols-[minmax(0,1fr)_6rem_7.5rem_7.5rem_2.5rem] md:items-center"
+        hx-post="{% url 'estoque:entrada_item' entrada.pk item.pk %}" hx-trigger="change" hx-swap="none" hx-vals='js:{campo: event.target.name}'>
+    <div class="col-span-3 flex min-w-0 items-start gap-2 md:col-span-1">
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium">{{ item.produto.nome }}</p>
+        <p class="text-xs text-muted tabular">{{ item.produto.codigo_exibicao }}</p>
+        {% if item.produto.controla_validade %}
+          <label class="mt-1.5 flex items-center gap-2 text-xs text-muted">Validade
+            <input type="date" name="validade" id="v-{{ item.pk }}" value="{{ item.validade|date:'Y-m-d' }}" class="campo h-8 w-auto px-2 text-xs" required>
+          </label>
+        {% endif %}
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icone btn-sm md:hidden" aria-label="Tirar {{ item.produto.nome }} da nota"
+              hx-post="{% url 'estoque:entrada_item_remover' entrada.pk item.pk %}" hx-target="#painel-entrada" hx-swap="outerHTML">{% icon "x" %}</button>
+    </div>
+    <label class="block"><span class="mb-1 block text-xs text-muted md:sr-only">Qtd ({{ item.produto.unidade }})</span>
+      <input name="quantidade" id="q-{{ item.pk }}" value="{{ item.quantidade|valor_campo }}" inputmode="decimal" autocomplete="off" class="campo text-right tabular" data-proximo="c-{{ item.pk }}">
+    </label>
+    <label class="block"><span class="mb-1 block text-xs text-muted md:sr-only">Custo un.</span>
+      <input name="custo_unitario" id="c-{{ item.pk }}" value="{{ item.custo_unitario|valor_campo:2 }}" inputmode="decimal" autocomplete="off" class="campo text-right tabular" data-proximo="id_codigo">
+    </label>
+    <label class="block"><span class="mb-1 block text-xs text-muted md:sr-only">Total</span>
+      {% include "estoque/parciais/item_entrada_total.html" %}
+    </label>
+    <button type="button" class="btn btn-fantasma btn-icone btn-sm hidden md:inline-flex" aria-label="Tirar {{ item.produto.nome }} da nota" title="Tirar da nota"
+            hx-post="{% url 'estoque:entrada_item_remover' entrada.pk item.pk %}" hx-target="#painel-entrada" hx-swap="outerHTML">{% icon "x" %}</button>
+    <p id="erro-{{ item.pk }}" class="col-span-full text-xs text-danger empty:hidden" role="alert"></p>
+  </form>
+{% else %}
+  <div class="grid grid-cols-3 gap-x-3 gap-y-1 border-b border-border px-4 py-3 text-sm md:grid-cols-[minmax(0,1fr)_6rem_7.5rem_7.5rem_2.5rem] md:items-center">
+    <div class="col-span-3 min-w-0 md:col-span-1">
+      <p class="truncate font-medium"><a href="{% url 'catalogo:produto_detalhe' item.produto.pk %}" class="hover:text-primary">{{ item.produto.nome }}</a></p>
+      <p class="text-xs text-muted tabular">{{ item.produto.codigo_exibicao }}{% if item.validade %} · validade {{ item.validade|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    <p class="tabular md:text-right">{{ item.quantidade|quantidade }} <span class="text-xs text-muted">{{ item.produto.unidade }}</span></p>
+    <p class="tabular md:text-right">{{ item.custo_unitario|moeda }}</p>
+    <p class="font-medium tabular md:text-right">{{ item.total|moeda }}</p>
+  </div>
+{% endif %}

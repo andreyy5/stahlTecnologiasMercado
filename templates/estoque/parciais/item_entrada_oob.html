@@ -1,0 +1,8 @@
+{# Resposta de uma linha salva: só atualiza o que foi calculado (não o campo em que se digita). #}
+{% if campo == "total" %}
+  <input name="custo_unitario" id="c-{{ item.pk }}" value="{{ item.custo_unitario|valor_campo:2 }}" inputmode="decimal" autocomplete="off" class="campo text-right tabular" data-proximo="id_codigo" hx-swap-oob="true">
+{% else %}
+  {% include "estoque/parciais/item_entrada_total.html" with oob=True %}
+{% endif %}
+<p id="erro-{{ item.pk }}" class="col-span-full text-xs text-danger empty:hidden" role="alert" hx-swap-oob="true">{{ erro }}</p>
+{% include "estoque/parciais/resumo_entrada.html" with oob=True %}

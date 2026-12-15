@@ -7,7 +7,8 @@ from apps.core.forms import InputCodigoBarras, InputImagem, InputMoeda, InputQua
 from .codigos import normalizar_codigo
 from .imagens import preparar_imagem
 from .importacao import TAMANHO_MAXIMO_ARQUIVO
-from .models import Categoria, Produto
+from .models import Categoria, Produto, ProdutoEmbalagem
+from .services import codigo_em_uso
 
 INTERRUPTOR = {"role": "switch"}
 
@@ -76,10 +77,13 @@ class ProdutoForm(forms.ModelForm):
             codigo.attrs["autofocus"] = True
         if not self.instance.pk:
             # Produto novo nasce ativo; o interruptor só aparece na edição.
-            del self.fields["ativo"]
+            self.fields.pop("ativo", None)
 
     def clean_codigo_barras(self):
-        return normalizar_codigo(self.cleaned_data.get("codigo_barras")) or None
+        codigo = normalizar_codigo(self.cleaned_data.get("codigo_barras")) or None
+        if codigo and ProdutoEmbalagem.objects.filter(codigo_barras=codigo).exists():
+            raise forms.ValidationError(f"Esse código já é usado por {codigo_em_uso(codigo)}.")
+        return codigo
 
     def clean_imagem(self):
         imagem = self.cleaned_data.get("imagem")
@@ -91,6 +95,49 @@ class ProdutoForm(forms.ModelForm):
                     "Não foi possível ler essa imagem. Use uma foto em JPG, PNG ou WebP."
                 ) from erro
         return imagem
+
+
+class ProdutoRapidoForm(ProdutoForm):
+    """Cadastro rápido (modal da entrada de mercadorias): só o essencial."""
+
+    class Meta(ProdutoForm.Meta):
+        fields = [
+            "codigo_barras",
+            "nome",
+            "categoria",
+            "unidade",
+            "preco_venda",
+            "controla_validade",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        codigo = self.fields["codigo_barras"].widget
+        for atributo in ("hx-get", "hx-trigger", "hx-target", "hx-vals", "autofocus"):
+            codigo.attrs.pop(atributo, None)
+        self.fields["nome"].widget.attrs["autofocus"] = True
+
+
+class EmbalagemForm(forms.ModelForm):
+    class Meta:
+        model = ProdutoEmbalagem
+        fields = ["codigo_barras", "descricao", "quantidade"]
+        localized_fields = ["quantidade"]
+        widgets = {"codigo_barras": InputCodigoBarras(), "quantidade": InputQuantidade()}
+        labels = {"quantidade": "Unidades"}
+
+    def __init__(self, *args, produto=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if produto is not None:
+            self.instance.produto = produto
+        self.fields["descricao"].widget.attrs["placeholder"] = "Fardo, caixa..."
+
+    def clean_codigo_barras(self):
+        codigo = normalizar_codigo(self.cleaned_data.get("codigo_barras"))
+        dono = codigo_em_uso(codigo, embalagem=self.instance)
+        if dono:
+            raise forms.ValidationError(f"Esse código já é usado por {dono}.")
+        return codigo
 
 
 class CategoriaForm(forms.ModelForm):

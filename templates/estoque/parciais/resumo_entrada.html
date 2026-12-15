@@ -1,0 +1,4 @@
+<div id="resumo-entrada" class="flex items-center justify-between gap-3 bg-surface-2/60 px-4 py-3"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <span class="text-sm text-muted tabular">{% with n=entrada.itens.count %}{{ n }} produto{{ n|pluralize }}{% endwith %}</span>
+  <span class="text-right"><span class="block text-xs text-muted">Total da nota</span><span class="text-2xl font-semibold tracking-tight tabular">{{ entrada.valor_total|moeda }}</span></span>
+</div>

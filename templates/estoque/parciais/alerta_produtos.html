@@ -1,0 +1,15 @@
+{# Lista de produtos de um alerta. produtos. #}
+<ul class="divide-y divide-border">
+  {% for produto in produtos %}
+    <li class="flex items-center gap-3 px-5 py-3 text-sm">
+      <a href="{% url 'catalogo:produto_detalhe' produto.pk %}" class="min-w-0 flex-1">
+        <span class="block truncate font-medium hover:text-primary">{{ produto.nome }}</span>
+        <span class="block text-xs text-muted tabular">{{ produto.codigo_exibicao }}{% if produto.estoque_minimo %} · mínimo {{ produto.estoque_minimo|quantidade }}{% endif %}</span>
+      </a>
+      <span class="shrink-0 text-right">
+        <span class="block font-semibold tabular">{{ produto.estoque_atual|quantidade }} <span class="text-xs font-normal text-muted">{{ produto.unidade }}</span></span>
+        {% if produto.ultimo_giro %}<span class="block text-xs text-muted tabular">desde {{ produto.ultimo_giro|date:"d/m/Y" }}</span>{% endif %}
+      </span>
+    </li>
+  {% endfor %}
+</ul>

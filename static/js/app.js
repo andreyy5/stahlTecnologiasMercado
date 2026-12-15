@@ -222,4 +222,33 @@
       if (fora) e.target.close();
     }
   });
+
+  // Gatilhos do servidor (HX-Trigger / HX-Trigger-After-Settle):
+  //   {"abrir-dialogo": "id"}, {"fechar-dialogo": "id"}, {"focar": "id"} (foca e seleciona).
+  const idDoEvento = (e) => (e.detail && (e.detail.value ?? e.detail.id)) || "";
+  window.addEventListener("abrir-dialogo", (e) => {
+    const dialogo = document.getElementById(idDoEvento(e));
+    if (dialogo && !dialogo.open) dialogo.showModal();
+  });
+  window.addEventListener("fechar-dialogo", (e) => document.getElementById(idDoEvento(e))?.close());
+  window.addEventListener("focar", (e) => {
+    const campo = document.getElementById(idDoEvento(e));
+    if (!campo) return;
+    campo.focus();
+    campo.select?.();
+  });
+
+  // Campos com data-proximo="id": Enter passa o foco adiante (o change já salva a linha).
+  document.addEventListener("keydown", (e) => {
+    const destino = e.key === "Enter" && e.target.dataset && e.target.dataset.proximo;
+    if (!destino) return;
+    e.preventDefault();
+    const proximo = document.getElementById(destino);
+    if (proximo) {
+      proximo.focus();
+      proximo.select?.();
+    } else {
+      e.target.blur();
+    }
+  });
 })();

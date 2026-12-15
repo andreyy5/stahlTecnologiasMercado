@@ -1,0 +1,1 @@
+<input name="total" id="t-{{ item.pk }}" value="{{ item.total|valor_campo:2 }}" inputmode="decimal" autocomplete="off" class="campo text-right font-medium tabular" data-proximo="id_codigo"{% if oob %} hx-swap-oob="true"{% endif %}>

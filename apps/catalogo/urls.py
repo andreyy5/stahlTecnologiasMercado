@@ -11,6 +11,12 @@ urlpatterns = [
     path("<int:pk>/editar/", views.ProdutoUpdateView.as_view(), name="produto_editar"),
     path("<int:pk>/ativo/", views.ProdutoAtivoView.as_view(), name="produto_ativo"),
     path("<int:pk>/favorito/", views.ProdutoFavoritoView.as_view(), name="produto_favorito"),
+    path("<int:pk>/embalagens/", views.EmbalagemCreateView.as_view(), name="embalagem_nova"),
+    path(
+        "<int:pk>/embalagens/<int:embalagem_pk>/remover/",
+        views.EmbalagemDesativarView.as_view(),
+        name="embalagem_remover",
+    ),
     path("buscar/", views.ProdutoBuscarView.as_view(), name="produto_buscar"),
     path(
         "verificar-codigo/",
