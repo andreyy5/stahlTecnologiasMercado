@@ -2,16 +2,18 @@ from decimal import Decimal
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.views import View
-from django.views.generic import TemplateView, UpdateView
+from django.views.generic import FormView, TemplateView, UpdateView
 
-from .forms import ConfiguracaoForm, InputCodigoBarras, InputMoeda, LoginForm
+from .forms import ConfiguracaoForm, InputCodigoBarras, InputMoeda, LoginForm, PinForm
 from .mixins import AdminRequiredMixin, FiltroPeriodoMixin, PageTitleMixin
 from .models import Configuracao, Usuario
 
@@ -63,6 +65,25 @@ _ICONES_EXEMPLO = [
     "camera", "trash-2", "pencil", "plus", "minus", "search",
     "bell", "lock", "lock-open", "printer", "truck", "calendar",
 ]  # fmt: skip
+
+
+class MeuPinView(AdminRequiredMixin, PageTitleMixin, FormView):
+    """PIN de autorização do admin (desconto acima do limite, cancelamento no PDV)."""
+
+    form_class = PinForm
+    template_name = "core/meu_pin.html"
+    page_title = "Meu PIN"
+    breadcrumbs = [("Meu PIN", None)]
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "usuario": self.request.user}
+
+    def form_valid(self, form):
+        usuario = self.request.user
+        usuario.definir_pin(form.cleaned_data["pin"])
+        usuario.save(update_fields=["pin_autorizacao"])
+        messages.success(self.request, "PIN salvo.")
+        return redirect("core:meu_pin")
 
 
 class _FormDemonstracao(forms.Form):

@@ -65,6 +65,49 @@ class InputQuantidade(forms.TextInput):
         return format(numero.normalize(), "f").replace(".", ",")
 
 
+class PinForm(forms.Form):
+    """Define o PIN de autorização do admin (pede a senha para confirmar que é ele)."""
+
+    senha = forms.CharField(
+        label="Sua senha",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+    pin = forms.CharField(
+        label="Novo PIN",
+        min_length=4,
+        max_length=8,
+        help_text="De 4 a 8 números. Use no PDV para liberar desconto e cancelamento.",
+        widget=forms.PasswordInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+    )
+    confirmacao = forms.CharField(
+        label="Repita o PIN",
+        max_length=8,
+        widget=forms.PasswordInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
+    )
+
+    def __init__(self, *args, usuario, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.usuario = usuario
+
+    def clean_senha(self):
+        senha = self.cleaned_data["senha"]
+        if not self.usuario.check_password(senha):
+            raise forms.ValidationError("Senha incorreta.")
+        return senha
+
+    def clean_pin(self):
+        pin = self.cleaned_data["pin"]
+        if not pin.isdigit():
+            raise forms.ValidationError("O PIN só pode ter números.")
+        return pin
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("pin") and dados.get("pin") != dados.get("confirmacao"):
+            self.add_error("confirmacao", "Os dois PINs não são iguais.")
+        return dados
+
+
 class InputCodigoBarras(forms.TextInput):
     """Campo de leitura de código: leitor USB (digita e manda Enter) e câmera do celular.
 

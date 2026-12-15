@@ -1,0 +1,337 @@
+{% extends "base_pdv.html" %}
+{# Frente de caixa. Estado no Alpine (static/js/pdv.js); o servidor recalcula tudo ao finalizar. #}
+
+{% block titulo %}PDV · Stahl{% endblock %}
+{% block scripts %}<script src="{% static 'js/pdv.js' %}" defer></script>{% endblock %}
+
+{% block pdv_cabecalho %}
+<div class="flex items-center justify-end gap-1 sm:gap-2">
+  <span class="mr-auto hidden truncate text-sm text-muted sm:block tabular">Caixa nº {{ sessao.pk }} · {{ user.nome_exibicao }}</span>
+  <a href="{% url 'vendas:venda_lista' %}" class="btn btn-fantasma btn-sm" title="Vendas de hoje">{% icon "receipt-text" classe="size-4" %}<span class="hidden md:inline">Vendas</span></a>
+  <a href="{% url 'financeiro:caixa_fechar' sessao.pk %}" class="btn btn-fantasma btn-sm" title="Fechar caixa">{% icon "lock" classe="size-4" %}<span class="hidden md:inline">Fechar caixa</span></a>
+</div>
+{% endblock %}
+
+{% block pdv %}
+{{ dados_pdv|json_script:"dados-pdv" }}
+<div x-data="pdv" @keydown.window="teclado($event)" class="relative h-full lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+
+  {# ============================================================ coluna principal #}
+  <section class="flex h-full min-h-0 flex-col pb-20 lg:pb-0" aria-label="Itens da venda">
+    {# Busca / leitura #}
+    <div class="relative shrink-0 border-b border-border bg-surface p-3 lg:p-4">
+      <form @submit.prevent="confirmarBusca()" class="flex gap-2" role="search">
+        <label for="pdv-busca" class="sr-only">Código ou nome do produto</label>
+        <div class="relative min-w-0 flex-1">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">{% icon "scan-barcode" %}</span>
+          <input id="pdv-busca" x-ref="busca" x-model="termo" @input="aoDigitar()" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 placeholder="Bipe, digite o código ou o nome (3* multiplica)"
+                 class="campo h-12 pl-11 text-base lg:h-14 lg:text-lg"
+                 @keydown.arrow-down.prevent="opcoes.length ? moverOpcao(1) : moverItem(1)"
+                 @keydown.arrow-up.prevent="opcoes.length ? moverOpcao(-1) : moverItem(-1)"
+                 role="combobox" aria-autocomplete="list" aria-controls="pdv-opcoes" :aria-expanded="(opcoes.length > 0).toString()">
+          <span x-show="buscando" x-cloak class="absolute inset-y-0 right-3 flex items-center text-xs text-muted">buscando...</span>
+        </div>
+        <button type="button" class="btn btn-secundario btn-icone h-12 w-12 lg:hidden" @click="lerCamera()" aria-label="Ler código pela câmera">{% icon "camera" %}</button>
+      </form>
+
+      {# Opções da busca #}
+      <ul id="pdv-opcoes" x-show="opcoes.length" x-cloak role="listbox"
+          class="absolute inset-x-3 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-card lg:inset-x-4">
+        <template x-for="(p, i) in opcoes" :key="p.id">
+          <li :id="'opcao-' + i" role="option" :aria-selected="(i === indice).toString()" @mousedown.prevent="escolher(p)" @mouseenter="indice = i"
+              class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5" :class="i === indice && 'bg-surface-2'">
+            <span class="ponto-cor shrink-0" :class="'cat-' + p.cor" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium" x-text="p.nome"></span>
+              <span class="block text-xs text-muted tabular" x-text="p.codigo + ' · estoque ' + estoqueTexto(p)"></span>
+            </span>
+            <span class="shrink-0 font-semibold tabular" x-text="moeda(precoC(p))"></span>
+          </li>
+        </template>
+      </ul>
+
+      {# Código não encontrado #}
+      <div x-show="naoAchado" x-cloak class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-danger/35 bg-danger/8 p-3 text-sm" role="alert">
+        <span class="flex min-w-0 flex-1 items-center gap-2"><span class="text-danger">{% icon "circle-alert" classe="size-5" %}</span><span>Não encontrado: <strong x-text="naoAchado && naoAchado.termo"></strong></span></span>
+        <button type="button" class="btn btn-secundario btn-sm" @click="abrirAvulso()">{% icon "plus" classe="size-4" %}Lançar avulso</button>
+        <template x-if="cfg.urls.produtoNovo">
+          <a :href="cfg.urls.produtoNovo + '?codigo=' + encodeURIComponent((naoAchado && naoAchado.codigo) || '')" target="_blank" class="btn btn-fantasma btn-sm">{% icon "package-plus" classe="size-4" %}Cadastrar agora</a>
+        </template>
+      </div>
+    </div>
+
+    {# Abas (celular) #}
+    <div class="flex shrink-0 gap-1 border-b border-border bg-surface px-3 py-2 lg:hidden" role="tablist">
+      <button type="button" role="tab" class="chip flex-1 justify-center" :class="aba === 'favoritos' && 'ativo'" :aria-selected="(aba === 'favoritos').toString()" @click="aba = 'favoritos'">{% icon "star" classe="size-3.5" %}Favoritos</button>
+      <button type="button" role="tab" class="chip flex-1 justify-center" :class="aba === 'carrinho' && 'ativo'" :aria-selected="(aba === 'carrinho').toString()" @click="aba = 'carrinho'">{% icon "shopping-cart" classe="size-3.5" %}Carrinho <span class="tabular" x-text="'(' + quantidadeItens + ')'"></span></button>
+    </div>
+
+    {# Carrinho #}
+    <div class="min-h-0 flex-1 overflow-y-auto" :class="aba !== 'carrinho' && 'max-lg:hidden'">
+      <template x-if="!itens.length">
+        <div class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-muted">
+          <span class="grid size-14 place-items-center rounded-2xl bg-surface-2">{% icon "scan-barcode" classe="size-7" %}</span>
+          <p class="font-medium text-fg">Pronto para vender</p>
+          <p class="text-sm">Bipe um produto ou toque num favorito.</p>
+        </div>
+      </template>
+      <ul class="divide-y divide-border">
+        <template x-for="(item, i) in itens" :key="item.k">
+          <li :id="'item-' + item.k" @click="selecionado = i"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 transition-colors duration-150 sm:flex-nowrap lg:px-4"
+              :class="[i === selecionado ? 'bg-primary-soft' : '', ultimo === item.k ? 'pdv-pisca' : '']">
+            <span class="hidden w-6 shrink-0 text-right text-xs text-muted tabular sm:block" x-text="i + 1"></span>
+            <span class="min-w-0 basis-full sm:flex-1 sm:basis-0">
+              <span class="block truncate font-medium" x-text="item.nome"></span>
+              <span class="block text-xs text-muted tabular">
+                <span x-text="moeda(item.preco) + ' / ' + item.unidade"></span>
+                <template x-if="item.avulso"><span> · avulso</span></template>
+                <template x-if="item.desc"><span class="text-success" x-text="' · desconto ' + moeda(item.desc)"></span></template>
+              </span>
+            </span>
+            <div class="flex shrink-0 items-center rounded-lg border border-border">
+              <button type="button" class="grid size-8 place-items-center text-muted hover:text-fg" @click.stop="mudarQtd(i, -1)" :aria-label="'Diminuir ' + item.nome">{% icon "minus" classe="size-4" %}</button>
+              <input type="text" inputmode="decimal" class="w-12 bg-transparent text-center text-sm font-medium tabular focus:outline-none" :value="qtdTexto(item.qtd)"
+                     @change="definirQtd(i, $event.target.value); $event.target.value = qtdTexto(item.qtd)" @keydown.enter.prevent="$event.target.blur(); focarBusca()" :aria-label="'Quantidade de ' + item.nome">
+              <button type="button" class="grid size-8 place-items-center text-muted hover:text-fg" @click.stop="mudarQtd(i, 1)" :aria-label="'Aumentar ' + item.nome">{% icon "plus" classe="size-4" %}</button>
+            </div>
+            <span class="ml-auto w-24 shrink-0 text-right font-semibold tabular" x-text="moeda(totalItem(item))"></span>
+            <button type="button" class="btn btn-fantasma btn-icone btn-sm shrink-0" @click.stop="remover(i)" :aria-label="'Remover ' + item.nome">{% icon "trash-2" classe="size-4" %}</button>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+    {# Favoritos #}
+    <div class="flex min-h-0 shrink-0 flex-col border-t border-border bg-surface max-lg:flex-1 lg:h-48" :class="aba !== 'favoritos' && 'max-lg:hidden'" x-show="cfg.favoritos.length">
+      <div class="flex shrink-0 gap-1 overflow-x-auto px-3 pt-2.5 lg:px-4">
+        <button type="button" class="chip" :class="!categoria && 'ativo'" @click="categoria = null">Todos</button>
+        <template x-for="c in cfg.categorias" :key="c.id">
+          <button type="button" class="chip" :class="categoria === c.id && 'ativo'" @click="categoria = c.id"><span class="ponto-cor" :class="'cat-' + c.cor" aria-hidden="true"></span><span x-text="c.nome"></span></button>
+        </template>
+      </div>
+      <div class="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto p-3 sm:grid-cols-3 lg:grid-cols-4 lg:px-4 xl:grid-cols-5">
+        <template x-for="p in favoritosVisiveis" :key="p.id">
+          <button type="button" @click="adicionar(p, 1000)" class="flex min-h-16 flex-col items-start justify-between gap-1 rounded-xl border border-border bg-page p-2.5 text-left transition-colors duration-150 hover:border-primary hover:bg-surface-2">
+            <span class="flex w-full items-start gap-1.5"><span class="ponto-cor mt-1.5 shrink-0" :class="'cat-' + p.cor" aria-hidden="true"></span><span class="line-clamp-2 text-sm font-medium leading-tight" x-text="p.nome"></span></span>
+            <span class="text-sm font-semibold tabular text-primary" x-text="moeda(precoC(p))"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    {# Atalhos (computador) #}
+    <footer class="hidden shrink-0 items-center gap-x-4 gap-y-1 border-t border-border bg-surface px-4 py-2 text-xs text-muted lg:flex lg:flex-wrap">
+      <span><kbd class="kbd">F2</kbd> buscar</span>
+      <span><kbd class="kbd">F4</kbd> desconto</span>
+      <span><kbd class="kbd">F6</kbd> sangria/suprimento</span>
+      <span><kbd class="kbd">F8</kbd> pagamento</span>
+      <span><kbd class="kbd">F10</kbd> finalizar</span>
+      <span><kbd class="kbd">Del</kbd> remover item</span>
+      <span><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Del</kbd> cancelar venda</span>
+      <button type="button" class="ml-auto flex items-center gap-1 hover:text-fg" @click="alternarSom()" :aria-pressed="som.toString()">
+        <span x-show="som">{% icon "volume-2" classe="size-4" %}</span><span x-show="!som" x-cloak>{% icon "volume-x" classe="size-4" %}</span>Som
+      </button>
+    </footer>
+  </section>
+
+  {# ============================================================ pagamento #}
+  <aside class="flex-col border-border bg-surface lg:flex lg:h-full lg:min-h-0 lg:border-l"
+         :class="cobrando ? 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:flex max-lg:max-h-[88dvh] max-lg:rounded-t-2xl max-lg:border-t max-lg:shadow-card' : 'max-lg:hidden'"
+         aria-label="Pagamento">
+    <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 lg:p-5">
+      <div class="min-w-0">
+        <p class="text-xs font-medium tracking-wide text-muted uppercase">Total</p>
+        <p class="text-4xl font-bold text-primary tabular lg:text-6xl" x-text="moeda(total)"></p>
+        <p class="mt-1 text-sm text-muted tabular">
+          <span x-text="quantidadeItens + (quantidadeItens === 1 ? ' item' : ' itens')"></span>
+          <template x-if="descontoTotal"><span> · subtotal <span x-text="moeda(subtotal)"></span> · desconto <span class="text-success" x-text="'- ' + moeda(descontoTotal)"></span></span></template>
+        </p>
+      </div>
+      <div class="flex shrink-0 gap-1">
+        <button type="button" class="btn btn-secundario btn-sm" @click="abrirDesconto()" :disabled="!itens.length">{% icon "percent" classe="size-4" %}<span class="hidden sm:inline">Desconto</span></button>
+        <button type="button" class="btn btn-fantasma btn-icone btn-sm lg:hidden" @click="cobrando = false" aria-label="Fechar pagamento">{% icon "x" %}</button>
+      </div>
+    </div>
+
+    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 lg:p-5">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+        <template x-for="f in cfg.formas" :key="f.id">
+          <button type="button" data-forma class="btn btn-secundario btn-lg justify-between" @click="adicionarPagamento(f)" :disabled="!itens.length">
+            <span x-text="f.nome"></span><kbd class="kbd" x-show="f.atalho" x-text="f.atalho"></kbd>
+          </button>
+        </template>
+      </div>
+
+      <ul class="space-y-3">
+        <template x-for="(p, i) in pagamentos" :key="p.k">
+          <li class="space-y-2 rounded-xl border border-border bg-page p-3">
+            <div class="flex items-center gap-2">
+              <label :for="'pag-' + p.k" class="min-w-0 flex-1 truncate text-sm font-medium" x-text="p.troco ? p.nome + ' (recebido)' : p.nome"></label>
+              <button type="button" class="btn btn-fantasma btn-icone btn-sm" @click="removerPagamento(i)" :aria-label="'Remover ' + p.nome">{% icon "x" classe="size-4" %}</button>
+            </div>
+            <div class="campo-adorno">
+              <span class="left-3" aria-hidden="true">R$</span>
+              <input :id="'pag-' + p.k" type="text" inputmode="numeric" autocomplete="off" class="campo h-12 pl-10 text-right text-lg font-semibold tabular"
+                     :value="Stahl.formatarCentavos(String(p.valor))" @input="digitarCentavos($event, p, 'valor')" @click="cursorNoFim($event)"
+                     @keydown.enter.prevent="finalizar()">
+            </div>
+            <template x-if="p.troco">
+              <div class="flex flex-wrap gap-1.5">
+                <template x-for="c in cedulas" :key="c">
+                  <button type="button" class="chip" @click="cedula(p, c)" x-text="moeda(c)"></button>
+                </template>
+              </div>
+            </template>
+            <template x-if="p.cartao">
+              <div class="grid grid-cols-2 gap-2">
+                <template x-if="p.parcelasMax > 1">
+                  <select class="campo" x-model.number="p.parcelas" aria-label="Parcelas">
+                    <template x-for="n in p.parcelasMax" :key="n"><option :value="n" x-text="n === 1 ? 'À vista' : n + 'x'" :selected="n === p.parcelas"></option></template>
+                  </select>
+                </template>
+                <select class="campo" x-model="p.bandeira" aria-label="Bandeira" :class="p.parcelasMax > 1 ? '' : 'col-span-2'">
+                  <template x-for="b in cfg.bandeiras" :key="b[0]"><option :value="b[0]" x-text="b[0] ? b[1] : 'Bandeira: todas'" :selected="b[0] === p.bandeira"></option></template>
+                </select>
+              </div>
+            </template>
+          </li>
+        </template>
+      </ul>
+
+      <dl class="space-y-1 text-sm" x-show="pagamentos.length" x-cloak>
+        <div class="flex justify-between"><dt class="text-muted">Pago</dt><dd class="tabular" x-text="moeda(pago)"></dd></div>
+        <div class="flex justify-between font-medium" x-show="falta"><dt>Falta</dt><dd class="tabular text-danger" x-text="moeda(falta)"></dd></div>
+        <div class="flex items-center justify-between font-semibold" x-show="troco && !trocoInvalido"><dt>Troco</dt><dd class="text-2xl tabular" x-text="moeda(troco)"></dd></div>
+        <p class="flex items-center gap-1.5 text-danger" x-show="trocoInvalido">{% icon "circle-alert" classe="size-4" %}Passou do total: troco só sai do dinheiro.</p>
+      </dl>
+    </div>
+
+    <div class="shrink-0 border-t border-border p-4 lg:p-5">
+      <button type="button" class="btn btn-primario btn-xl w-full" @click="finalizar()" :disabled="!itens.length || enviando">
+        <span x-show="!enviando">{% icon "check" %}</span><span x-text="enviando ? 'Registrando...' : 'Finalizar venda'"></span><kbd class="kbd ml-auto hidden lg:inline-flex">F10</kbd>
+      </button>
+    </div>
+  </aside>
+
+  {# Fundo do painel de pagamento (celular) #}
+  <div x-show="cobrando" x-cloak class="fixed inset-0 z-30 bg-fg/40 lg:hidden" @click="cobrando = false" aria-hidden="true"></div>
+
+  {# Barra fixa (celular) #}
+  <div class="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-border bg-surface px-4 py-3 lg:hidden" x-show="!cobrando">
+    <div class="min-w-0 flex-1">
+      <p class="text-xs text-muted" x-text="quantidadeItens + (quantidadeItens === 1 ? ' item' : ' itens')"></p>
+      <p class="text-2xl font-bold text-primary tabular" x-text="moeda(total)"></p>
+    </div>
+    <button type="button" class="btn btn-primario btn-lg" @click="cobrar()" :disabled="!itens.length">{% icon "wallet" %}Cobrar</button>
+  </div>
+
+  {# ============================================================ venda concluída #}
+  <div x-show="sucesso" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-page/95 p-4" role="dialog" aria-modal="true" aria-labelledby="sucesso-titulo">
+    <div class="card w-full max-w-md space-y-5 p-6 text-center">
+      <span class="mx-auto grid size-14 place-items-center rounded-full bg-success/12 text-success">{% icon "circle-check" classe="size-8" %}</span>
+      <div>
+        <h2 id="sucesso-titulo" class="text-lg font-semibold">Venda nº <span x-text="sucesso && sucesso.numero"></span> registrada</h2>
+        <p class="text-sm text-muted tabular">Total <span x-text="sucesso && moeda(sucesso.total)"></span></p>
+      </div>
+      <div class="rounded-2xl bg-primary-soft p-5" x-show="sucesso && sucesso.troco">
+        <p class="text-sm font-medium">Troco</p>
+        <p class="text-5xl font-bold text-primary tabular" x-text="sucesso && moeda(sucesso.troco)"></p>
+      </div>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <button type="button" class="btn btn-secundario btn-lg flex-1" @click="imprimirCupom()">{% icon "printer" %}Imprimir cupom</button>
+        <button type="button" x-ref="novaVenda" class="btn btn-primario btn-lg flex-1" @click="novaVenda()">{% icon "plus" %}Nova venda <kbd class="kbd hidden sm:inline-flex">Enter</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  {# ============================================================ diálogos #}
+  {% componente "modal" id="modal-desconto" titulo="Desconto" icone="percent" %}
+    <form id="form-desconto" class="space-y-4" @submit.prevent="aplicarDesconto()">
+      <div class="flex gap-1" role="radiogroup" aria-label="Aplicar em">
+        <button type="button" class="chip flex-1 justify-center" :class="desconto.alvo === 'item' && 'ativo'" @click="desconto.alvo = 'item'" :disabled="selecionado < 0">No item selecionado</button>
+        <button type="button" class="chip flex-1 justify-center" :class="desconto.alvo === 'venda' && 'ativo'" @click="desconto.alvo = 'venda'">Na venda toda</button>
+      </div>
+      <p class="truncate text-sm text-muted" x-show="desconto.alvo === 'item' && itens[selecionado]" x-text="itens[selecionado] && itens[selecionado].nome"></p>
+      <div class="flex gap-2">
+        <div class="flex shrink-0 gap-1 rounded-lg border border-border p-1">
+          <button type="button" class="chip" :class="desconto.modo === 'valor' && 'ativo'" @click="desconto.modo = 'valor'">R$</button>
+          <button type="button" class="chip" :class="desconto.modo === 'pct' && 'ativo'" @click="desconto.modo = 'pct'">%</button>
+        </div>
+        <label for="desconto-valor" class="sr-only">Valor do desconto</label>
+        <input id="desconto-valor" type="text" inputmode="decimal" autocomplete="off" class="campo text-right tabular" x-model="desconto.valor" :placeholder="desconto.modo === 'pct' ? '10' : '2,50'">
+      </div>
+      <p class="text-xs text-muted" x-show="!cfg.admin">Acima de <span x-text="cfg.descontoMax.replace('.', ',')"></span>% o sistema pede o PIN de um administrador.</p>
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-desconto" class="btn btn-primario">{% icon "check" %}Aplicar</button>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-avulso" titulo="Lançar item avulso" icone="plus" descricao="Item sem cadastro: entra na venda, mas não mexe no estoque." %}
+    <form id="form-avulso" class="space-y-4" @submit.prevent="lancarAvulso()">
+      <div>
+        <label for="avulso-descricao" class="mb-1.5 block text-sm font-medium">Descrição</label>
+        <input id="avulso-descricao" type="text" maxlength="120" class="campo" x-model="avulso.descricao" placeholder="Ex.: Pão de queijo">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="avulso-preco" class="mb-1.5 block text-sm font-medium">Preço</label>
+          <div class="campo-adorno">
+            <span class="left-3" aria-hidden="true">R$</span>
+            <input id="avulso-preco" type="text" inputmode="numeric" autocomplete="off" class="campo pl-10 text-right tabular"
+                   :value="Stahl.formatarCentavos(String(avulso.preco))" @input="digitarCentavos($event, avulso, 'preco')" @click="cursorNoFim($event)" @focus="cursorNoFim($event)">
+          </div>
+        </div>
+        <div>
+          <label for="avulso-qtd" class="mb-1.5 block text-sm font-medium">Quantidade</label>
+          <input id="avulso-qtd" type="text" inputmode="decimal" class="campo text-right tabular" x-model="avulso.quantidade">
+        </div>
+      </div>
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-avulso" class="btn btn-primario">{% icon "plus" %}Lançar</button>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-pin" titulo="Autorização do administrador" icone="lock" descricao="O desconto passou do limite do operador. Um administrador digita o PIN para liberar." %}
+    <form id="form-pin" @submit.prevent="confirmarPin()">
+      <label for="pin-admin" class="mb-1.5 block text-sm font-medium">PIN</label>
+      <input id="pin-admin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" class="campo text-center text-2xl tracking-[0.5em]" x-model="pin">
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-pin" class="btn btn-primario">{% icon "check" %}Autorizar e finalizar</button>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-limpar" titulo="Cancelar a venda em andamento?" icone="trash-2" descricao="Os itens saem do carrinho. Nada foi registrado ainda." %}
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="button" class="btn btn-perigo" @click="novaVenda()">{% icon "trash-2" %}Cancelar venda</button>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-caixa" titulo="Movimentar o caixa" icone="wallet" %}
+    <form id="form-caixa" method="post" action="{% url 'financeiro:caixa_movimento' sessao.pk %}" class="space-y-4" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="voltar_para" value="pdv">
+      <fieldset class="flex gap-1">
+        <legend class="sr-only">Tipo</legend>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="sangria" class="sr-only" checked>{% icon "arrow-up-from-line" classe="size-3.5" %}Sangria</label>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="suprimento" class="sr-only">{% icon "arrow-down-to-line" classe="size-3.5" %}Suprimento</label>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="despesa" class="sr-only">{% icon "receipt" classe="size-3.5" %}Despesa</label>
+      </fieldset>
+      {{ form_caixa.valor.as_field_group }}
+      {{ form_caixa.descricao.as_field_group }}
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-caixa" class="btn btn-primario">{% icon "check" %}Registrar</button>
+    {% endslot %}
+  {% endcomponente %}
+</div>
+{% endblock %}

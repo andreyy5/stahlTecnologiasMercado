@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+{# Cupom não fiscal da venda, na largura da bobina da configuração. ?imprimir=1 abre a impressão. Sempre no tema claro. #}
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cupom da venda nº {{ venda.numero }} · {{ configuracao.nome_fantasia }}</title>
+  <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <style>
+    @page { size: {{ configuracao.largura_cupom_mm }}mm auto; margin: 0; }
+    .folha { width: {{ configuracao.largura_cupom_mm }}mm; padding: 3mm; font-size: 11px; }
+    @media print { body { background: none; } .folha { border: 0; margin: 0; } }
+  </style>
+</head>
+<body class="bg-page text-fg">
+  <div class="sticky top-0 z-10 flex justify-center gap-2 border-b border-border bg-surface p-3 print:hidden">
+    <button type="button" class="btn btn-primario" onclick="window.print()">{% icon "printer" %}Imprimir</button>
+    <button type="button" class="btn btn-fantasma" onclick="window.close()">Fechar</button>
+  </div>
+
+  <main class="folha mx-auto my-6 border border-border bg-surface font-mono leading-snug tabular">
+    <header class="border-b border-dashed border-border pb-2 text-center">
+      <p class="font-bold">{{ configuracao.nome_fantasia }}</p>
+      {% if configuracao.documento %}<p>{{ configuracao.documento }}</p>{% endif %}
+      {% if configuracao.endereco %}<p>{{ configuracao.endereco }}</p>{% endif %}
+      {% if configuracao.telefone %}<p>{{ configuracao.telefone }}</p>{% endif %}
+      <p class="mt-2 font-bold">VENDA Nº {{ venda.numero }}{% if venda.cancelada %} · CANCELADA{% endif %}</p>
+      <p>{{ venda.finalizada_em|date:"d/m/Y H:i" }} · {{ venda.operador.nome_exibicao }}</p>
+    </header>
+
+    <section class="border-b border-dashed border-border py-2">
+      {% for item in itens %}
+        <div class="py-0.5">
+          <p>{{ item.descricao }}</p>
+          <div class="flex justify-between gap-2 pl-2">
+            <span>{{ item.quantidade|quantidade }} {{ item.unidade }} x {{ item.preco_unitario|moeda }}</span>
+            <span>{{ item.total|moeda }}</span>
+          </div>
+          {% if item.desconto %}<p class="pl-2">desconto -{{ item.desconto|moeda }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="space-y-0.5 border-b border-dashed border-border py-2">
+      <div class="flex justify-between gap-2"><span>Subtotal</span><span>{{ venda.subtotal|moeda }}</span></div>
+      {% if venda.desconto %}<div class="flex justify-between gap-2"><span>Desconto</span><span>-{{ venda.desconto|moeda }}</span></div>{% endif %}
+      <div class="flex justify-between gap-2 text-sm font-bold"><span>TOTAL</span><span>{{ venda.total|moeda }}</span></div>
+      {% for pag in pagamentos %}
+        <div class="flex justify-between gap-2"><span>{{ pag.forma.nome }}{% if pag.parcelas > 1 %} {{ pag.parcelas }}x{% endif %}</span><span>{{ pag.valor|moeda }}</span></div>
+      {% endfor %}
+      {% if venda.troco %}<div class="flex justify-between gap-2 font-bold"><span>Troco</span><span>{{ venda.troco|moeda }}</span></div>{% endif %}
+    </section>
+
+    <footer class="space-y-2 pt-3 text-center">
+      {% if configuracao.rodape_cupom %}<p class="whitespace-pre-line">{{ configuracao.rodape_cupom }}</p>{% endif %}
+      <p class="font-bold">NÃO É DOCUMENTO FISCAL</p>
+    </footer>
+  </main>
+  {% if imprimir %}<script>window.addEventListener("load", () => window.print());</script>{% endif %}
+</body>
+</html>

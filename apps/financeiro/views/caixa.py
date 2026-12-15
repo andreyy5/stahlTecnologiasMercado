@@ -166,6 +166,8 @@ class CaixaMovimentoView(OperadorRequiredMixin, SessaoDoUsuarioMixin, FormView):
         return redirect(self.get_success_url())
 
     def get_success_url(self):
+        if self.request.POST.get("voltar_para") == "pdv":
+            return reverse("vendas:pdv")
         if self.sessao.operador_id == self.request.user.pk:
             return reverse("financeiro:caixa")
         return reverse("financeiro:caixa_detalhe", args=[self.sessao.pk])

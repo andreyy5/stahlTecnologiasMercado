@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <section class="card flex flex-wrap items-center gap-4 p-5">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-lg font-semibold">Venda nº {{ venda.numero }}</h2>
+        {% if venda.cancelada %}{% include "components/badge.html" with tipo="perigo" icone="ban" texto="Cancelada" %}{% else %}{% include "components/badge.html" with tipo="sucesso" icone="check" texto="Finalizada" %}{% endif %}
+      </div>
+      <p class="mt-1 text-sm text-muted tabular">{{ venda.finalizada_em|date:"d/m/Y H:i" }} · {{ venda.operador.nome_exibicao }} · <a href="{% url 'financeiro:caixa_detalhe' venda.caixa_sessao_id %}" class="hover:text-primary">caixa nº {{ venda.caixa_sessao_id }}</a></p>
+    </div>
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+      <a href="{% url 'vendas:venda_cupom' venda.pk %}?imprimir=1" target="_blank" class="btn btn-secundario flex-1 sm:flex-none">{% icon "printer" %}Cupom</a>
+      {% if not venda.cancelada %}
+        <button type="button" class="btn btn-fantasma flex-1 sm:flex-none" data-abrir-dialogo="modal-cancelar">{% icon "ban" %}Cancelar venda</button>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if venda.cancelada %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Venda cancelada" texto=venda.motivo_cancelamento %}
+    <p class="-mt-3 text-xs text-muted tabular">Em {{ venda.cancelada_em|date:"d/m/Y H:i" }} por {{ venda.cancelada_por.nome_exibicao }}.</p>
+  {% endif %}
+
+  <div class="grid items-start gap-5 lg:grid-cols-3">
+    {% componente "card" titulo="Itens" icone="shopping-cart" corpo_classe="" classe="lg:col-span-2" %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th scope="col">Produto</th><th scope="col" class="text-right">Qtd</th><th scope="col" class="text-right">Preço</th><th scope="col" class="text-right">Desconto</th><th scope="col" class="text-right">Total</th></tr></thead>
+          <tbody>
+            {% for item in itens %}
+              <tr>
+                <td>{% if item.produto %}<a href="{% url 'catalogo:produto_detalhe' item.produto_id %}" class="hover:text-primary">{{ item.descricao }}</a>{% else %}{{ item.descricao }} <span class="text-xs text-muted">(avulso)</span>{% endif %}</td>
+                <td class="num tabular">{{ item.quantidade|quantidade }} {{ item.unidade }}</td>
+                <td class="num tabular">{{ item.preco_unitario|moeda }}</td>
+                <td class="num tabular">{% if item.desconto %}- {{ item.desconto|moeda }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                <td class="num font-medium tabular">{{ item.total|moeda }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endcomponente %}
+
+    <div class="space-y-5">
+      {% componente "card" titulo="Pagamento" icone="wallet" corpo_classe="" %}
+        <dl class="divide-y divide-border text-sm">
+          <div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Subtotal</dt><dd class="tabular">{{ venda.subtotal|moeda }}</dd></div>
+          {% if venda.desconto %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Desconto{% if venda.desconto_autorizado_por %} <span class="text-xs">(autorizado por {{ venda.desconto_autorizado_por.nome_exibicao }})</span>{% endif %}</dt><dd class="tabular">- {{ venda.desconto|moeda }}</dd></div>{% endif %}
+          <div class="flex justify-between gap-3 px-5 py-3 text-base font-semibold"><dt>Total</dt><dd class="tabular">{{ venda.total|moeda }}</dd></div>
+          {% for pag in pagamentos %}
+            <div class="flex justify-between gap-3 px-5 py-2.5">
+              <dt>{{ pag.forma.nome }}{% if pag.parcelas > 1 %} {{ pag.parcelas }}x{% endif %}{% if pag.bandeira %} · {{ pag.bandeira|capfirst }}{% endif %}</dt>
+              <dd class="text-right tabular">{{ pag.valor|moeda }}{% if pag.taxa_valor and user.is_admin %}<span class="block text-xs text-muted">taxa {{ pag.taxa_valor|moeda }}</span>{% endif %}</dd>
+            </div>
+          {% endfor %}
+          {% if venda.troco %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Troco</dt><dd class="tabular">{{ venda.troco|moeda }}</dd></div>{% endif %}
+        </dl>
+      {% endcomponente %}
+
+      {% if user.is_admin %}
+        {% componente "card" titulo="Resultado" subtitulo="Só administradores veem" icone="trending-up" corpo_classe="" %}
+          <dl class="divide-y divide-border text-sm">
+            <div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Taxas do cartão</dt><dd class="tabular">- {{ taxas|moeda }}</dd></div>
+            <div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Custo dos produtos</dt><dd class="tabular">- {{ custo|moeda }}</dd></div>
+            <div class="flex justify-between gap-3 px-5 py-3 font-semibold"><dt>Lucro bruto</dt><dd class="tabular">{{ lucro|moeda }}</dd></div>
+          </dl>
+        {% endcomponente %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if not venda.cancelada %}
+  {% componente "modal" id="modal-cancelar" titulo="Cancelar esta venda?" icone="ban" descricao="Os produtos voltam para o estoque. A venda continua registrada como cancelada." %}
+    <form id="form-cancelar" method="post" action="{% url 'vendas:venda_cancelar' venda.pk %}" class="space-y-4">
+      {% csrf_token %}
+      {% if not venda.caixa_sessao.aberto %}
+        {% include "components/alerta.html" with tipo="aviso" texto="O caixa desta venda já foi fechado: o que foi pago em dinheiro sai da sua gaveta como devolução." %}
+      {% endif %}
+      {{ form_cancelar.motivo.as_field_group }}
+      {% if not user.is_admin %}{{ form_cancelar.pin.as_field_group }}{% endif %}
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-cancelar" class="btn btn-perigo">{% icon "ban" %}Cancelar venda</button>
+    {% endslot %}
+  {% endcomponente %}
+{% endif %}
+{% endblock %}

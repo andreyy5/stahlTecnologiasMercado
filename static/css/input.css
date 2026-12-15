@@ -432,6 +432,25 @@
   .tabela tbody tr:hover td {
     @apply bg-surface-2;
   }
+  /* PDV: avisos não podem cobrir o total nem o "Finalizar". No celular, no alto; no
+     computador, embaixo à esquerda (sobre os favoritos, acima dos atalhos). */
+  body.tela-pdv [data-toasts] {
+    inset: 3.5rem 0 auto 0;
+    align-items: center;
+    @variant lg {
+      inset: auto auto 2.5rem 0;
+      align-items: flex-start;
+    }
+  }
+  /* PDV: linha recém-adicionada pisca suavemente (movimento reduzido já desliga). */
+  .pdv-pisca {
+    animation: pdv-pisca 0.7s ease-out;
+  }
+  @keyframes pdv-pisca {
+    from {
+      background-color: color-mix(in oklab, var(--primary) 22%, transparent);
+    }
+  }
   .tabela tfoot td {
     @apply border-t border-border bg-surface-2 px-4 py-3 font-semibold;
   }

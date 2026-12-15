@@ -222,6 +222,13 @@ class MovimentoEstoque(ModeloBase):
     inventario = models.ForeignKey(
         Inventario, on_delete=models.PROTECT, null=True, blank=True, related_name="movimentos"
     )
+    venda = models.ForeignKey(
+        "vendas.Venda",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="movimentos_estoque",
+    )
 
     class Meta:
         verbose_name = "movimento de estoque"

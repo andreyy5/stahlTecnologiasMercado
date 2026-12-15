@@ -80,6 +80,7 @@ def registrar_movimento(
     entrada: Entrada | None = None,
     item_entrada: ItemEntrada | None = None,
     inventario: Inventario | None = None,
+    venda=None,
     validade=None,
     lote: str = "",
     permitir_negativo: bool | None = None,
@@ -127,6 +128,7 @@ def registrar_movimento(
             entrada=entrada,
             item_entrada=item_entrada,
             inventario=inventario,
+            venda=venda,
             criado_por=usuario,
         )
 

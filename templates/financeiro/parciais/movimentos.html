@@ -5,7 +5,7 @@
       {% for mov in movimentos %}
         <li class="flex items-center gap-3 px-5 py-3">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
-            {% if mov.tipo == "suprimento" %}{% icon "arrow-down-to-line" classe="size-4" %}{% elif mov.tipo == "sangria" %}{% icon "arrow-up-from-line" classe="size-4" %}{% elif mov.tipo == "despesa" %}{% icon "receipt" classe="size-4" %}{% else %}{% icon "hand-coins" classe="size-4" %}{% endif %}
+            {% if mov.tipo == "suprimento" %}{% icon "arrow-down-to-line" classe="size-4" %}{% elif mov.tipo == "sangria" %}{% icon "arrow-up-from-line" classe="size-4" %}{% elif mov.tipo == "despesa" %}{% icon "receipt" classe="size-4" %}{% elif mov.tipo == "devolucao" %}{% icon "undo-2" classe="size-4" %}{% else %}{% icon "hand-coins" classe="size-4" %}{% endif %}
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-medium">{{ mov.get_tipo_display }}{% if mov.descricao %}: {{ mov.descricao }}{% endif %}</span>

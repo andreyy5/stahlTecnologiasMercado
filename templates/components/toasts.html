@@ -1,5 +1,5 @@
 {# Pilha de toasts (store Alpine "toasts"). No celular aparece no topo; no desktop, canto inferior direito. #}
-<div x-data class="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:top-auto sm:bottom-0 sm:left-auto sm:items-end sm:p-5"
+<div x-data data-toasts class="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:top-auto sm:bottom-0 sm:left-auto sm:items-end sm:p-5"
      aria-live="polite">
   <template x-for="t in $store.toasts.itens" :key="t.id">
     <div class="pointer-events-auto flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-xl border border-border bg-surface py-3 pr-2 pl-3.5 shadow-card"

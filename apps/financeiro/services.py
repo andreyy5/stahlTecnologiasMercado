@@ -14,7 +14,14 @@ from django.utils import timezone
 
 from apps.core.models import Configuracao
 
-from .models import CaixaSessao, ConferenciaForma, FormaPagamento, MovimentoCaixa, TaxaCartao
+from .models import (
+    SAIDAS_CAIXA,
+    CaixaSessao,
+    ConferenciaForma,
+    FormaPagamento,
+    MovimentoCaixa,
+    TaxaCartao,
+)
 
 ZERO = Decimal("0")
 CENTAVO = Decimal("0.01")
@@ -180,7 +187,7 @@ def registrar_movimento_caixa(
         forma = forma_dinheiro()
     with transaction.atomic():
         sessao = _travar_aberta(sessao)
-        if tipo in (Tipo.SANGRIA, Tipo.DESPESA):
+        if tipo in SAIDAS_CAIXA:
             disponivel = resumo_caixa(sessao).dinheiro_esperado
             if valor > disponivel:
                 raise ErroCaixa(
@@ -213,6 +220,7 @@ class ResumoCaixa:
     suprimentos: Decimal
     sangrias: Decimal
     despesas: Decimal
+    devolucoes: Decimal = ZERO
     linhas: list[LinhaForma] = field(default_factory=list)
 
     @property
@@ -230,9 +238,17 @@ class ResumoCaixa:
 def vendas_por_forma(sessao: CaixaSessao) -> dict[int, tuple[Decimal, Decimal]]:
     """{forma_id: (valor recebido, troco)} das vendas finalizadas da sessão.
 
-    As vendas chegam na Fase 4 (PDV); até lá não há nada a somar.
+    Venda cancelada sai da conta: enquanto o caixa está aberto, o esperado simplesmente
+    diminui (a devolução de caixa já fechado vira um movimento DEVOLUCAO).
     """
-    return {}
+    from apps.vendas.models import Pagamento, Venda  # vendas depende do financeiro
+
+    linhas = (
+        Pagamento.objects.filter(venda__caixa_sessao=sessao, venda__status=Venda.Status.FINALIZADA)
+        .values("forma_id")
+        .annotate(valor=Sum("valor"), troco=Sum("troco"))
+    )
+    return {linha["forma_id"]: (linha["valor"], linha["troco"]) for linha in linhas}
 
 
 def formas_conferidas():
@@ -255,19 +271,31 @@ def resumo_caixa(sessao: CaixaSessao) -> ResumoCaixa:
         suprimentos=por_tipo.get(Tipo.SUPRIMENTO, ZERO),
         sangrias=por_tipo.get(Tipo.SANGRIA, ZERO),
         despesas=por_tipo.get(Tipo.DESPESA, ZERO),
+        devolucoes=por_tipo.get(Tipo.DEVOLUCAO, ZERO),
     )
     vendas = vendas_por_forma(sessao)
     formas = list(formas_conferidas())
     dinheiro = forma_dinheiro()
     if dinheiro not in formas:
         formas.insert(0, dinheiro)
+    # Forma desativada depois de usada na sessão continua na conferência.
+    usadas = set(vendas) | set(recebimentos)
+    formas += list(
+        FormaPagamento.objects.filter(pk__in=usadas - {f.pk for f in formas}).exclude(
+            tipo=FormaPagamento.Tipo.FIADO
+        )
+    )
     for forma in formas:
         recebido, troco = vendas.get(forma.pk, (ZERO, ZERO))
         linha = LinhaForma(forma, recebido, troco, recebimentos.get(forma.pk, ZERO))
         linha.esperado = recebido - troco + linha.recebimentos
         if forma.entra_no_caixa_fisico:
             linha.esperado += (
-                resumo.abertura + resumo.suprimentos - resumo.sangrias - resumo.despesas
+                resumo.abertura
+                + resumo.suprimentos
+                - resumo.sangrias
+                - resumo.despesas
+                - resumo.devolucoes
             )
         resumo.linhas.append(linha)
     return resumo

@@ -113,7 +113,7 @@ class TaxaCartao(ModeloBase):
         validators=[MinValueValidator(ZERO)],
     )
     prazo_recebimento_dias = models.PositiveSmallIntegerField(
-        "dias para o dinheiro cair", default=1
+        "dias para o dinheiro cair", default=0, help_text="0 = cai na hora."
     )
     vigencia_inicio = models.DateField("vale a partir de", default=timezone.localdate)
     vigencia_fim = models.DateField(
@@ -204,6 +204,7 @@ class MovimentoCaixa(ModeloBase):
         SANGRIA = "sangria", "Sangria"
         DESPESA = "despesa", "Despesa paga pela gaveta"
         RECEBIMENTO_FIADO = "recebimento_fiado", "Recebimento de fiado"
+        DEVOLUCAO = "devolucao", "Devolução de venda cancelada"
 
     sessao = models.ForeignKey(CaixaSessao, on_delete=models.PROTECT, related_name="movimentos")
     tipo = models.CharField("tipo", max_length=20, choices=Tipo)
@@ -227,7 +228,14 @@ class MovimentoCaixa(ModeloBase):
 
     @property
     def sinal(self) -> int:
-        return -1 if self.tipo in (self.Tipo.SANGRIA, self.Tipo.DESPESA) else 1
+        return -1 if self.tipo in SAIDAS_CAIXA else 1
+
+
+SAIDAS_CAIXA = (
+    MovimentoCaixa.Tipo.SANGRIA,
+    MovimentoCaixa.Tipo.DESPESA,
+    MovimentoCaixa.Tipo.DEVOLUCAO,
+)
 
 
 class ConferenciaForma(models.Model):

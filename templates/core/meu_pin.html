@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<form method="post" class="mx-auto max-w-md space-y-5" novalidate>
+  {% csrf_token %}
+  {% if user.tem_pin %}
+    {% include "components/alerta.html" with tipo="sucesso" texto="Você já tem um PIN. Preencha abaixo para trocar." %}
+  {% else %}
+    {% include "components/alerta.html" with tipo="info" texto="No PDV, o operador chama você para digitar o PIN quando o desconto passa do limite ou para cancelar uma venda." %}
+  {% endif %}
+  <div class="card space-y-5 p-5">{{ form }}</div>
+  <div class="flex justify-end">
+    <button type="submit" class="btn btn-primario">{% icon "check" %}Salvar PIN</button>
+  </div>
+</form>
+{% endblock %}
