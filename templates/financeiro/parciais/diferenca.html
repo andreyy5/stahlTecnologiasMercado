@@ -1,0 +1,6 @@
+{# Diferença de caixa com ícone + texto (cor nunca sozinha). valor: Decimal ou None #}
+{% if valor is None %}<span class="text-muted">—</span>
+{% elif valor > 0 %}<span class="inline-flex items-center gap-1 font-medium text-warning tabular">{% icon "trending-up" classe="size-3.5" %}Sobra {{ valor|moeda }}</span>
+{% elif valor < 0 %}<span class="inline-flex items-center gap-1 font-medium text-danger tabular">{% icon "trending-down" classe="size-3.5" %}Falta {{ valor|absoluto|moeda }}</span>
+{% else %}<span class="inline-flex items-center gap-1 text-success">{% icon "check" classe="size-3.5" %}Bateu</span>
+{% endif %}

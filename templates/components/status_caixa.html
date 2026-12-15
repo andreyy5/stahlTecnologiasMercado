@@ -1,2 +1,6 @@
-{# Status do caixa no topo. Provisório: passa a refletir as sessões de caixa na Fase 3. #}
-<span class="badge badge-neutro hidden md:inline-flex" title="Status do caixa">{% icon "lock" %}Caixa fechado</span>
+{# Status do caixa do usuário logado, no topo. caixa_aberto vem do context processor. #}
+{% if caixa_aberto %}
+  <a href="{% url 'financeiro:caixa' %}" class="badge badge-sucesso hidden md:inline-flex" title="Seu caixa está aberto desde {{ caixa_aberto.aberto_em|time:'H:i' }}">{% icon "lock-open" %}Caixa aberto</a>
+{% else %}
+  <a href="{% url 'financeiro:caixa' %}" class="badge badge-neutro hidden md:inline-flex" title="Abrir o caixa">{% icon "lock" %}Caixa fechado</a>
+{% endif %}

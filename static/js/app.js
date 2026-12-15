@@ -167,6 +167,14 @@
         this.centavos = normalizarCentavos(evento.target.value);
         evento.target.value = this.exibicao;
       },
+      // A digitação entra pela direita: cursor sempre no fim (senão "6000" antes de
+      // "0,00" vira 60.000,00).
+      cursorNoFim(evento) {
+        const campo = evento.target;
+        const fim = () => campo.setSelectionRange(campo.value.length, campo.value.length);
+        fim();
+        requestAnimationFrame(fim); // depois do mouseup, que reposiciona o cursor
+      },
     }));
   });
 

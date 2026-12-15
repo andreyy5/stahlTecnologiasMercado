@@ -1,0 +1,16 @@
+{# Esperado por forma (só admin: o operador fecha às cegas). resumo: services.ResumoCaixa #}
+{% componente "card" titulo="Esperado agora" subtitulo="Só administradores veem" icone="calculator" corpo_classe="" %}
+  <dl class="divide-y divide-border text-sm">
+    <div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Fundo de troco</dt><dd class="tabular">{{ resumo.abertura|moeda }}</dd></div>
+    {% if resumo.suprimentos %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Suprimentos</dt><dd class="tabular">+ {{ resumo.suprimentos|moeda }}</dd></div>{% endif %}
+    {% if resumo.sangrias %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Sangrias</dt><dd class="tabular">- {{ resumo.sangrias|moeda }}</dd></div>{% endif %}
+    {% if resumo.despesas %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Despesas pela gaveta</dt><dd class="tabular">- {{ resumo.despesas|moeda }}</dd></div>{% endif %}
+    {% for linha in resumo.linhas %}
+      <div class="flex justify-between gap-3 px-5 py-2.5{% if forloop.first %} border-t-2{% endif %}">
+        <dt class="font-medium">{{ linha.forma.nome }}{% if linha.forma.entra_no_caixa_fisico %} <span class="text-xs font-normal text-muted">(na gaveta)</span>{% endif %}</dt>
+        <dd class="font-medium tabular">{{ linha.esperado|moeda }}</dd>
+      </div>
+    {% endfor %}
+    <div class="flex justify-between gap-3 bg-surface-2 px-5 py-3 text-base font-semibold"><dt>Total</dt><dd class="tabular">{{ resumo.total_esperado|moeda }}</dd></div>
+  </dl>
+{% endcomponente %}

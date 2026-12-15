@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% if user.is_admin %}{% include "financeiro/parciais/navegacao.html" with atual="meu_caixa" %}{% endif %}
+
+  {% if not sessao %}
+    <form method="post" action="{% url 'financeiro:caixa_abrir' %}" class="mx-auto max-w-md" novalidate>
+      {% csrf_token %}
+      {% componente "card" titulo="Abrir caixa" subtitulo="Comece o turno contando o troco da gaveta" icone="lock-open" %}
+        {{ form_abrir.valor_abertura.as_field_group }}
+        {% slot "rodape" %}
+          <button type="submit" class="btn btn-primario btn-lg w-full sm:w-auto">{% icon "lock-open" %}Abrir caixa</button>
+        {% endslot %}
+      {% endcomponente %}
+    </form>
+  {% else %}
+    <section class="card flex flex-wrap items-center gap-4 p-5">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">{% icon "wallet" classe="size-6" %}</span>
+      <div class="min-w-0 flex-1">
+        <h2 class="text-lg font-semibold">Caixa nº {{ sessao.pk }} aberto</h2>
+        <p class="text-sm text-muted tabular">Desde {{ sessao.aberto_em|date:"d/m H:i" }} · fundo de troco {{ sessao.valor_abertura|moeda }}</p>
+      </div>
+      <a href="{% url 'financeiro:caixa_fechar' sessao.pk %}" class="btn btn-primario w-full sm:w-auto">{% icon "lock" %}Fechar caixa</a>
+    </section>
+
+    <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      {% for acao in acoes %}
+        <button type="button" class="btn btn-secundario flex-col gap-1 py-3 sm:flex-row sm:gap-2 sm:py-2" data-abrir-dialogo="modal-{{ acao.tipo }}">{% icon acao.icone %}{{ acao.rotulo }}</button>
+      {% endfor %}
+    </div>
+
+    <div class="grid items-start gap-5 lg:grid-cols-5">
+      <div class="lg:col-span-3">{% include "financeiro/parciais/movimentos.html" %}</div>
+      {% if resumo %}<div class="lg:col-span-2">{% include "financeiro/parciais/resumo.html" %}</div>{% endif %}
+    </div>
+
+    {% for acao in acoes %}
+      {% componente "modal" id="modal-"|add:acao.tipo titulo=acao.titulo icone=acao.icone %}
+        <form id="form-{{ acao.tipo }}" method="post" action="{% url 'financeiro:caixa_movimento' sessao.pk %}" class="space-y-4" novalidate>
+          {% csrf_token %}
+          {{ acao.form.tipo }}
+          {{ acao.form.valor.as_field_group }}
+          {{ acao.form.descricao.as_field_group }}
+        </form>
+        {% slot "rodape" %}
+          <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+          <button type="submit" form="form-{{ acao.tipo }}" class="btn btn-primario">{% icon "check" %}Registrar {{ acao.rotulo|lower }}</button>
+        {% endslot %}
+      {% endcomponente %}
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

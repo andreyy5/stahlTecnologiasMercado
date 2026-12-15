@@ -124,6 +124,7 @@ class ConfiguracaoForm(forms.ModelForm):
             "endereco",
             "logo",
             "rodape_cupom",
+            "largura_cupom_mm",
             "permitir_estoque_negativo",
             "desconto_max_operador_pct",
             "meta_diaria_vendas",

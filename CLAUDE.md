@@ -575,7 +575,7 @@ Atualize esta seção sempre que um comando mudar.
 1. **Hospedagem:** (a) servidor na nuvem (Coolify/VPS), acessível de qualquer lugar, mas o caixa para se a internet cair; ou (b) servidor no computador do mercado, acessível pelo celular via Wi-Fi local, sem depender de internet para vender. *Sugestão: (b) para o caixa + backup automático diário para a nuvem; reavaliar depois.*
 2. ~~**"Vender no preço"**~~: resolvido em 2026-12-14 (preço fixo por unidade, sem atacado).
 3. **Fiado:** vai existir? Com limite por cliente?
-4. **Impressora térmica:** modelo e largura (58 ou 80 mm).
+4. **Impressora térmica:** modelo ainda não definido (por enquanto não há impressora). Cupom em 80 mm, configurável para 58 mm em Configurações; A4/PDF pelo navegador.
 5. ~~**Leitor de código de barras**~~: resolvido em 2026-12-14 (USB modo teclado no computador, câmera no celular).
 6. **Pix:** só registrar a forma de pagamento ou exibir QR Code da chave?
 7. **NFC-e:** confirmar que fica fora por enquanto.
@@ -593,6 +593,7 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-14: Preço fixo.** Cada produto tem um preço por unidade, sem balança e sem preço de atacado. Se o atacado vier a existir, entra depois com uma migração simples.
 - **2026-12-14: Leitor.** O computador do caixa usa leitor USB em modo teclado (digita o código e manda Enter); no celular, a câmera.
 - **2026-12-15: Estoque (Fase 2).** Fardo/caixa como `ProdutoEmbalagem` (código que vale N unidades); validade por lote com saída FEFO e alerta; entrada confirmada pode ser cancelada pelo admin, com motivo e estorno (`ESTORNO_ENTRADA`, que desfaz a média quando ainda sobra estoque).
+- **2026-12-15: Caixa (Fase 3).** Fechamento **às cegas**: o operador digita o que contou por forma sem ver o esperado; esperado e diferença só aparecem para o admin (tela, relatório e cupom). Cupom de 80 mm com largura configurável (`Configuracao.largura_cupom_mm`: 80 ou 58) e versão A4, que também serve para "Salvar como PDF" no navegador (sem biblioteca de PDF). Nenhuma taxa de cartão vem pronta: o Andrey cadastra pela tela; sem taxa, o cartão entra pelo valor cheio. Fiado nasce inativo (liga na Fase 5).
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -602,8 +603,8 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 
 - [x] Fase 0: Fundação (2026-12-14, revisada)
 - [x] Fase 1: Catálogo (2026-12-15, revisada)
-- [x] Fase 2: Estoque (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 3: Financeiro base
+- [x] Fase 2: Estoque (2026-12-15, revisada)
+- [x] Fase 3: Financeiro base (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 4: PDV
 - [ ] Fase 5: Clientes e fiado
 - [ ] Fase 6: Despesas, recebíveis e fluxo de caixa
@@ -611,22 +612,22 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [ ] Fase 8: Painel inicial
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-15. A Fase 2 foi implementada (app `apps/estoque`, URLs em `/estoque/`):
-- `registrar_movimento()` é o único código que altera `estoque_atual` e `custo_medio` (média ponderada, 4 casas); trava o produto com `select_for_update` e respeita `permitir_estoque_negativo`;
-- entrada de mercadorias: rascunho com "bipa e digita" (foco: código → quantidade → custo → código; Enter avança; `3*código`; editar o total recalcula o custo unitário), cadastro rápido de produto novo em modal, confirmar e cancelar com estorno;
-- fardo/caixa (`ProdutoEmbalagem`, card na ficha do produto): bipar a embalagem lança N unidades na entrada e no inventário;
-- validade por lote (`LoteValidade`): obrigatória na entrada de produto que controla validade; saídas baixam primeiro o que vence antes;
-- saídas e ajustes num formulário só (motivo obrigatório); movimentações (kardex) geral e por produto, com filtro de período e tipo;
-- inventário: bipar para contar (celular), corrigir o número, revisar (sistema × contado × diferença × R$) e confirmar, com opção de zerar os não contados;
-- alertas (início do estoque: negativos, abaixo do mínimo, vencendo, parados) e badge no menu (cache de 5 min, limpo a cada movimento);
-- comando `verificar_estoque`; 346 testes; ruff limpo.
+**Última sessão:** 2026-12-15. A Fase 3 foi implementada (app `apps/financeiro`, URLs em `/financeiro/`):
+- formas de pagamento (seeds: Dinheiro, Pix, Débito, Crédito até 12x; Fiado inativo), com ordem e atalho para o PDV; desativar em vez de apagar;
+- taxas de cartão por forma, bandeira, maquininha, faixa de parcelas e vigência; `taxa_vigente()` escolhe a mais específica e mais recente; "Encerrar" tira de uso sem apagar; simulador HTMX ("venda de R$ 100 no crédito 3x → você recebe R$ X em DD/MM");
+- caixa: abrir (fundo de troco), suprimento/sangria/despesa pela gaveta (sangria e despesa não passam do dinheiro esperado), fechar às cegas por forma (diferença acima da tolerância exige observação); admin fecha caixa de outro operador;
+- `resumo_caixa()` calcula o esperado; `vendas_por_forma()` devolve vazio até a Fase 4 ligar as vendas;
+- relatório da sessão + impressão em cupom (largura da configuração) e A4/PDF; histórico de caixas (admin) com sobra/falta;
+- status do caixa no topo e "Meu caixa" no menu do usuário; `CaixaAbertoRequiredMixin` ligado (`STAHL_CAIXA_ABERTO`);
+- campo de dinheiro (`InputMoeda`): o cursor fica sempre no fim (antes, digitar com o cursor no início multiplicava o valor);
+- 414 testes; ruff limpo.
 
 **Critérios de pronto:**
-- Testes de custo médio, entrada confirmada/cancelada, ajuste e inventário: feitos.
-- `estoque_atual` = soma dos movimentos: teste com 60 operações aleatórias + `verificar_estoque`.
-- Navegador (Edge, 1440 claro/escuro e 360 escuro): fluxo de entrada inteiro pelo teclado, cadastro rápido, confirmação, embalagem e inventário pelo celular, sem rolagem lateral e com zero erros de console.
+- Esperado na gaveta: testes com abertura, suprimento, sangria, despesa e recebimento de fiado em dinheiro e em Pix.
+- Taxa certa por forma, bandeira, maquininha, parcelas e vigência: testada.
+- Navegador (Edge, 360 escuro como operador e 1440 como admin): abrir, sangria, fechamento às cegas com erro de contagem e observação, relatório sem diferença para o operador e com falta para o admin, cupom, A4 e simulador. Sem rolagem lateral e com zero erros de console.
 
-**Próximo passo:** o Andrey revisa a Fase 2. Depois, apresentar o plano da Fase 3 (Financeiro base).
+**Próximo passo:** o Andrey revisa a Fase 3. Depois, apresentar o plano da Fase 4 (PDV).
 
 **Pendências/observações:**
 - Ao confirmar a entrada, lançar como conta a pagar ao fornecedor: entra na Fase 6 (depende de `Despesa`).
@@ -639,7 +640,7 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - Listagens largas trocam lista por tabela conforme a largura do card (container queries `@2xl:`), não da tela, porque o menu lateral muda o espaço disponível.
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
 - O PIN do admin e o cadastro de usuários ficam, por enquanto, no admin do Django (`/admin/`). Tela própria quando o PDV precisar (Fase 4).
-- Status do caixa (topo) ainda é só visual. Ganha dados na Fase 3.
+- Na Fase 4, `financeiro.services.vendas_por_forma()` passa a somar os pagamentos (valor e troco) das vendas da sessão; o PDV usa `CaixaAbertoRequiredMixin`.
+- O campo de dinheiro corrige o cursor no foco e no clique. Se a máscara ainda incomodar no celular, revisar no PDV.
 - Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Badge do Financeiro entra na Fase 6 (`ItemMenu.badge`).
-- `settings.STAHL_CAIXA_ABERTO` liga o `CaixaAbertoRequiredMixin` ao app financeiro na Fase 3.
 - Os testes rodam em SQLite. Rodar em Postgres antes do deploy (Fase 9).

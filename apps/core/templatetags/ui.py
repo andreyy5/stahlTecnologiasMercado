@@ -123,6 +123,13 @@ def moeda(valor) -> str:
 
 
 @register.filter
+def absoluto(valor):
+    """Valor sem sinal (para "Falta R$ 3,00" em vez de "-R$ 3,00")."""
+    numero_ = _decimal(valor)
+    return None if numero_ is None else abs(numero_)
+
+
+@register.filter
 def numero(valor, casas=0) -> str:
     return formatar_numero(valor, int(casas))
 

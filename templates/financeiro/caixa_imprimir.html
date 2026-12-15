@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+{# Relatório de fechamento para imprimir. formato: cupom (bobina da configuração) | a4 (também "Salvar como PDF"). Sempre no tema claro. #}
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fechamento do caixa nº {{ sessao.pk }} · {{ configuracao.nome_fantasia }}</title>
+  <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <style>
+    {% if formato == "cupom" %}
+      @page { size: {{ configuracao.largura_cupom_mm }}mm auto; margin: 0; }
+      .folha { width: {{ configuracao.largura_cupom_mm }}mm; padding: 3mm; font-size: 11px; }
+    {% else %}
+      @page { size: A4; margin: 15mm; }
+      .folha { max-width: 180mm; padding: 10mm; }
+    {% endif %}
+    @media print {
+      body { background: none; }
+      .folha { box-shadow: none; border: 0; margin: 0; }
+    }
+  </style>
+</head>
+<body class="bg-page text-fg">
+  <div class="sticky top-0 z-10 flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-3 print:hidden">
+    <button type="button" class="btn btn-primario" onclick="window.print()">{% icon "printer" %}Imprimir{% if formato == "a4" %} / salvar PDF{% endif %}</button>
+    {% if formato == "cupom" %}
+      <a href="?formato=a4" class="btn btn-secundario">{% icon "file-text" %}Ver em A4</a>
+    {% else %}
+      <a href="?formato=cupom" class="btn btn-secundario">{% icon "receipt" %}Ver como cupom</a>
+    {% endif %}
+    <a href="{% url 'financeiro:caixa_detalhe' sessao.pk %}" class="btn btn-fantasma">Voltar</a>
+  </div>
+
+  <main class="folha mx-auto my-6 border border-border bg-surface tabular {% if formato == 'cupom' %}font-mono leading-snug{% else %}rounded-xl text-sm{% endif %}">
+    <header class="{% if formato == 'cupom' %}text-center{% else %}flex items-start justify-between gap-4{% endif %} border-b border-dashed border-border pb-2">
+      <div>
+        <p class="font-bold {% if formato == 'a4' %}text-lg{% endif %}">{{ configuracao.nome_fantasia }}</p>
+        {% if configuracao.documento %}<p>{{ configuracao.documento }}</p>{% endif %}
+        {% if configuracao.endereco %}<p>{{ configuracao.endereco }}</p>{% endif %}
+      </div>
+      <div class="{% if formato == 'a4' %}text-right{% else %}mt-2{% endif %}">
+        <p class="font-bold">FECHAMENTO DE CAIXA Nº {{ sessao.pk }}</p>
+        <p>Impresso em {% now "d/m/Y H:i" %}</p>
+      </div>
+    </header>
+
+    <dl class="space-y-0.5 border-b border-dashed border-border py-2">
+      <div class="flex justify-between gap-2"><dt>Operador</dt><dd class="text-right">{{ sessao.operador.nome_exibicao }}</dd></div>
+      <div class="flex justify-between gap-2"><dt>Abertura</dt><dd>{{ sessao.aberto_em|date:"d/m/Y H:i" }}</dd></div>
+      <div class="flex justify-between gap-2"><dt>Fechamento</dt><dd>{{ sessao.fechado_em|date:"d/m/Y H:i"|default:"em aberto" }}</dd></div>
+      {% if sessao.fechado_por and sessao.fechado_por_id != sessao.operador_id %}
+        <div class="flex justify-between gap-2"><dt>Fechado por</dt><dd class="text-right">{{ sessao.fechado_por.nome_exibicao }}</dd></div>
+      {% endif %}
+      <div class="flex justify-between gap-2"><dt>Fundo de troco</dt><dd>{{ sessao.valor_abertura|moeda }}</dd></div>
+    </dl>
+
+    {% if conferencias %}
+      <section class="border-b border-dashed border-border py-2">
+        <p class="mb-1 font-bold">CONFERÊNCIA</p>
+        {% if formato == "cupom" %}
+          {% for linha in conferencias %}
+            <div class="py-0.5">
+              <p>{{ linha.forma.nome }}</p>
+              <div class="flex justify-between gap-2 pl-2"><span>Contado</span><span>{{ linha.informado|moeda }}</span></div>
+              {% if ver_esperado %}
+                <div class="flex justify-between gap-2 pl-2"><span>Esperado</span><span>{{ linha.esperado|moeda }}</span></div>
+                <div class="flex justify-between gap-2 pl-2"><span>Diferença</span><span>{{ linha.diferenca|moeda }}</span></div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <div class="mt-1 flex justify-between gap-2 font-bold"><span>Total contado</span><span>{{ sessao.total_informado|moeda }}</span></div>
+          {% if ver_esperado %}
+            <div class="flex justify-between gap-2"><span>Total esperado</span><span>{{ sessao.total_esperado|moeda }}</span></div>
+            <div class="flex justify-between gap-2 font-bold"><span>{% if sessao.diferenca > 0 %}SOBRA{% elif sessao.diferenca < 0 %}FALTA{% else %}DIFERENÇA{% endif %}</span><span>{{ sessao.diferenca|absoluto|moeda }}</span></div>
+          {% endif %}
+        {% else %}
+          {% include "financeiro/parciais/conferencia.html" %}
+        {% endif %}
+        {% if sessao.observacao %}<p class="mt-2">Obs.: {{ sessao.observacao }}</p>{% endif %}
+      </section>
+    {% endif %}
+
+    <section class="py-2">
+      <p class="mb-1 font-bold">MOVIMENTOS</p>
+      {% for mov in movimentos %}
+        <div class="flex justify-between gap-2">
+          <span class="min-w-0">{{ mov.criado_em|date:"H:i" }} {{ mov.get_tipo_display }}{% if mov.descricao %}: {{ mov.descricao }}{% endif %}</span>
+          <span class="shrink-0">{% if mov.sinal < 0 %}-{% else %}+{% endif %}{{ mov.valor|moeda }}</span>
+        </div>
+      {% empty %}
+        <p>Nenhum.</p>
+      {% endfor %}
+    </section>
+
+    <footer class="mt-10 space-y-4 text-center">
+      <p class="border-t border-fg pt-1">Assinatura do operador</p>
+      {% if formato == "cupom" %}<p class="font-bold">NÃO É DOCUMENTO FISCAL</p>{% endif %}
+    </footer>
+  </main>
+</body>
+</html>

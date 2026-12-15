@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "financeiro/parciais/navegacao.html" with atual="taxas" %}
+    <a href="{% url 'financeiro:taxa_nova' %}" class="btn btn-primario">{% icon "plus" %}Nova taxa</a>
+  </div>
+
+  <div class="grid items-start gap-5 lg:grid-cols-5">
+    <div class="card overflow-hidden lg:col-span-3">
+      {% if taxas %}
+        <ul class="divide-y divide-border">
+          {% for taxa in taxas %}
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+              <a href="{% url 'financeiro:taxa_editar' taxa.pk %}" class="min-w-0 flex-1 rounded-lg hover:text-primary">
+                <span class="block truncate font-medium">{{ taxa.forma.nome }} {{ taxa.descricao_parcelas }}{% if taxa.bandeira %} · {{ taxa.get_bandeira_display }}{% endif %}{% if taxa.maquininha %} · {{ taxa.maquininha }}{% endif %}</span>
+                <span class="block text-xs text-muted tabular">
+                  {{ taxa.percentual|percentual:2 }}{% if taxa.tarifa_fixa %} + {{ taxa.tarifa_fixa|moeda }}{% endif %}
+                  · cai em {{ taxa.prazo_recebimento_dias }} dia{{ taxa.prazo_recebimento_dias|pluralize }}
+                  · desde {{ taxa.vigencia_inicio|date:"d/m/Y" }}{% if taxa.vigencia_fim %} até {{ taxa.vigencia_fim|date:"d/m/Y" }}{% endif %}
+                </span>
+              </a>
+              {% if taxa.vigente %}
+                <form method="post" action="{% url 'financeiro:taxa_encerrar' taxa.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-fantasma btn-sm" title="Para de valer a partir de hoje">{% icon "ban" classe="size-4" %}Encerrar</button>
+                </form>
+              {% else %}
+                {% include "components/badge.html" with tipo="neutro" icone="clock" texto="Fora de vigência" %}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="px-6">
+          {% url 'financeiro:taxa_nova' as url_nova %}
+          {% include "components/empty_state.html" with icone="credit-card" titulo="Nenhuma taxa cadastrada" texto="Sem taxa, a venda no cartão entra pelo valor cheio. Cadastre as taxas da maquininha para o lucro e os recebíveis saírem certos." acao_texto="Nova taxa" acao_url=url_nova acao_icone="plus" %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% componente "card" titulo="Simulador" subtitulo="Quanto cai na conta e quando" icone="calculator" classe="lg:col-span-2" %}
+      <form class="space-y-4" hx-get="{% url 'financeiro:taxa_simular' %}" hx-target="#simulacao" hx-trigger="load, input delay:300ms, change" novalidate>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2">{{ simulador.valor.as_field_group }}</div>
+          {{ simulador.forma.as_field_group }}
+          {{ simulador.parcelas.as_field_group }}
+          <div class="col-span-2">{{ simulador.bandeira.as_field_group }}</div>
+        </div>
+      </form>
+      <div id="simulacao" class="mt-4" aria-live="polite"></div>
+    {% endcomponente %}
+  </div>
+</div>
+{% endblock %}
+
+{% partialdef resultado %}
+{% if simulacao %}
+  <div class="rounded-xl bg-primary-soft p-4">
+    <p class="text-sm">Venda de <strong class="tabular">{{ simulacao.valor|moeda }}</strong> no {{ forma.nome|lower }}{% if parcelas > 1 %} {{ parcelas }}x{% endif %}</p>
+    <p class="mt-1 text-2xl font-semibold tabular">Você recebe {{ simulacao.liquido|moeda }}</p>
+    <p class="text-sm text-muted tabular">em {{ simulacao.recebimento|date:"d/m/Y" }} · taxa de {{ simulacao.taxa_valor|moeda }} ({{ simulacao.taxa_percentual_efetiva|percentual:2 }})</p>
+  </div>
+  {% if not simulacao.taxa %}
+    <p class="mt-2 flex items-center gap-1.5 text-xs text-muted">{% icon "info" classe="size-3.5" %}Nenhuma taxa cadastrada para essa combinação.</p>
+  {% endif %}
+{% else %}
+  <p class="text-sm text-muted">Preencha o valor para simular.</p>
+{% endif %}
+{% endpartialdef %}

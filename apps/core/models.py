@@ -99,6 +99,12 @@ class Configuracao(models.Model):
     rodape_cupom = models.TextField(
         "texto do rodapé do cupom", blank=True, default="Obrigado pela preferência!"
     )
+    largura_cupom_mm = models.PositiveSmallIntegerField(
+        "largura do papel do cupom",
+        choices=[(80, "80 mm"), (58, "58 mm")],
+        default=80,
+        help_text="Largura da bobina da impressora térmica.",
+    )
 
     # Vendas e estoque
     permitir_estoque_negativo = models.BooleanField(

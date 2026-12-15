@@ -432,6 +432,9 @@
   .tabela tbody tr:hover td {
     @apply bg-surface-2;
   }
+  .tabela tfoot td {
+    @apply border-t border-border bg-surface-2 px-4 py-3 font-semibold;
+  }
   .tabela .num {
     @apply text-right whitespace-nowrap;
   }

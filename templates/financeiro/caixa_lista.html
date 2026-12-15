@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "financeiro/parciais/navegacao.html" with atual="caixas" %}
+    <a href="{% url 'financeiro:caixa' %}" class="btn btn-primario">{% icon "wallet" %}{% if meu_caixa %}Ir para o meu caixa{% else %}Abrir meu caixa{% endif %}</a>
+  </div>
+
+  <nav class="flex gap-1" aria-label="Filtrar por situação">
+    <a href="?" class="chip{% if not situacao %} ativo{% endif %}">Todos</a>
+    <a href="?situacao=aberto" class="chip{% if situacao == 'aberto' %} ativo{% endif %}">Abertos</a>
+    <a href="?situacao=fechado" class="chip{% if situacao == 'fechado' %} ativo{% endif %}">Fechados</a>
+  </nav>
+
+  <div class="card overflow-hidden @container">
+    {% if sessoes %}
+      <ul class="divide-y divide-border">
+        {% for sessao in sessoes %}
+          <li>
+            <a href="{% url 'financeiro:caixa_detalhe' sessao.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">Caixa nº {{ sessao.pk }} · {{ sessao.operador.nome_exibicao }}</span>
+                <span class="block text-xs text-muted tabular">
+                  {{ sessao.aberto_em|date:"d/m/Y H:i" }}{% if sessao.fechado_em %} até {{ sessao.fechado_em|date:"H:i" }}{% if sessao.fechado_em|date:"dmY" != sessao.aberto_em|date:"dmY" %} de {{ sessao.fechado_em|date:"d/m" }}{% endif %}{% endif %}
+                  · {{ sessao.n_movimentos }} movimento{{ sessao.n_movimentos|pluralize }}
+                </span>
+              </span>
+              {% if sessao.aberto %}
+                {% include "components/badge.html" with tipo="sucesso" icone="lock-open" texto="Aberto" %}
+              {% else %}
+                <span class="text-right text-sm">
+                  <span class="block tabular">{{ sessao.total_informado|moeda }}</span>
+                  <span class="block text-xs">{% include "financeiro/parciais/diferenca.html" with valor=sessao.diferenca %}</span>
+                </span>
+              {% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">
+        {% url 'financeiro:caixa' as url_caixa %}
+        {% include "components/empty_state.html" with icone="wallet" titulo="Nenhum caixa por aqui" texto="Cada turno de caixa aparece nesta lista, com o que foi contado no fechamento." acao_texto="Abrir caixa" acao_url=url_caixa acao_icone="lock-open" %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

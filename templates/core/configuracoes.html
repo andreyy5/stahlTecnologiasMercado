@@ -23,7 +23,10 @@
   {% endcomponente %}
 
   {% componente "card" titulo="Cupom" subtitulo="Cupom não fiscal impresso no caixa" icone="receipt-text" %}
-    {{ form.rodape_cupom.as_field_group }}
+    <div class="space-y-5">
+      {{ form.rodape_cupom.as_field_group }}
+      {{ form.largura_cupom_mm.as_field_group }}
+    </div>
   {% endcomponente %}
 
   {% componente "card" titulo="Vendas e estoque" icone="scan-barcode" %}

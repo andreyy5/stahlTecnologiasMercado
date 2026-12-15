@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.catalogo",
     "apps.estoque",
+    "apps.financeiro",
     "apps.painel",
 ]
 
@@ -165,10 +166,10 @@ MESSAGE_TAGS = {
 
 # ---------------------------------------------------------------- projeto
 # Caminho da função que devolve a sessão de caixa aberta do usuário (ou None).
-# Fica vazio até a Fase 3 (financeiro); ver apps/core/mixins.py::CaixaAbertoRequiredMixin.
-STAHL_CAIXA_ABERTO = ""
+# Ver apps/core/mixins.py::CaixaAbertoRequiredMixin e o status do caixa no topo.
+STAHL_CAIXA_ABERTO = "apps.financeiro.services.caixa_aberto_de"
 # URL (nome) para onde o CaixaAbertoRequiredMixin manda quem não tem caixa aberto.
-STAHL_URL_ABRIR_CAIXA = "painel:inicio"
+STAHL_URL_ABRIR_CAIXA = "financeiro:caixa"
 
 LOGGING = {
     "version": 1,

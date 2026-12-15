@@ -17,6 +17,7 @@
       <p class="truncate text-sm font-medium">{{ user.nome_exibicao }}</p>
       <p class="truncate text-xs text-muted">@{{ user.username }} · {{ user.get_papel_display }}</p>
     </div>
+    <a href="{% url 'financeiro:caixa' %}" class="item-menu" role="menuitem">{% icon "wallet" %}Meu caixa{% if caixa_aberto %} <span class="ml-auto text-xs text-success">aberto</span>{% endif %}</a>
     {% if user.is_admin %}
       <a href="{% url 'core:configuracoes' %}" class="item-menu" role="menuitem">{% icon "settings" %}Configurações</a>
       {% if modo_debug %}

@@ -92,6 +92,7 @@ class TestConfiguracoes:
             "telefone": "(99) 99999-0000",
             "endereco": "Rua A, 10",
             "rodape_cupom": "Volte sempre!",
+            "largura_cupom_mm": "58",
             "permitir_estoque_negativo": "on",
             "desconto_max_operador_pct": "10",
             "meta_diaria_vendas": "1500.00",

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <section class="card flex flex-wrap items-center gap-4 p-5">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-lg font-semibold">Caixa nº {{ sessao.pk }}</h2>
+        {% if sessao.aberto %}
+          {% include "components/badge.html" with tipo="sucesso" icone="lock-open" texto="Aberto" %}
+        {% else %}
+          {% include "components/badge.html" with tipo="neutro" icone="lock" texto="Fechado" %}
+        {% endif %}
+      </div>
+      <p class="mt-1 text-sm text-muted tabular">
+        {{ sessao.operador.nome_exibicao }} · aberto em {{ sessao.aberto_em|date:"d/m/Y H:i" }} com {{ sessao.valor_abertura|moeda }} de troco
+        {% if sessao.fechado_em %}· fechado em {{ sessao.fechado_em|date:"d/m/Y H:i" }}{% if sessao.fechado_por_id != sessao.operador_id %} por {{ sessao.fechado_por.nome_exibicao }}{% endif %}{% endif %}
+      </p>
+    </div>
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+      {% if sessao.aberto %}
+        <a href="{% url 'financeiro:caixa_fechar' sessao.pk %}" class="btn btn-primario flex-1 sm:flex-none">{% icon "lock" %}Fechar caixa</a>
+      {% else %}
+        <a href="{% url 'financeiro:caixa_imprimir' sessao.pk %}?formato=cupom" target="_blank" class="btn btn-secundario flex-1 sm:flex-none">{% icon "printer" %}Cupom</a>
+        <a href="{% url 'financeiro:caixa_imprimir' sessao.pk %}" target="_blank" class="btn btn-secundario flex-1 sm:flex-none">{% icon "file-text" %}A4 / PDF</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not sessao.aberto %}
+    {% componente "card" titulo="Conferência do fechamento" icone="calculator" corpo_classe="" %}
+      <div class="overflow-x-auto">{% include "financeiro/parciais/conferencia.html" %}</div>
+      {% if sessao.observacao %}
+        <p class="border-t border-border px-5 py-3 text-sm"><span class="font-medium">Observação:</span> {{ sessao.observacao }}</p>
+      {% endif %}
+    {% endcomponente %}
+  {% endif %}
+
+  <div class="grid items-start gap-5 lg:grid-cols-5">
+    <div class="{% if resumo %}lg:col-span-3{% else %}lg:col-span-5{% endif %}">{% include "financeiro/parciais/movimentos.html" %}</div>
+    {% if resumo %}<div class="lg:col-span-2">{% include "financeiro/parciais/resumo.html" %}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

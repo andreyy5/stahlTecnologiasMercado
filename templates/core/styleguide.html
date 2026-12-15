@@ -253,7 +253,7 @@
         <label class="rotulo" for="ex-fundo">Valor de abertura</label>
         <div class="campo-adorno" x-data="campoMoeda('100.00')">
           <span class="left-3" aria-hidden="true">R$</span>
-          <input id="ex-fundo" type="text" inputmode="numeric" class="pl-10 text-right tabular" :value="exibicao" @input="digitar($event)">
+          <input id="ex-fundo" type="text" inputmode="numeric" class="pl-10 text-right tabular" :value="exibicao" @input="digitar($event)" @focus="cursorNoFim($event)" @click="cursorNoFim($event)">
         </div>
       </div>
       {% slot "rodape" %}

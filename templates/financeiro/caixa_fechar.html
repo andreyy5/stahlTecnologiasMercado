@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="grid items-start gap-5 {% if resumo %}lg:grid-cols-5{% endif %}">
+  <form method="post" class="space-y-5 {% if resumo %}lg:col-span-3{% else %}mx-auto w-full max-w-xl{% endif %}" novalidate>
+    {% csrf_token %}
+    {% componente "card" titulo="Conferência" subtitulo=sessao icone="calculator" %}
+      <div class="space-y-5">
+        {% if sessao.operador_id != user.pk %}
+          {% include "components/alerta.html" with tipo="aviso" texto="Você está fechando o caixa de "|add:sessao.operador.nome_exibicao|add:"." %}
+        {% endif %}
+        <p class="text-sm text-muted">Conte o que há em cada forma e digite o valor. O sistema compara com o esperado depois de salvar.</p>
+        {{ form }}
+      </div>
+      {% slot "rodape" %}
+        <a href="{% url 'financeiro:caixa' %}" class="btn btn-secundario">Voltar</a>
+        <button type="submit" class="btn btn-primario">{% icon "lock" %}Fechar caixa</button>
+      {% endslot %}
+    {% endcomponente %}
+  </form>
+  {% if resumo %}<div class="lg:col-span-2">{% include "financeiro/parciais/resumo.html" %}</div>{% endif %}
+</div>
+{% endblock %}

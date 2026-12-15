@@ -1,0 +1,32 @@
+{# Tabela da conferência do fechamento. Esperado e diferença só com ver_esperado (admin). #}
+<table class="tabela w-full">
+  <thead>
+    <tr>
+      <th scope="col">Forma</th>
+      <th scope="col" class="text-right">Contado</th>
+      {% if ver_esperado %}<th scope="col" class="text-right">Esperado</th><th scope="col" class="text-right">Diferença</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for linha in conferencias %}
+      <tr>
+        <td>{{ linha.forma.nome }}</td>
+        <td class="text-right tabular">{{ linha.informado|moeda }}</td>
+        {% if ver_esperado %}
+          <td class="text-right tabular">{{ linha.esperado|moeda }}</td>
+          <td class="text-right">{% include "financeiro/parciais/diferenca.html" with valor=linha.diferenca %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr class="font-semibold">
+      <td>Total</td>
+      <td class="text-right tabular">{{ sessao.total_informado|moeda }}</td>
+      {% if ver_esperado %}
+        <td class="text-right tabular">{{ sessao.total_esperado|moeda }}</td>
+        <td class="text-right">{% include "financeiro/parciais/diferenca.html" with valor=sessao.diferenca %}</td>
+      {% endif %}
+    </tr>
+  </tfoot>
+</table>
