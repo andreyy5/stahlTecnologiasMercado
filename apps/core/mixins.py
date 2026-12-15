@@ -100,6 +100,21 @@ class HtmxTemplateMixin:
         return super().get_template_names()
 
 
+class HtmxRedirectMixin:
+    """Em requisições HTMX, o redirect de sucesso vira HX-Redirect: a página inteira navega,
+    em vez de o fragmento (ex.: o corpo de um modal) receber a página de destino.
+
+    As mensagens do Django ficam para a próxima página (o middleware não as consome).
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        resposta = super().dispatch(request, *args, **kwargs)
+        htmx = getattr(request, "htmx", None)
+        if htmx and not htmx.boosted and resposta.status_code in (301, 302, 303, 307, 308):
+            return HttpResponseClientRedirect(resposta["Location"])
+        return resposta
+
+
 class PageTitleMixin:
     """Injeta `page_title` e `breadcrumbs` no contexto.
 

@@ -1,0 +1,13 @@
+{# Seletor de cor de categoria (SeletorCor): bolinhas com o nome para leitores de tela. #}
+<div class="flex flex-wrap gap-1.5" role="radiogroup"{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}>
+  {% for grupo, opcoes, indice in widget.optgroups %}{% for opcao in opcoes %}
+    <label class="cat-{{ opcao.value }} relative cursor-pointer" title="{{ opcao.label }}">
+      <input type="radio" name="{{ opcao.name }}" value="{{ opcao.value }}" class="peer sr-only"
+             id="{{ opcao.attrs.id }}"{% if opcao.selected %} checked{% endif %}{% if opcao.attrs.required %} required{% endif %}>
+      <span class="grid size-9 place-items-center rounded-full border-2 border-transparent transition-colors duration-150 hover:bg-surface-2 peer-checked:border-fg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+        <span class="ponto-cor size-5"></span>
+      </span>
+      <span class="sr-only">{{ opcao.label }}</span>
+    </label>
+  {% endfor %}{% endfor %}
+</div>

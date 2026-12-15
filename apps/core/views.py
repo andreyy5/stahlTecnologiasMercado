@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView, UpdateView
 
-from .forms import ConfiguracaoForm, InputMoeda, LoginForm
+from .forms import ConfiguracaoForm, InputCodigoBarras, InputMoeda, LoginForm
 from .mixins import AdminRequiredMixin, FiltroPeriodoMixin, PageTitleMixin
 from .models import Configuracao, Usuario
 
@@ -97,6 +97,11 @@ class StyleguideView(AdminRequiredMixin, PageTitleMixin, FiltroPeriodoMixin, Tem
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        # Página só de desenvolvimento: importa do catálogo aqui para o core não depender dele.
+        from apps.catalogo.forms import SeletorCor
+        from apps.catalogo.models import Categoria
+
+        cores = Categoria.Cor.choices
         produtos = [
             ("Água mineral 500 ml", "7891234567895", 48, Decimal("2.50"), "ok"),
             ("Refrigerante cola 2 L", "7894900011517", 6, Decimal("9.99"), "baixo"),
@@ -130,5 +135,10 @@ class StyleguideView(AdminRequiredMixin, PageTitleMixin, FiltroPeriodoMixin, Tem
                 ("icones", "Ícones"),
             ],
             icones_exemplo=_ICONES_EXEMPLO,
+            cores_categoria=cores,
+            campo_codigo=InputCodigoBarras(
+                attrs={"id": "ex-codigo", "placeholder": "Bipe ou digite e aperte Enter"}
+            ).render("codigo", ""),
+            seletor_cor=SeletorCor(choices=cores).render("cor", "verde", attrs={"id": "ex-cor"}),
             **kwargs,
         )

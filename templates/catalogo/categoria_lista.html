@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "catalogo/parciais/navegacao.html" with atual="categorias" %}
+    <button type="button" class="btn btn-primario" data-abrir-dialogo="modal-categoria"
+            hx-get="{% url 'catalogo:categoria_nova' %}" hx-target="#modal-categoria-corpo">{% icon "plus" %}Nova categoria</button>
+  </div>
+
+  <p class="text-sm text-muted">A ordem aqui é a ordem dos filtros por categoria no PDV.</p>
+
+  <div id="lista-categorias" class="card overflow-hidden">
+    {% if categorias %}
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th scope="col" class="w-0 px-2 sm:px-4"><span class="sr-only">Ordem</span></th>
+            <th scope="col">Categoria</th>
+            <th scope="col" class="num hidden sm:table-cell">Produtos ativos</th>
+            <th scope="col" class="hidden sm:table-cell">Situação</th>
+            <th scope="col" class="w-0 px-2 sm:px-4"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for categoria in categorias %}
+            <tr>
+              <td class="px-2 sm:px-4">
+                <div class="flex gap-0.5" hx-target="#lista-categorias" hx-select="#lista-categorias" hx-swap="outerHTML">
+                  <button type="button" class="btn btn-fantasma btn-icone btn-sm" hx-post="{% url 'catalogo:categoria_mover' categoria.pk %}" hx-vals='{"direcao": "cima"}'
+                          aria-label="Subir {{ categoria.nome }}" title="Subir"{% if forloop.first %} disabled{% endif %}>{% icon "arrow-up" %}</button>
+                  <button type="button" class="btn btn-fantasma btn-icone btn-sm" hx-post="{% url 'catalogo:categoria_mover' categoria.pk %}" hx-vals='{"direcao": "baixo"}'
+                          aria-label="Descer {{ categoria.nome }}" title="Descer"{% if forloop.last %} disabled{% endif %}>{% icon "arrow-down" %}</button>
+                </div>
+              </td>
+              <td>
+                {% include "components/categoria.html" %}
+                {# Celular: contagem e situação embaixo do nome, no lugar das colunas #}
+                <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted sm:hidden">
+                  <a href="{% url 'catalogo:produto_lista' %}?categoria={{ categoria.pk }}" class="tabular hover:text-primary">{{ categoria.total_produtos|numero }} produto{{ categoria.total_produtos|pluralize }} ativo{{ categoria.total_produtos|pluralize }}</a>
+                  {% if not categoria.ativa %}{% include "components/badge.html" with tipo="neutro" icone="eye-off" texto="Inativa" %}{% endif %}
+                </div>
+              </td>
+              <td class="num hidden sm:table-cell">
+                <a href="{% url 'catalogo:produto_lista' %}?categoria={{ categoria.pk }}" class="tabular hover:text-primary">{{ categoria.total_produtos|numero }}</a>
+              </td>
+              <td class="hidden sm:table-cell">{% if categoria.ativa %}{% include "components/badge.html" with tipo="sucesso" icone="circle-check" texto="Ativa" %}{% else %}{% include "components/badge.html" with tipo="neutro" icone="eye-off" texto="Inativa" %}{% endif %}</td>
+              <td class="px-2 sm:px-4">
+                <button type="button" class="btn btn-fantasma btn-icone btn-sm" data-abrir-dialogo="modal-categoria"
+                        hx-get="{% url 'catalogo:categoria_editar' categoria.pk %}" hx-target="#modal-categoria-corpo"
+                        aria-label="Editar {{ categoria.nome }}" title="Editar">{% icon "pencil" %}</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="px-6">
+        {% include "components/empty_state.html" with icone="tags" titulo="Nenhuma categoria ainda" texto="Categorias agrupam os produtos (Bebidas, Bomboniere, Limpeza...) e viram filtros rápidos no PDV." %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% componente "modal" id="modal-categoria" titulo="Categoria" icone="tags" %}
+  <div id="modal-categoria-corpo">
+    <div class="space-y-4" aria-hidden="true">
+      <div class="esqueleto h-10"></div>
+      <div class="esqueleto h-9 w-2/3"></div>
+    </div>
+  </div>
+{% endcomponente %}
+{% endblock %}

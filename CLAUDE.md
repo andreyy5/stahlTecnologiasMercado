@@ -27,7 +27,7 @@ Módulos:
 
 ### Fora de escopo (por enquanto)
 - Emissão fiscal (NFC-e / SAT). O cupom impresso deve trazer o aviso "NÃO É DOCUMENTO FISCAL". **[CONFIRMAR]**
-- Venda por peso / integração com balança. Os produtos são vendidos por unidade, a preço fixo. **[CONFIRMAR]**
+- Venda por peso / integração com balança. Os produtos são vendidos por unidade, a preço fixo (confirmado em 2026-12-14).
 - Multiempresa / multiloja.
 
 ---
@@ -95,7 +95,7 @@ Não adicionar bibliotecas fora desta lista sem justificar e perguntar.
 - **Views sempre em Class-Based Views (CBV).** Ver §3.1. Function-based views não são usadas no projeto.
 - **Regras de negócio ficam em `services.py`** de cada app (ex.: `vendas/services.py::finalizar_venda`). As views (CBV) apenas validam a entrada, chamam o service e renderizam. Models não contêm lógica que mexe em outros models.
 - Operações que tocam estoque ou dinheiro usam `transaction.atomic()` e `select_for_update()` nos registros afetados.
-- Dinheiro: `DecimalField(max_digits=12, decimal_places=2)`. Quantidades: `DecimalField(max_digits=12, decimal_places=3)` (permite fracionar no futuro). **Nunca usar float.**
+- Dinheiro: `DecimalField(max_digits=12, decimal_places=2)`. **Exceção: custo unitário** (custo médio, custo da entrada, snapshot do custo na venda) usa `decimal_places=4`; na tela aparece em centavos. Quantidades: `DecimalField(max_digits=12, decimal_places=3)` (permite fracionar no futuro). **Nunca usar float.**
 - Datas/horas com timezone: `TIME_ZONE = "America/Fortaleza"`, `USE_TZ = True`. Formatação pt-BR (`R$ 1.234,56`, `14/12/2026`).
 - Todo model de negócio herda de um `ModeloBase` com `criado_em`, `atualizado_em` e `criado_por`.
 - Templates: componentes reutilizáveis em `templates/components/` via `{% include %}` com parâmetros. Não duplicar markup de botão/card/input.
@@ -426,6 +426,7 @@ Regras:
 - Fundo com texto branco em cima (botão primário, badge cheio) usa `bg-primary-solid`, nunca `bg-primary`: o `--primary` do escuro dá só 4,23:1 com branco. Inputs usam `bg-campo`.
 - O vermelho é acento, não fundo: usar em botões principais, indicador do item ativo no menu, foco, gráficos e no TOTAL do PDV. Evitar áreas grandes vermelhas.
 - Os gráficos usam paletas derivadas dos tokens e são re-renderizados ao trocar de tema.
+- Cores de categoria: oito tokens `--cat-*` (cinza, azul, ciano, verde, âmbar, laranja, rosa, roxo), com valor próprio em cada tema, usados via `.cat-<cor>` com `.etiqueta-categoria` ou `.ponto-cor`. Não há vermelho na lista, para não confundir com erro nem com o acento.
 
 ### Tipografia
 - **Inter** (ou Geist) para a interface, vendorizada em `static/`.
@@ -545,7 +546,7 @@ just format           # corrige o que der e formata
 just test -k caixa    # pytest com argumentos
 
 # utilitários do projeto
-python scripts/baixar_vendor.py      # atualiza htmx/alpine/inter/lucide (versões fixas no script)
+python scripts/baixar_vendor.py      # atualiza htmx/alpine/inter/lucide/zxing (versões fixas no script)
 python manage.py seed_demo           # (Fase 9)
 python manage.py verificar_estoque   # (Fase 2)
 ```
@@ -572,10 +573,10 @@ Atualize esta seção sempre que um comando mudar.
 
 ## 12. Decisões em aberto [CONFIRMAR]
 1. **Hospedagem:** (a) servidor na nuvem (Coolify/VPS), acessível de qualquer lugar, mas o caixa para se a internet cair; ou (b) servidor no computador do mercado, acessível pelo celular via Wi-Fi local, sem depender de internet para vender. *Sugestão: (b) para o caixa + backup automático diário para a nuvem; reavaliar depois.*
-2. **"Vender no preço":** confirmar que significa preço fixo por unidade, sem balança, e se existe alguma regra de preço especial (ex.: preço de atacado a partir de N unidades).
+2. ~~**"Vender no preço"**~~: resolvido em 2026-12-14 (preço fixo por unidade, sem atacado).
 3. **Fiado:** vai existir? Com limite por cliente?
 4. **Impressora térmica:** modelo e largura (58 ou 80 mm).
-5. **Leitor de código de barras:** USB (modo teclado) no computador, câmera no celular. Confirmar.
+5. ~~**Leitor de código de barras**~~: resolvido em 2026-12-14 (USB modo teclado no computador, câmera no celular).
 6. **Pix:** só registrar a forma de pagamento ou exibir QR Code da chave?
 7. **NFC-e:** confirmar que fica fora por enquanto.
 8. **Usuários:** quantas pessoas vão operar o caixa?
@@ -589,14 +590,17 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-14: Dependências extras:** Pillow (exigido pelos `ImageField`) e rust-just (executor de tarefas instalado via pip, porque o Windows não tem `make`).
 - **2026-12-14: Banco em dev:** SQLite, porque a máquina não tem Docker. O `docker-compose.yml` com Postgres fica pronto para quando houver Docker.
 - **2026-12-14: Contraste AA.** Dois tokens novos para fechar os pares que não passavam: `--primary-solid` (botão primário; #D62F32 no escuro, igual ao `--primary` no claro) e `--campo` (fundo dos inputs; `--surface` no claro, `--surface-2` no escuro). Todos os pares principais passam AA.
+- **2026-12-14: Preço fixo.** Cada produto tem um preço por unidade, sem balança e sem preço de atacado. Se o atacado vier a existir, entra depois com uma migração simples.
+- **2026-12-14: Leitor.** O computador do caixa usa leitor USB em modo teclado (digita o código e manda Enter); no celular, a câmera.
+- **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
 
 ## 13. Estado atual
 _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 
-- [x] Fase 0: Fundação (2026-12-14, aguardando revisão do Andrey)
-- [ ] Fase 1: Catálogo
+- [x] Fase 0: Fundação (2026-12-14, revisada)
+- [x] Fase 1: Catálogo (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 2: Estoque
 - [ ] Fase 3: Financeiro base
 - [ ] Fase 4: PDV
@@ -606,20 +610,33 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [ ] Fase 8: Painel inicial
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-14. A Fase 0 foi implementada:
-- settings base/dev/test/prod, `Usuario` customizado (papel, PIN com hash, tema), `ModeloBase` e `Configuracao` singleton com tela própria;
-- mixins da §3.1 com testes e middleware que transforma mensagens em toast nas respostas HTMX;
-- tokens dos dois temas sem flash, layout com menu retrátil e drawer, login, componentes e `/ui/`;
-- 117 testes; ruff limpo.
+**Última sessão:** 2026-12-15. A Fase 1 foi implementada (app `apps/catalogo`, URLs em `/produtos/`):
+- `Categoria` (cor para os chips, ordem do PDV) e `Produto` com código interno automático, `nome_busca` sem acento e validação do dígito verificador (EAN-8/UPC-A/EAN-13/GTIN-14);
+- cadastro com o código primeiro: bipar um código existente abre a edição, um código livre passa o foco para o nome, e "Salvar e cadastrar outro" (Enter) permite cadastrar em série;
+- lista com busca e filtros (categoria, abaixo do mínimo, sem código, favoritos, inativos): bipar um código cadastrado abre a ficha, bipar um código novo oferece "Cadastrar com este código";
+- ficha do produto, inativar/reativar, favorito do PDV, categorias em modal com ordem por setas;
+- `scanner.js`: câmera com `BarcodeDetector` e fallback ZXing (`static/vendor/zxing/`) num bottom sheet compartilhado; botão de câmera em todo `InputCodigoBarras`;
+- busca rápida `catalogo:produto_buscar` (HTML parcial ou JSON, sem custo) e `Ctrl+K` buscando produtos;
+- importação por CSV (modelo para baixar, `;` ou `,`, UTF-8 ou Windows-1252) com prévia linha a linha antes de gravar;
+- imagens convertidas para WebP de até 600 px;
+- 263 testes; ruff limpo.
 
-Verificação visual feita nos dois temas, em 360/768/1440 px, com zero erros de console.
+**Critérios de pronto:**
+- Bipar no cadastro e na lista: verificado no navegador.
+- Câmera: leu um EAN-13 em vídeo simulado no Edge pelo caminho ZXing, a 1440 e a 360 px, e liberou a câmera depois. **Falta testar num celular de verdade.**
+- Busca: mediana de 16–20 ms com 2.000 produtos no navegador (meta: < 200 ms), com no máximo 3 consultas, coberta por teste.
+- Visual: conferido nos dois temas, em 360/768/1024/1440 px, sem rolagem lateral e com zero erros de console.
 
-**Próximo passo:** o Andrey revisa a Fase 0. Depois, apresentar o plano da Fase 1 (Catálogo).
+**Próximo passo:** o Andrey revisa a Fase 1. Depois, apresentar o plano da Fase 2 (Estoque).
 
 **Pendências/observações:**
+- **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).
+- `custo_medio` e `estoque_atual` aparecem só para leitura no cadastro: quem mexe neles é o `registrar_movimento()` da Fase 2. A importação por CSV também não lança estoque.
+- `Ctrl+K` busca só produtos; clientes e vendas entram nas Fases 5 e 4.
+- Listagens largas trocam lista por tabela conforme a largura do card (container queries `@2xl:`), não da tela, porque o menu lateral muda o espaço disponível.
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
 - O PIN do admin e o cadastro de usuários ficam, por enquanto, no admin do Django (`/admin/`). Tela própria quando o PDV precisar (Fase 4).
-- Status do caixa (topo) e busca global (`Ctrl+K`) são só visuais. Ganham dados nas Fases 3 e 1.
+- Status do caixa (topo) ainda é só visual. Ganha dados na Fase 3.
 - Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Badges de alerta entram nas Fases 2 e 6.
 - `settings.STAHL_CAIXA_ABERTO` liga o `CaixaAbertoRequiredMixin` ao app financeiro na Fase 3.
 - Os testes rodam em SQLite. Rodar em Postgres antes do deploy (Fase 9).

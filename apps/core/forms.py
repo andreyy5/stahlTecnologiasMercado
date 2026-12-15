@@ -46,6 +46,45 @@ class InputImagem(forms.ClearableFileInput):
         super().__init__({"accept": "image/*", **(attrs or {})})
 
 
+class InputQuantidade(forms.TextInput):
+    """Quantidade com vírgula: mostra "12" ou "1,5" (sem zeros sobrando).
+
+    Use com o campo localizado (Meta.localized_fields), que aceita "1,5" e "1.5".
+    """
+
+    def __init__(self, attrs=None):
+        super().__init__({"inputmode": "decimal", "autocomplete": "off", **(attrs or {})})
+
+    def format_value(self, value):
+        if value in (None, ""):
+            return ""
+        try:
+            numero = Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            return str(value)  # o que a pessoa digitou, de volta com o erro
+        return format(numero.normalize(), "f").replace(".", ",")
+
+
+class InputCodigoBarras(forms.TextInput):
+    """Campo de leitura de código: leitor USB (digita e manda Enter) e câmera do celular.
+
+    Enter ou leitura pela câmera disparam o evento `codigo-lido` no próprio campo (use
+    hx-trigger="codigo-lido" para reagir no servidor). Ver static/js/scanner.js.
+    """
+
+    template_name = "components/form/widgets/codigo_barras.html"
+
+    def __init__(self, attrs=None):
+        padrao = {
+            "inputmode": "numeric",
+            "autocomplete": "off",
+            "autocapitalize": "none",
+            "spellcheck": "false",
+            "enterkeyhint": "search",
+        }
+        super().__init__({**padrao, **(attrs or {})})
+
+
 class InputPercentual(forms.NumberInput):
     """Número com o sufixo "%" ao lado."""
 

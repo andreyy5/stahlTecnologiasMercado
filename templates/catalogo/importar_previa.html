@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <p class="flex items-center gap-2 text-sm text-muted">{% icon "file-spreadsheet" classe="size-4" %}<span class="truncate">{{ arquivo }}</span></p>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card p-4"><p class="text-sm text-muted">Novos</p><p class="mt-1 text-2xl font-semibold tabular">{{ previa.novos|numero }}</p></div>
+    <div class="card p-4"><p class="text-sm text-muted">Atualizados</p><p class="mt-1 text-2xl font-semibold tabular">{{ previa.atualizados|numero }}</p></div>
+    <div class="card p-4"><p class="text-sm text-muted">Ignorados</p><p class="mt-1 text-2xl font-semibold tabular">{{ previa.ignorados|numero }}</p></div>
+    <div class="card p-4"><p class="text-sm text-muted">Com erro</p><p class="mt-1 text-2xl font-semibold tabular{% if previa.com_erro %} text-danger{% endif %}">{{ previa.com_erro|numero }}</p></div>
+  </div>
+
+  {% if previa.com_erro %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Algumas linhas têm erro e vão ficar de fora" texto="Corrija na planilha e envie de novo, ou importe agora só as linhas certas." %}
+  {% endif %}
+
+  {% componente "card" titulo="Linhas da planilha" subtitulo="As com erro aparecem primeiro" icone="table" corpo_classe="" %}
+    <div class="max-h-[60vh] overflow-auto">
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th scope="col" class="num">Linha</th>
+            <th scope="col">Produto</th>
+            <th scope="col">Código</th>
+            <th scope="col" class="num">Preço</th>
+            <th scope="col">Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for linha in linhas %}
+            <tr>
+              <td class="num text-muted">{{ linha.numero }}</td>
+              <td class="max-w-72"><span class="block truncate font-medium">{{ linha.nome|default:"—" }}</span></td>
+              <td class="tabular text-muted">{{ linha.dados.codigo_barras|default:"—" }}</td>
+              <td class="num">{{ linha.dados.preco_venda|moeda }}</td>
+              <td>
+                {% if linha.acao == "erro" %}
+                  {% include "components/badge.html" with tipo="perigo" icone="circle-alert" texto="Erro" %}
+                  <ul class="mt-1 space-y-0.5 text-xs text-danger">{% for erro in linha.erros %}<li>{{ erro }}</li>{% endfor %}</ul>
+                {% elif linha.acao == "novo" %}
+                  {% include "components/badge.html" with tipo="sucesso" icone="plus" texto="Novo" %}
+                {% elif linha.acao == "atualizar" %}
+                  {% include "components/badge.html" with tipo="primario" icone="refresh-cw" texto="Atualizar" %}
+                {% else %}
+                  {% include "components/badge.html" with tipo="neutro" icone="skip-forward" texto="Já existe (ignorado)" %}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if linhas_ocultas %}
+      <p class="border-t border-border px-4 py-3 text-xs text-muted">E mais {{ linhas_ocultas|numero }} linha{{ linhas_ocultas|pluralize }} sem erro.</p>
+    {% endif %}
+  {% endcomponente %}
+
+  <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+    <a href="{% url 'catalogo:produto_importar' %}" class="btn btn-secundario btn-lg">{% icon "file-up" %}Enviar outra planilha</a>
+    <form method="post" action="{% url 'catalogo:produto_importar_confirmar' %}" x-data="{ enviando: false }" @submit="enviando = true">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primario btn-lg w-full"{% if not previa.importaveis %} disabled{% endif %} :aria-disabled="enviando ? 'true' : null">
+        <span x-show="!enviando">{% icon "check" %}</span>
+        <span x-show="enviando" x-cloak>{% icon "loader-circle" classe="animate-spin" %}</span>
+        Importar {{ previa.importaveis|numero }} produto{{ previa.importaveis|pluralize }}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

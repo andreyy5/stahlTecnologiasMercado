@@ -8,6 +8,7 @@
  *   bg-primary / text-primary / bg-primary-soft, text-on-primary,
  *   bg-primary-solid (fundo sólido com texto branco), bg-campo (fundo de inputs),
  *   success / warning / danger (com opacidade: bg-danger/10), bg-overlay.
+ * Categorias: .etiqueta-categoria / .ponto-cor + .cat-<cor> (tokens --cat-*).
  */
 @import "tailwindcss";
 
@@ -67,6 +68,16 @@
   /* Detalhes da logo (listras do carrinho, barra e triângulo do A) seguem o destaque do tema.
      Para usar o azul original da marca: --logo-acento: #006cfd; */
   --logo-acento: var(--primary);
+  /* Cores de categoria (Categoria.Cor). Vão no ponto e no fundo suave da etiqueta; o texto
+     fica sempre na cor do texto, então o contraste não depende delas. */
+  --cat-cinza: #6b6e73;
+  --cat-azul: #2f6db3;
+  --cat-ciano: #17808a;
+  --cat-verde: #2f7d5b;
+  --cat-ambar: #b7791f;
+  --cat-laranja: #c25e1c;
+  --cat-rosa: #b8487a;
+  --cat-roxo: #7357a6;
 }
 
 .dark {
@@ -91,6 +102,14 @@
   --danger: #ff6b6b;
   --overlay: rgb(0 0 0 / 0.6);
   --sombra: 0 1px 2px rgb(0 0 0 / 0.3);
+  --cat-cinza: #9a9aa3;
+  --cat-azul: #5b9bf0;
+  --cat-ciano: #3cc3cf;
+  --cat-verde: #34c77b;
+  --cat-ambar: #f2b33d;
+  --cat-laranja: #f08a4b;
+  --cat-rosa: #f06fa8;
+  --cat-roxo: #a98bf0;
 }
 
 @theme {
@@ -431,6 +450,67 @@
   /* Logo vetorizada */
   .logo-acento {
     fill: var(--logo-acento);
+  }
+
+  /* Categoria: .etiqueta-categoria .cat-<cor> (ponto colorido + fundo suave; texto na cor
+     do texto). .ponto-cor .cat-<cor> é só a bolinha (seletor de cor, listas). */
+  .cat-cinza {
+    --cat: var(--cat-cinza);
+  }
+  .cat-azul {
+    --cat: var(--cat-azul);
+  }
+  .cat-ciano {
+    --cat: var(--cat-ciano);
+  }
+  .cat-verde {
+    --cat: var(--cat-verde);
+  }
+  .cat-ambar {
+    --cat: var(--cat-ambar);
+  }
+  .cat-laranja {
+    --cat: var(--cat-laranja);
+  }
+  .cat-rosa {
+    --cat: var(--cat-rosa);
+  }
+  .cat-roxo {
+    --cat: var(--cat-roxo);
+  }
+  .etiqueta-categoria {
+    @apply inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap text-fg;
+    background-color: color-mix(in oklab, var(--cat, var(--text-muted)) 12%, transparent);
+    border-color: color-mix(in oklab, var(--cat, var(--text-muted)) 30%, transparent);
+  }
+  .etiqueta-categoria::before {
+    content: "";
+    @apply size-2 shrink-0 rounded-full;
+    background-color: var(--cat, var(--text-muted));
+  }
+  .ponto-cor {
+    @apply inline-block size-3 shrink-0 rounded-full;
+    background-color: var(--cat, var(--text-muted));
+  }
+
+  /* Mira do leitor pela câmera (components/leitor_camera.html) */
+  .leitor-mira {
+    @apply pointer-events-none absolute inset-x-[10%] top-1/2 h-[40%] -translate-y-1/2 rounded-lg border-2;
+    border-color: var(--on-primary);
+    box-shadow: 0 0 0 100vmax var(--overlay);
+  }
+  .leitor-linha {
+    @apply absolute inset-x-3 h-0.5 rounded-full bg-primary;
+    animation: leitor-varrer 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes leitor-varrer {
+  from {
+    top: 12%;
+  }
+  to {
+    top: 88%;
   }
 }
 

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% if user.is_admin %}
+      {% include "catalogo/parciais/navegacao.html" with atual="produtos" %}
+      <a href="{% url 'catalogo:produto_novo' %}" class="btn btn-primario">{% icon "plus" %}Novo produto</a>
+    {% else %}
+      <p class="text-muted">Consulte preços, códigos e estoque.</p>
+    {% endif %}
+  </div>
+
+  {# Filtros: digitar filtra; bipar (Enter/câmera) um código cadastrado abre o produto. #}
+  <form method="get" action="{% url 'catalogo:produto_lista' %}" class="card space-y-3 p-3"
+        hx-get="{% url 'catalogo:produto_lista' %}" hx-target="#resultados" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:#id_q, change[target.name!='q'], codigo-lido"
+        hx-vals='js:{leitura: event && event.type === "codigo-lido" ? "1" : ""}'
+        hx-sync="this:replace">
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <div class="min-w-0 flex-1">{{ busca.q }}</div>
+      <label class="sr-only" for="filtro-categoria">Categoria</label>
+      <select name="categoria" id="filtro-categoria" class="campo sm:w-56">
+        <option value="">Todas as categorias</option>
+        {% for categoria in categorias %}
+          <option value="{{ categoria.pk }}"{% if categoria_atual == categoria.pk|stringformat:'s' %} selected{% endif %}>{{ categoria.nome }}</option>
+        {% endfor %}
+        <option value="sem"{% if categoria_atual == 'sem' %} selected{% endif %}>Sem categoria</option>
+      </select>
+    </div>
+    <div class="-mx-1 flex gap-1 overflow-x-auto px-1" role="radiogroup" aria-label="Situação">
+      {% for chave, rotulo in filtros %}
+        <label class="chip relative has-checked:bg-primary-soft has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-primary">
+          <input type="radio" name="filtro" value="{{ chave }}" class="sr-only"{% if chave == filtro %} checked{% endif %}>{{ rotulo }}
+        </label>
+      {% endfor %}
+    </div>
+  </form>
+
+  {% partialdef resultados inline %}
+  <div id="resultados" class="space-y-3">
+    <p class="text-xs text-muted tabular" aria-live="polite">
+      {% with total=page_obj.paginator.count %}{{ total|numero }} produto{{ total|pluralize }}{% endwith %}
+    </p>
+
+    {% if produtos %}
+      {# Lista ou tabela conforme a largura do card (não da tela): o menu lateral aberto também conta. #}
+      <div class="card @container overflow-hidden">
+        {# Espaço estreito: lista compacta #}
+        <ul class="divide-y divide-border @2xl:hidden">
+          {% for produto in produtos %}
+            <li>
+              <a href="{% url 'catalogo:produto_detalhe' produto.pk %}" class="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-2">
+                {% include "catalogo/parciais/miniatura.html" %}
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{{ produto.nome }}</span>
+                  <span class="mt-0.5 flex items-center gap-2 text-xs text-muted">
+                    <span class="truncate tabular">{{ produto.codigo_exibicao }}</span>
+                    {% if produto.favorito_pdv %}{% icon "star" classe="size-3 shrink-0 fill-current text-warning" rotulo="Favorito no PDV" %}{% endif %}
+                  </span>
+                </span>
+                <span class="shrink-0 text-right">
+                  <span class="block font-semibold tabular">{{ produto.preco_venda|moeda }}</span>
+                  <span class="block text-xs text-muted tabular">{{ produto.estoque_atual|quantidade }} {{ produto.unidade }}</span>
+                </span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+
+        {# Espaço largo: tabela. A coluna Produto ocupa o que sobra e corta nomes longos. #}
+        <div class="hidden @2xl:block">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Produto</th>
+                <th scope="col" class="hidden @4xl:table-cell">Categoria</th>
+                <th scope="col" class="num">Preço</th>
+                <th scope="col" class="num">Estoque</th>
+                {% if user.is_admin %}
+                  <th scope="col" class="num">Margem</th>
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for produto in produtos %}
+                <tr>
+                  <td class="w-full max-w-0">
+                    <div class="flex items-center gap-3">
+                      {% include "catalogo/parciais/miniatura.html" %}
+                      <div class="min-w-0">
+                        <a href="{% url 'catalogo:produto_detalhe' produto.pk %}" class="block truncate font-medium hover:text-primary" title="{{ produto.nome }}">{{ produto.nome }}</a>
+                        <span class="block truncate text-xs text-muted tabular">{{ produto.codigo_exibicao }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="hidden whitespace-nowrap @4xl:table-cell">{% include "components/categoria.html" with categoria=produto.categoria %}</td>
+                  <td class="num font-medium">{{ produto.preco_venda|moeda }}</td>
+                  <td class="num">
+                    <div class="flex flex-col items-end gap-1">
+                      <span class="tabular">{{ produto.estoque_atual|quantidade }} <span class="text-xs text-muted">{{ produto.unidade }}</span></span>
+                      {% include "catalogo/parciais/situacao_estoque.html" %}
+                    </div>
+                  </td>
+                  {% if user.is_admin %}
+                    <td class="num text-muted">{{ produto.margem_percentual|percentual }}</td>
+                    <td class="w-0">
+                      <div class="flex items-center justify-end gap-1">
+                        {% include "catalogo/parciais/botao_favorito.html" %}
+                        <a href="{% url 'catalogo:produto_editar' produto.pk %}" class="btn btn-fantasma btn-icone btn-sm" aria-label="Editar {{ produto.nome }}" title="Editar">{% icon "pencil" %}</a>
+                      </div>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-border" hx-boost="true" hx-target="#resultados" hx-select="#resultados" hx-swap="outerHTML">
+          {% include "components/paginacao.html" %}
+        </div>
+      </div>
+    {% elif codigo_novo %}
+      {% componente "card" corpo_classe="px-6" %}
+        {% url 'catalogo:produto_novo' as url_novo %}
+        {% include "components/empty_state.html" with icone="scan-barcode" titulo="Nenhum produto com este código" texto="O código "|add:codigo_novo|add:" ainda não está cadastrado." acao_texto="Cadastrar com este código" acao_url=url_novo|add:"?codigo="|add:codigo_novo acao_icone="plus" %}
+      {% endcomponente %}
+    {% elif filtrando %}
+      {% componente "card" corpo_classe="px-6" %}
+        {% url 'catalogo:produto_lista' as url_lista %}
+        {% include "components/empty_state.html" with icone="search-x" titulo="Nenhum produto encontrado" texto="Confira o que foi digitado ou limpe os filtros." acao_texto="Limpar filtros" acao_url=url_lista acao_icone="x" %}
+      {% endcomponente %}
+    {% else %}
+      {% componente "card" corpo_classe="px-6" %}
+        {% if user.is_admin %}
+          {% url 'catalogo:produto_novo' as url_novo %}
+          {% include "components/empty_state.html" with icone="package" titulo="Nenhum produto cadastrado ainda" texto="Cadastre bipando cada produto ou importe uma planilha com a lista toda." acao_texto="Cadastrar produto" acao_url=url_novo acao_icone="plus" %}
+        {% else %}
+          {% include "components/empty_state.html" with icone="package" titulo="Nenhum produto cadastrado ainda" texto="Peça para o administrador cadastrar os produtos." %}
+        {% endif %}
+      {% endcomponente %}
+    {% endif %}
+  </div>
+  {% endpartialdef %}
+</div>
+{% endblock %}

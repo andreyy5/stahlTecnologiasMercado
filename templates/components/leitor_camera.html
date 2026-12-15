@@ -1,0 +1,16 @@
+{% comment %}
+Leitor de código pela câmera (static/js/scanner.js). Incluído uma vez no layout.
+Abra com Stahl.lerCodigo() ou pelo botão de câmera do InputCodigoBarras.
+{% endcomment %}
+{% componente "bottom_sheet" id="leitor-camera" titulo="Ler código de barras" icone="scan-barcode" %}
+  <div class="relative aspect-4/3 overflow-hidden rounded-xl bg-surface-2"
+       data-url-zxing="{% static 'vendor/zxing/zxing-browser.min.js' %}">
+    <video class="size-full object-cover" playsinline muted autoplay></video>
+    <div class="leitor-mira" aria-hidden="true"><span class="leitor-linha"></span></div>
+  </div>
+  <p data-status class="pt-3 text-center text-sm text-muted" aria-live="polite">Aponte a câmera para o código de barras.</p>
+  {% slot "rodape" %}
+    <button type="button" class="btn btn-secundario" data-lanterna hidden aria-pressed="false">{% icon "flashlight" %}Lanterna</button>
+    <button type="button" class="btn btn-secundario" data-fechar-dialogo>Cancelar</button>
+  {% endslot %}
+{% endcomponente %}

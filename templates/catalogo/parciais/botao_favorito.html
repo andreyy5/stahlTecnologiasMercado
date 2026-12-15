@@ -1,0 +1,11 @@
+{# Estrela de favorito do PDV (admin). Troca a si mesma via HTMX. #}
+<button type="button"
+        class="btn btn-fantasma btn-icone btn-sm {% if produto.favorito_pdv %}text-warning{% else %}text-muted hover:text-fg{% endif %}"
+        hx-post="{% url 'catalogo:produto_favorito' produto.pk %}"
+        hx-vals='{"favorito": "{% if produto.favorito_pdv %}0{% else %}1{% endif %}"}'
+        hx-swap="outerHTML"
+        aria-pressed="{% if produto.favorito_pdv %}true{% else %}false{% endif %}"
+        aria-label="Favorito no PDV: {{ produto.nome }}"
+        title="{% if produto.favorito_pdv %}Tirar dos favoritos do PDV{% else %}Mostrar como botão rápido no PDV{% endif %}">
+  {% if produto.favorito_pdv %}{% icon "star" classe="size-4 fill-current" %}{% else %}{% icon "star" classe="size-4" %}{% endif %}
+</button>

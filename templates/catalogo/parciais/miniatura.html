@@ -1,0 +1,6 @@
+{# Foto do produto ou, sem foto, um ícone. produto, classe (tamanho; padrão size-10). #}
+{% if produto.imagem %}
+  <img src="{{ produto.imagem.url }}" alt="" loading="lazy" class="{{ classe|default:'size-10' }} shrink-0 rounded-lg border border-border bg-surface object-contain">
+{% else %}
+  <span class="{{ classe|default:'size-10' }} grid shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-muted" aria-hidden="true">{% icon "package" classe="size-1/2" %}</span>
+{% endif %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "catalogo/parciais/navegacao.html" with atual="importar" %}
+
+  <div class="grid gap-5 lg:grid-cols-5">
+    <div class="space-y-5 lg:col-span-3">
+      <form method="post" enctype="multipart/form-data" x-data="{ enviando: false }" @submit="enviando = true">
+        {% csrf_token %}
+        {% componente "card" titulo="Enviar planilha" subtitulo="Você confere tudo antes de gravar" icone="file-up" %}
+          {{ form }}
+          {% slot "rodape" %}
+            <button type="submit" class="btn btn-primario" :aria-disabled="enviando ? 'true' : null">
+              <span x-show="!enviando">{% icon "search-check" %}</span>
+              <span x-show="enviando" x-cloak>{% icon "loader-circle" classe="animate-spin" %}</span>
+              Conferir planilha
+            </button>
+          {% endslot %}
+        {% endcomponente %}
+      </form>
+
+      {% componente "card" titulo="Como funciona" icone="list-checks" %}
+        <ol class="list-decimal space-y-2 pl-5 text-sm">
+          <li>Baixe a <a href="{% url 'catalogo:produto_importar_modelo' %}" class="font-medium text-primary underline-offset-2 hover:underline">planilha modelo</a> e preencha no Excel (uma linha por produto).</li>
+          <li>Salve como CSV e envie aqui.</li>
+          <li>Confira a prévia: o que é novo, o que vai ser atualizado e as linhas com erro.</li>
+          <li>Confirme. Linhas com erro ficam de fora, e as outras são gravadas.</li>
+        </ol>
+        <p class="mt-4 text-sm text-muted">Produtos que já existem são encontrados pelo código de barras (ou pelo nome, para quem não tem código). Célula vazia mantém o valor atual. O estoque não entra pela planilha: ele vem das entradas de mercadoria e da contagem de inventário.</p>
+      {% endcomponente %}
+    </div>
+
+    {% componente "card" titulo="Colunas" subtitulo="Só nome e preço são obrigatórios" icone="table" classe="lg:col-span-2 self-start" corpo_classe="" %}
+      <table class="tabela">
+        <tbody>
+          <tr><td class="font-medium">nome</td><td class="text-muted">Como aparece no cupom</td></tr>
+          <tr><td class="font-medium">preco_venda</td><td class="text-muted">Ex.: 2,50</td></tr>
+          <tr><td class="font-medium">codigo_barras</td><td class="text-muted">Opcional. Sem código, o sistema gera um interno</td></tr>
+          <tr><td class="font-medium">categoria</td><td class="text-muted">Opcional. Criada se ainda não existir</td></tr>
+          <tr><td class="font-medium">unidade</td><td class="text-muted">UN, CX, PCT ou FD (padrão UN)</td></tr>
+          <tr><td class="font-medium">estoque_minimo</td><td class="text-muted">Opcional. Para os alertas</td></tr>
+          <tr><td class="font-medium">favorito_pdv</td><td class="text-muted">sim ou não</td></tr>
+          <tr><td class="font-medium">controla_validade</td><td class="text-muted">sim ou não</td></tr>
+        </tbody>
+      </table>
+      {% slot "rodape" %}
+        <a href="{% url 'catalogo:produto_importar_modelo' %}" class="btn btn-secundario">{% icon "file-down" %}Baixar planilha modelo</a>
+      {% endslot %}
+    {% endcomponente %}
+  </div>
+</div>
+{% endblock %}

@@ -95,6 +95,54 @@
       },
     });
 
+    // Busca global (partials/busca_global.html): setas escolhem, Enter abre.
+    // O leitor digita rápido e manda Enter antes da busca voltar: nesse caso a busca roda
+    // na hora e o primeiro resultado abre assim que chegar.
+    Alpine.data("buscaGlobal", () => ({
+      indice: -1,
+      abrirAoReceber: false,
+
+      itens() {
+        return [...this.$root.querySelectorAll("[data-resultado]")];
+      },
+      termoExibido() {
+        const bloco = this.$root.querySelector("[data-termo]");
+        return bloco ? bloco.dataset.termo : "";
+      },
+      destacar() {
+        this.itens().forEach((item, i) => {
+          const ativo = i === this.indice;
+          item.setAttribute("aria-selected", ativo ? "true" : "false");
+          if (ativo) item.scrollIntoView({ block: "nearest" });
+        });
+      },
+      mover(direcao) {
+        const total = this.itens().length;
+        if (!total) return;
+        this.indice = (this.indice + direcao + total) % total;
+        this.destacar();
+      },
+      aoReceber() {
+        this.indice = this.itens().length ? 0 : -1;
+        this.destacar();
+        if (this.abrirAoReceber) {
+          this.abrirAoReceber = false;
+          this.abrir();
+        }
+      },
+      abrir() {
+        const termo = this.$refs.campo.value.trim();
+        if (!termo) return;
+        if (termo !== this.termoExibido()) {
+          this.abrirAoReceber = true;
+          window.htmx.trigger(this.$refs.campo, "buscar");
+          return;
+        }
+        const alvo = this.itens()[Math.max(this.indice, 0)];
+        if (alvo) window.location.href = alvo.href;
+      },
+    }));
+
     // Abas com navegação por setas (components/abas.html).
     Alpine.data("abas", (inicial) => ({
       aba: inicial,

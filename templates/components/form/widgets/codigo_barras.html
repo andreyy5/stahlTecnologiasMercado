@@ -1,0 +1,12 @@
+{% comment %}
+Campo de código (InputCodigoBarras): leitor USB (digita e manda Enter) + botão de câmera.
+Enter ou leitura pela câmera disparam `codigo-lido` no campo. Ver static/js/scanner.js.
+{% endcomment %}
+<div class="relative" x-data="campoCodigo">
+  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">{% icon "scan-barcode" classe="size-4" %}</span>
+  <input type="{{ widget.type }}" name="{{ widget.name }}"{% if widget.value != None %} value="{{ widget.value|stringformat:'s' }}"{% endif %}
+         x-ref="campo" @keydown.enter.prevent="confirmar()"
+         class="campo pl-9 pr-11{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"{% for nome, valor in widget.attrs.items %}{% if nome != "class" and valor is not False %} {{ nome }}{% if valor is not True %}="{{ valor|stringformat:'s' }}"{% endif %}{% endif %}{% endfor %}>
+  <button type="button" class="btn btn-fantasma btn-icone btn-sm absolute top-1/2 right-1 -translate-y-1/2"
+          @click="abrirCamera()" aria-label="Ler código com a câmera" title="Ler com a câmera">{% icon "camera" %}</button>
+</div>

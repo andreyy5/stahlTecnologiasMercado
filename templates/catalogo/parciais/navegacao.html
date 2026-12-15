@@ -1,0 +1,6 @@
+{# Navegação do catálogo (admin). atual: produtos | categorias | importar #}
+<nav class="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" aria-label="Catálogo">
+  <a href="{% url 'catalogo:produto_lista' %}" class="chip{% if atual == 'produtos' %} ativo{% endif %}"{% if atual == 'produtos' %} aria-current="page"{% endif %}>{% icon "package" classe="size-3.5" %}Produtos</a>
+  <a href="{% url 'catalogo:categoria_lista' %}" class="chip{% if atual == 'categorias' %} ativo{% endif %}"{% if atual == 'categorias' %} aria-current="page"{% endif %}>{% icon "tags" classe="size-3.5" %}Categorias</a>
+  <a href="{% url 'catalogo:produto_importar' %}" class="chip{% if atual == 'importar' %} ativo{% endif %}"{% if atual == 'importar' %} aria-current="page"{% endif %}>{% icon "file-up" classe="size-3.5" %}Importar planilha</a>
+</nav>

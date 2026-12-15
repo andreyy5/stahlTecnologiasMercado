@@ -1,0 +1,2 @@
+{# Etiqueta de categoria (ponto de cor + nome). categoria; sem categoria mostra o texto discreto. #}
+{% if categoria %}<span class="etiqueta-categoria cat-{{ categoria.cor }}">{{ categoria.nome }}</span>{% else %}<span class="text-xs text-muted">Sem categoria</span>{% endif %}

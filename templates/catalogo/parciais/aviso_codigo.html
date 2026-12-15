@@ -1,0 +1,10 @@
+{# Resposta do "verificar código" no cadastro: código inválido ou já usado por outro produto. #}
+{% if erro %}
+  <p class="erro-campo">{% icon "circle-alert" classe="size-3.5 shrink-0" %}{{ erro }}</p>
+{% elif existente %}
+  <div class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
+    {% icon "triangle-alert" classe="size-4 shrink-0 text-warning" %}
+    <span class="min-w-0 flex-1">Este código já é do produto <b class="font-semibold">{{ existente.nome }}</b>.</span>
+    <a href="{% url 'catalogo:produto_editar' existente.pk %}" class="btn btn-secundario btn-sm">Abrir</a>
+  </div>
+{% endif %}

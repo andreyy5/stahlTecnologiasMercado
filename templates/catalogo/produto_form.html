@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+{# Ao bipar: se o código já existe, o servidor abre o produto; se está livre, o foco vai para o nome. #}
+<form method="post" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6"
+      x-data="{ enviando: false }" @submit="enviando = true"
+      @codigo-livre.window="document.getElementById('id_nome')?.focus()">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
+  {% elif form.errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Revise os campos destacados" %}
+  {% endif %}
+
+  {% componente "card" titulo="Identificação" subtitulo="Código, nome e onde o produto fica" icone="scan-barcode" %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        {{ form.codigo_barras.as_field_group }}
+        <div id="aviso-codigo" aria-live="polite"></div>
+        {% if object %}<p class="ajuda">Código interno: <span class="font-medium text-fg tabular">#{{ object.codigo_interno }}</span></p>{% endif %}
+      </div>
+      <div class="sm:col-span-2">{{ form.nome.as_field_group }}</div>
+      {{ form.categoria.as_field_group }}
+      {{ form.unidade.as_field_group }}
+    </div>
+  {% endcomponente %}
+
+  {% componente "card" titulo="Preço e estoque" icone="banknote" %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ form.preco_venda.as_field_group }}
+      {{ form.estoque_minimo.as_field_group }}
+    </div>
+    {% if object %}
+      <p class="mt-4 flex items-start gap-2 rounded-lg bg-surface-2 px-3 py-2.5 text-xs text-muted">
+        {% icon "info" classe="mt-px size-3.5 shrink-0" %}
+        <span>Estoque atual: <b class="font-semibold text-fg tabular">{{ object.estoque_atual|quantidade }} {{ object.unidade }}</b>{% if object.custo_medio %} · custo médio <b class="font-semibold text-fg tabular">{{ object.custo_medio|moeda }}</b>{% endif %}. Estoque e custo mudam pelas entradas, vendas e ajustes, não por aqui.</span>
+      </p>
+    {% endif %}
+  {% endcomponente %}
+
+  {% componente "card" titulo="Caixa e validade" icone="store" %}
+    <div class="space-y-5">
+      {{ form.favorito_pdv.as_field_group }}
+      {{ form.controla_validade.as_field_group }}
+      {{ form.imagem.as_field_group }}
+      {% if form.ativo %}{{ form.ativo.as_field_group }}{% endif %}
+    </div>
+  {% endcomponente %}
+
+  {# No cadastro novo, Enter usa o primeiro botão: "Salvar e cadastrar outro" (cadastro em série). #}
+  <div class="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t border-border bg-page/90 px-4 py-4 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+    {% if not object %}
+      <p class="mr-auto hidden items-center gap-1.5 text-xs text-muted lg:flex"><kbd class="kbd">Enter</kbd> salva e já abre o próximo cadastro</p>
+    {% endif %}
+    {% if object %}
+      <a href="{% url 'catalogo:produto_detalhe' object.pk %}" class="btn btn-secundario btn-lg">Cancelar</a>
+    {% else %}
+      {# aria-disabled (e não disabled): um botão desabilitado não envia o próprio name. #}
+      <button type="submit" name="salvar_e_novo" value="1" class="btn btn-secundario btn-lg" :aria-disabled="enviando ? 'true' : null">{% icon "plus" %}Salvar e cadastrar outro</button>
+    {% endif %}
+    <button type="submit" class="btn btn-primario btn-lg" :aria-disabled="enviando ? 'true' : null">
+      <span x-show="!enviando">{% icon "check" %}</span>
+      <span x-show="enviando" x-cloak>{% icon "loader-circle" classe="animate-spin" %}</span>
+      {% if object %}Salvar alterações{% else %}Salvar produto{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}

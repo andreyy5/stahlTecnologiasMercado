@@ -1,0 +1,29 @@
+{# Resultados da busca rápida (Ctrl+K). termo, produtos. Navegação por setas em app.js (buscaGlobal). #}
+<div data-termo="{{ termo }}">
+  {% if not termo %}
+    <div class="px-2 py-8">
+      {% include "components/empty_state.html" with icone="search" titulo="Buscar produtos" texto="Digite o nome ou o código, ou bipe o produto." compacto=True %}
+    </div>
+  {% elif produtos %}
+    <p class="px-2 pt-1 pb-2 text-xs font-medium text-muted">Produtos</p>
+    <ul class="space-y-0.5">
+      {% for produto in produtos %}
+        <li>
+          <a href="{% url 'catalogo:produto_detalhe' produto.pk %}" data-resultado role="option" aria-selected="false"
+             class="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-surface-2 aria-selected:bg-surface-2">
+            {% include "catalogo/parciais/miniatura.html" with classe="size-9" %}
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ produto.nome }}</span>
+              <span class="block truncate text-xs text-muted tabular">{{ produto.codigo_exibicao }}{% if produto.categoria %} · {{ produto.categoria.nome }}{% endif %}</span>
+            </span>
+            <span class="shrink-0 font-semibold tabular">{{ produto.preco_venda|moeda }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="px-2 py-8">
+      {% include "components/empty_state.html" with icone="search-x" titulo="Nada encontrado" texto="Nenhum produto ativo com esse nome ou código." compacto=True %}
+    </div>
+  {% endif %}
+</div>

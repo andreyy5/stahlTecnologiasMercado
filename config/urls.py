@@ -10,6 +10,7 @@ admin.site.index_title = "Administração técnica"
 urlpatterns = [
     path("", include("apps.painel.urls")),
     path("", include("apps.core.urls")),
+    path("produtos/", include("apps.catalogo.urls")),
     path("admin/", admin.site.urls),
 ]
 

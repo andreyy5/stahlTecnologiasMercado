@@ -1,0 +1,11 @@
+{% comment %}
+Situação do estoque do produto. Só aparece quando pede atenção (mostrar_normal=True para sempre).
+Zerado fica neutro: sem estoque é informação, não erro. Negativo é o caso grave.
+{% endcomment %}
+{% with situacao=produto.situacao_estoque %}
+  {% if situacao == "negativo" %}{% include "components/badge.html" with tipo="perigo" icone="circle-alert" texto="Negativo" %}
+  {% elif situacao == "abaixo" %}{% include "components/badge.html" with tipo="aviso" icone="triangle-alert" texto="Abaixo do mínimo" %}
+  {% elif situacao == "zerado" %}{% include "components/badge.html" with tipo="neutro" icone="package-x" texto="Sem estoque" %}
+  {% elif mostrar_normal %}{% include "components/badge.html" with tipo="sucesso" icone="circle-check" texto="Em estoque" %}
+  {% endif %}
+{% endwith %}

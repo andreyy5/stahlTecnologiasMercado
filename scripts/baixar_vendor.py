@@ -20,6 +20,10 @@ VERSOES = {
     "alpinejs": "3.17.6",
     "lucide-static": "1.91.0",
     "@fontsource-variable/inter": "5.3.2",
+    # Leitura de código pela câmera quando o navegador não tem BarcodeDetector (iPhone,
+    # Chrome no Windows). O bundle UMD do @zxing/browser já inclui o @zxing/library.
+    "@zxing/browser": "0.2.1",
+    "@zxing/library": "0.23.0",
 }
 
 # pacote -> [(caminho dentro do pacote, destino em static/vendor)]
@@ -33,6 +37,12 @@ ARQUIVOS = {
     ],
     # Ícones: a pasta inteira (SVGs soltos, lidos pela tag {% icon %}).
     "lucide-static": [("icons/", "lucide/"), ("LICENSE", "lucide/LICENSE")],
+    "@zxing/browser": [
+        ("umd/zxing-browser.min.js", "zxing/zxing-browser.min.js"),
+        ("LICENSE", "zxing/LICENSE"),
+    ],
+    # Só a licença (Apache-2.0): o código já vem dentro do bundle acima.
+    "@zxing/library": [("LICENSE", "zxing/LICENSE-library")],
 }
 
 

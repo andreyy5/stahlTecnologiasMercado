@@ -1,0 +1,48 @@
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views import View
+
+from apps.core.mixins import OperadorRequiredMixin
+
+from ..services import buscar_produtos
+
+
+class ProdutoBuscarView(OperadorRequiredMixin, View):
+    """Busca rápida por nome ou código.
+
+    HTML (parcial) para a busca global e os campos com HTMX; JSON para o PDV
+    (cabeçalho Accept: application/json ou ?formato=json). Nunca expõe custo.
+    """
+
+    def get(self, request, *args, **kwargs):
+        termo = request.GET.get("q", "").strip()
+        produtos = buscar_produtos(termo)
+        if self._quer_json(request):
+            return JsonResponse({"termo": termo, "produtos": [_produto_json(p) for p in produtos]})
+        return render(
+            request,
+            "catalogo/parciais/busca_resultados.html",
+            {"termo": termo, "produtos": produtos},
+        )
+
+    @staticmethod
+    def _quer_json(request) -> bool:
+        return request.GET.get("formato") == "json" or "application/json" in request.headers.get(
+            "Accept", ""
+        )
+
+
+def _produto_json(produto) -> dict:
+    return {
+        "id": produto.pk,
+        "nome": produto.nome,
+        "codigo_barras": produto.codigo_barras,
+        "codigo_interno": produto.codigo_interno,
+        "unidade": produto.unidade,
+        "preco_venda": str(produto.preco_venda),
+        "estoque_atual": str(produto.estoque_atual),
+        "categoria": produto.categoria.nome if produto.categoria else None,
+        "cor": produto.categoria.cor if produto.categoria else None,
+        "favorito_pdv": produto.favorito_pdv,
+        "imagem": produto.imagem.url if produto.imagem else None,
+    }

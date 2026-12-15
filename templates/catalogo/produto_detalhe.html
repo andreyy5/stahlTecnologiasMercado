@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-6">
+  {% if not produto.ativo %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Produto inativo" texto="Ele não aparece no PDV nem na busca. Reative para voltar a vender." %}
+  {% endif %}
+
+  <section class="card flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
+    {% include "catalogo/parciais/miniatura.html" with classe="size-24 sm:size-28" %}
+    <div class="min-w-0 flex-1 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        {% include "components/categoria.html" with categoria=produto.categoria %}
+        {% if produto.favorito_pdv %}{% include "components/badge.html" with tipo="aviso" icone="star" texto="Favorito no PDV" %}{% endif %}
+        {% include "catalogo/parciais/situacao_estoque.html" with mostrar_normal=True %}
+      </div>
+      <h2 class="text-2xl font-semibold tracking-tight">{{ produto.nome }}</h2>
+      <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div class="flex gap-1.5"><dt class="text-muted">Código de barras</dt><dd class="font-medium tabular">{{ produto.codigo_barras|default:"—" }}</dd></div>
+        <div class="flex gap-1.5"><dt class="text-muted">Código interno</dt><dd class="font-medium tabular">#{{ produto.codigo_interno }}</dd></div>
+        <div class="flex gap-1.5"><dt class="text-muted">Unidade</dt><dd class="font-medium">{{ produto.get_unidade_display }}</dd></div>
+      </dl>
+    </div>
+    {% if user.is_admin %}
+      <div class="flex shrink-0 gap-2 sm:flex-col">
+        <a href="{% url 'catalogo:produto_editar' produto.pk %}" class="btn btn-primario flex-1 sm:flex-none">{% icon "pencil" %}Editar</a>
+        {% if produto.ativo %}
+          <button type="button" class="btn btn-secundario flex-1 sm:flex-none" data-abrir-dialogo="modal-inativar">{% icon "archive" %}Inativar</button>
+        {% else %}
+          <form method="post" action="{% url 'catalogo:produto_ativo' produto.pk %}" class="flex-1 sm:flex-none">
+            {% csrf_token %}<input type="hidden" name="ativo" value="1">
+            <button type="submit" class="btn btn-secundario w-full">{% icon "archive-restore" %}Reativar</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="grid gap-4 sm:grid-cols-2 {% if user.is_admin %}lg:grid-cols-4{% else %}lg:grid-cols-3{% endif %}">
+    <div class="card p-5">
+      <p class="text-sm text-muted">Preço de venda</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ produto.preco_venda|moeda }}</p>
+      <p class="mt-1 text-xs text-muted">por {{ produto.get_unidade_display|lower }}</p>
+    </div>
+    <div class="card p-5">
+      <p class="text-sm text-muted">Estoque atual</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ produto.estoque_atual|quantidade }} <span class="text-base font-normal text-muted">{{ produto.unidade }}</span></p>
+      <p class="mt-1 text-xs text-muted">Muda pelas entradas, vendas e ajustes.</p>
+    </div>
+    <div class="card p-5">
+      <p class="text-sm text-muted">Estoque mínimo</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ produto.estoque_minimo|quantidade }} <span class="text-base font-normal text-muted">{{ produto.unidade }}</span></p>
+      <p class="mt-1 text-xs text-muted">{% if produto.estoque_minimo %}Abaixo disso, entra nos alertas.{% else %}Sem alerta de estoque baixo.{% endif %}</p>
+    </div>
+    {% if user.is_admin %}
+      <div class="card p-5">
+        <p class="text-sm text-muted">Custo médio · margem</p>
+        <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ produto.custo_medio|moeda }}</p>
+        <p class="mt-1 text-xs text-muted">
+          {% if produto.margem_percentual is not None %}Margem de {{ produto.margem_percentual|percentual }} sobre o preço.{% else %}Calculado a partir das entradas de mercadoria.{% endif %}
+        </p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% componente "card" titulo="Detalhes" icone="list" %}
+    <dl class="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+      <div><dt class="text-muted">Controla validade</dt><dd class="mt-0.5 font-medium">{{ produto.controla_validade|yesno:"Sim,Não" }}</dd></div>
+      <div><dt class="text-muted">Botão rápido no PDV</dt><dd class="mt-0.5 font-medium">{{ produto.favorito_pdv|yesno:"Sim,Não" }}</dd></div>
+      <div><dt class="text-muted">Cadastrado em</dt><dd class="mt-0.5 font-medium tabular">{{ produto.criado_em|date:"d/m/Y H:i" }}{% if produto.criado_por %} por {{ produto.criado_por.nome_exibicao }}{% endif %}</dd></div>
+      <div><dt class="text-muted">Última alteração</dt><dd class="mt-0.5 font-medium tabular">{{ produto.atualizado_em|date:"d/m/Y H:i" }}</dd></div>
+    </dl>
+  {% endcomponente %}
+</div>
+
+{% if user.is_admin and produto.ativo %}
+  {% componente "modal" id="modal-inativar" titulo="Inativar este produto?" icone="archive" descricao="Ele sai do PDV e da busca, mas o cadastro e o histórico continuam guardados. Dá para reativar quando quiser." %}
+    <p class="text-sm"><b class="font-semibold">{{ produto.nome }}</b></p>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Cancelar</button>
+      <form method="post" action="{% url 'catalogo:produto_ativo' produto.pk %}">
+        {% csrf_token %}<input type="hidden" name="ativo" value="0">
+        <button type="submit" class="btn btn-perigo w-full">{% icon "archive" %}Inativar</button>
+      </form>
+    {% endslot %}
+  {% endcomponente %}
+{% endif %}
+{% endblock %}

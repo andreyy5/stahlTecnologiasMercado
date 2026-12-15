@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "django_htmx",
     # projeto
     "apps.core",
+    "apps.catalogo",
     "apps.painel",
 ]
 

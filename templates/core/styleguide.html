@@ -37,6 +37,13 @@
       <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-warning"></div><p class="p-3 text-xs"><b class="block text-sm">warning</b>--warning</p></div>
       <div class="card overflow-hidden"><div class="h-16 border-b border-border bg-danger"></div><p class="p-3 text-xs"><b class="block text-sm">danger</b>--danger</p></div>
     </div>
+    <div class="card space-y-3 p-6">
+      <p class="text-sm font-medium">Cores de categoria <span class="font-normal text-muted">(--cat-*: ponto e fundo suave; o texto fica na cor do texto)</span></p>
+      <div class="flex flex-wrap gap-2">
+        {% for valor, rotulo in cores_categoria %}<span class="etiqueta-categoria cat-{{ valor }}">{{ rotulo }}</span>{% endfor %}
+        {% include "components/categoria.html" with categoria=None %}
+      </div>
+    </div>
   </section>
 
   {# ------------------------------------------------------------ tipografia #}
@@ -121,6 +128,19 @@
         </div>
       </div>
     {% endcomponente %}
+    <div class="grid gap-6 lg:grid-cols-2">
+      {% componente "card" titulo="Código de barras" subtitulo="InputCodigoBarras: leitor USB (Enter) e câmera" icone="scan-barcode" %}
+        <label class="rotulo" for="ex-codigo">Código</label>
+        <div x-data="{ lido: '' }" @codigo-lido="lido = $event.detail.codigo">
+          {{ campo_codigo }}
+          <p class="ajuda" x-show="lido" x-cloak>Evento <code>codigo-lido</code>: <b class="tabular" x-text="lido"></b></p>
+        </div>
+      {% endcomponente %}
+      {% componente "card" titulo="Cor da categoria" subtitulo="SeletorCor" icone="tags" %}
+        <p class="rotulo">Cor</p>
+        {{ seletor_cor }}
+      {% endcomponente %}
+    </div>
   </section>
 
   {# ------------------------------------------------------------ badges e alertas #}
@@ -131,7 +151,8 @@
       {% include "components/badge.html" with texto="Destaque" tipo="primario" icone="star" %}
       {% include "components/badge.html" with texto="Em estoque" tipo="sucesso" icone="circle-check" %}
       {% include "components/badge.html" with texto="Estoque baixo" tipo="aviso" icone="triangle-alert" %}
-      {% include "components/badge.html" with texto="Sem estoque" tipo="perigo" icone="circle-x" %}
+      {% include "components/badge.html" with texto="Sem estoque" tipo="neutro" icone="package-x" %}
+      {% include "components/badge.html" with texto="Negativo" tipo="perigo" icone="circle-alert" %}
       <span class="kbd">F2</span><span class="kbd">Ctrl K</span><span class="kbd">Esc</span>
     </div>
     <div class="grid gap-3 lg:grid-cols-2">

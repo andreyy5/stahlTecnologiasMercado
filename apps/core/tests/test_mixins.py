@@ -5,6 +5,7 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
+from django.shortcuts import redirect
 from django.views import View
 from django.views.generic import TemplateView
 from django_htmx.middleware import HtmxDetails
@@ -14,6 +15,7 @@ from apps.core.mixins import (
     AuditoriaMixin,
     CaixaAbertoRequiredMixin,
     FiltroPeriodoMixin,
+    HtmxRedirectMixin,
     HtmxTemplateMixin,
     OperadorRequiredMixin,
     PageTitleMixin,
@@ -43,6 +45,33 @@ class ViewAdmin(AdminRequiredMixin, View):
 class ViewOperador(OperadorRequiredMixin, View):
     def get(self, request):
         return HttpResponse("ok")
+
+
+class ViewQueRedireciona(HtmxRedirectMixin, View):
+    def post(self, request):
+        return redirect("/destino/")
+
+    def get(self, request):
+        return HttpResponse("página")
+
+
+class TestHtmxRedirect:
+    def test_redirect_vira_hx_redirect_no_htmx(self, rf):
+        resposta = ViewQueRedireciona.as_view()(preparar(rf.post("/x/"), htmx=True))
+        assert resposta.status_code == 200
+        assert resposta["HX-Redirect"] == "/destino/"
+
+    def test_sem_htmx_continua_redirect(self, rf):
+        resposta = ViewQueRedireciona.as_view()(preparar(rf.post("/x/")))
+        assert resposta.status_code == 302
+
+    def test_boosted_continua_redirect(self, rf):
+        resposta = ViewQueRedireciona.as_view()(preparar(rf.post("/x/"), htmx=True, boosted=True))
+        assert resposta.status_code == 302
+
+    def test_resposta_comum_nao_muda(self, rf):
+        resposta = ViewQueRedireciona.as_view()(preparar(rf.get("/x/"), htmx=True))
+        assert resposta.content == b"p\xc3\xa1gina"
 
 
 # ---------------------------------------------------------------- permissão

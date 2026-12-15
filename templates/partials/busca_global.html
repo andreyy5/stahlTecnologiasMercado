@@ -1,13 +1,24 @@
-{# Busca global (Ctrl+K). Por enquanto só a casca: ganha resultados com os cadastros. #}
-<dialog id="busca-global" class="modal modal-topo" aria-label="Busca global">
+{# Busca global (Ctrl+K): produtos por nome ou código. Clientes e vendas entram com os seus módulos. #}
+<dialog id="busca-global" class="modal modal-topo" aria-label="Busca global" x-data="buscaGlobal"
+        @htmx:after-swap="aoReceber()">
   <div class="flex items-center gap-3 border-b border-border px-4">
     {% icon "search" classe="size-5 shrink-0 text-muted" %}
-    <input type="search" autocomplete="off" aria-label="Buscar produto, cliente ou venda"
-           placeholder="Buscar produto, cliente ou venda..."
-           class="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-muted focus-visible:outline-none">
+    <input type="search" name="q" autocomplete="off" spellcheck="false" x-ref="campo"
+           aria-label="Buscar produto por nome ou código" aria-controls="busca-global-resultados"
+           placeholder="Buscar produto por nome ou código..."
+           class="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-muted focus-visible:outline-none"
+           hx-get="{% url 'catalogo:produto_buscar' %}" hx-trigger="input changed delay:150ms, buscar"
+           hx-target="#busca-global-resultados" hx-sync="this:replace"
+           @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)"
+           @keydown.enter.prevent="abrir()">
     <button type="button" class="kbd cursor-pointer" data-fechar-dialogo aria-label="Fechar busca">Esc</button>
   </div>
-  <div class="px-4 py-8">
-    {% include "components/empty_state.html" with icone="search" titulo="A busca chega junto com os cadastros" texto="Produtos, clientes e vendas vão aparecer aqui conforme cada módulo for ficando pronto." compacto=True %}
+  <div id="busca-global-resultados" role="listbox" aria-label="Resultados" class="max-h-[min(60vh,28rem)] overflow-y-auto p-2">
+    {% include "catalogo/parciais/busca_resultados.html" with termo="" %}
+  </div>
+  <div class="hidden items-center gap-4 border-t border-border px-4 py-2.5 text-xs text-muted sm:flex">
+    <span class="flex items-center gap-1.5"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd>navegar</span>
+    <span class="flex items-center gap-1.5"><kbd class="kbd">Enter</kbd>abrir</span>
+    <span class="flex items-center gap-1.5"><kbd class="kbd">Esc</kbd>fechar</span>
   </div>
 </dialog>
