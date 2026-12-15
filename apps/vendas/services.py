@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.catalogo.models import Produto
+from apps.clientes.models import Cliente
 from apps.core.models import Configuracao
 from apps.estoque.models import MovimentoEstoque
 from apps.estoque.services import ErroEstoque, formatar_qtd, registrar_movimento
@@ -165,8 +166,6 @@ def _montar_pagamentos(pedidos: list[PagamentoPedido], total: Decimal) -> tuple[
         forma = formas.get(pedido.forma_id)
         if forma is None:
             raise ErroVenda("Forma de pagamento indisponível.")
-        if forma.tipo == FormaPagamento.Tipo.FIADO:
-            raise ErroVenda("Fiado chega junto com o cadastro de clientes.")
         valor = _centavos(pedido.valor or 0)
         if valor <= 0:
             raise ErroVenda(f"Informe o valor pago em {forma.nome}.")
@@ -196,6 +195,16 @@ def _montar_pagamentos(pedidos: list[PagamentoPedido], total: Decimal) -> tuple[
     return pagamentos, troco
 
 
+def _cliente(cliente_id) -> Cliente | None:
+    """Cliente é opcional. Se vier, precisa existir e estar ativo."""
+    if cliente_id in (None, ""):
+        return None
+    try:
+        return Cliente.objects.get(pk=int(cliente_id), ativo=True)
+    except (Cliente.DoesNotExist, TypeError, ValueError):
+        raise ErroVenda("Cliente não encontrado. Escolha o cliente de novo (F3).") from None
+
+
 def finalizar_venda(
     *,
     sessao: CaixaSessao,
@@ -205,12 +214,14 @@ def finalizar_venda(
     desconto=ZERO,
     pin: str = "",
     chave: str | None = None,
+    cliente_id=None,
 ) -> Resultado:
     chave = (str(chave).strip()[:40] or None) if chave else None
     if chave and (existente := Venda.objects.filter(chave=chave).first()):
         return Resultado(existente, repetida=True)
     if not sessao.aberto or sessao.operador_id != usuario.pk:
         raise ErroVenda("Seu caixa não está aberto. Abra o caixa para vender.")
+    cliente = _cliente(cliente_id)
 
     linhas = _montar_itens(itens)
     subtotal = sum((li["bruto"] for li in linhas), ZERO)
@@ -242,6 +253,7 @@ def finalizar_venda(
                 chave=chave,
                 caixa_sessao=sessao,
                 operador=usuario,
+                cliente=cliente,
                 subtotal=subtotal,
                 desconto=desconto_total,
                 total=total,

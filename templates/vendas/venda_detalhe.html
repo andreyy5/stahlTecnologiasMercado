@@ -8,7 +8,7 @@
         <h2 class="text-lg font-semibold">Venda nº {{ venda.numero }}</h2>
         {% if venda.cancelada %}{% include "components/badge.html" with tipo="perigo" icone="ban" texto="Cancelada" %}{% else %}{% include "components/badge.html" with tipo="sucesso" icone="check" texto="Finalizada" %}{% endif %}
       </div>
-      <p class="mt-1 text-sm text-muted tabular">{{ venda.finalizada_em|date:"d/m/Y H:i" }} · {{ venda.operador.nome_exibicao }} · <a href="{% url 'financeiro:caixa_detalhe' venda.caixa_sessao_id %}" class="hover:text-primary">caixa nº {{ venda.caixa_sessao_id }}</a></p>
+      <p class="mt-1 text-sm text-muted tabular">{{ venda.finalizada_em|date:"d/m/Y H:i" }} · {{ venda.operador.nome_exibicao }} · <a href="{% url 'financeiro:caixa_detalhe' venda.caixa_sessao_id %}" class="hover:text-primary">caixa nº {{ venda.caixa_sessao_id }}</a>{% if venda.cliente %} · cliente <a href="{% url 'clientes:cliente_detalhe' venda.cliente_id %}" class="font-medium text-fg hover:text-primary">{{ venda.cliente.nome }}</a>{% endif %}</p>
     </div>
     <div class="flex w-full flex-wrap gap-2 sm:w-auto">
       <a href="{% url 'vendas:venda_cupom' venda.pk %}?imprimir=1" target="_blank" class="btn btn-secundario flex-1 sm:flex-none">{% icon "printer" %}Cupom</a>

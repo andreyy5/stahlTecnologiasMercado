@@ -16,7 +16,7 @@
   <form method="get" class="flex flex-wrap items-center gap-2">
     {% campos_ocultos_query excluir="q,situacao,page" %}
     <label for="busca-venda" class="sr-only">Buscar venda</label>
-    <input id="busca-venda" type="search" name="q" value="{{ termo }}" placeholder="Nº da venda ou produto" class="campo max-w-xs">
+    <input id="busca-venda" type="search" name="q" value="{{ termo }}" placeholder="Nº da venda, produto ou cliente" class="campo max-w-xs">
     <a href="{% url_com_params situacao='' page='' %}" class="chip{% if not situacao %} ativo{% endif %}">Todas</a>
     <a href="{% url_com_params situacao='finalizada' page='' %}" class="chip{% if situacao == 'finalizada' %} ativo{% endif %}">Finalizadas</a>
     <a href="{% url_com_params situacao='cancelada' page='' %}" class="chip{% if situacao == 'cancelada' %} ativo{% endif %}">Canceladas</a>
@@ -29,7 +29,7 @@
           <li>
             <a href="{% url 'vendas:venda_detalhe' venda.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">Venda nº {{ venda.numero }}</span>
+                <span class="block truncate font-medium">Venda nº {{ venda.numero }}{% if venda.cliente %} <span class="font-normal text-muted">· {{ venda.cliente.nome }}</span>{% endif %}</span>
                 <span class="block text-xs text-muted tabular">{{ venda.finalizada_em|date:"d/m H:i" }} · {{ venda.n_itens }} ite{{ venda.n_itens|pluralize:"m,ns" }}{% if user.is_admin %} · {{ venda.operador.nome_exibicao }}{% endif %}</span>
               </span>
               {% if venda.cancelada %}{% include "components/badge.html" with tipo="perigo" icone="ban" texto="Cancelada" %}{% endif %}

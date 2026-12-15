@@ -102,20 +102,27 @@
       avulso: { descricao: "", preco: 0, quantidade: "1" },
       pin: "",
       cedulas: CEDULAS,
+      cliente: null,
+      cli: { termo: "", opcoes: [], indice: -1, buscou: false, novo: false, nome: "", telefone: "", erro: "", existente: null, enviando: false },
       _timer: null,
+      _timerCli: null,
       _seq: 0,
+      _seqCli: 0,
 
       // ---------------------------------------------------- ciclo de vida
       init() {
         this.chaveLocal = `stahl:pdv:${this.cfg.usuario}`;
         this.som = ler("stahl:pdv:som") !== false;
         const salvo = ler(this.chaveLocal);
-        if (salvo && Array.isArray(salvo.itens) && salvo.itens.length) {
-          this.itens = salvo.itens;
-          this.pagamentos = salvo.pagamentos || [];
-          this.descontoGeral = salvo.descontoGeral || 0;
-          this.chave = salvo.chave || novaChave();
-          window.Stahl.toast("A venda em andamento foi recuperada.", "info");
+        if (salvo && Array.isArray(salvo.itens)) {
+          this.cliente = salvo.cliente || null;
+          if (salvo.itens.length) {
+            this.itens = salvo.itens;
+            this.pagamentos = salvo.pagamentos || [];
+            this.descontoGeral = salvo.descontoGeral || 0;
+            this.chave = salvo.chave || novaChave();
+            window.Stahl.toast("A venda em andamento foi recuperada.", "info");
+          }
         }
         if (!this.cfg.favoritos.length) this.aba = "carrinho";
         window.Alpine.effect(() => this.salvar());
@@ -127,8 +134,10 @@
           pagamentos: this.pagamentos,
           descontoGeral: this.descontoGeral,
           chave: this.chave,
+          cliente: this.cliente,
         };
-        gravar(this.chaveLocal, this.itens.length ? JSON.parse(JSON.stringify(estado)) : null);
+        const vazio = !this.itens.length && !this.cliente;
+        gravar(this.chaveLocal, vazio ? null : JSON.parse(JSON.stringify(estado)));
       },
       focarBusca() {
         if (DESKTOP.matches && !document.querySelector("dialog[open]")) this.$refs.busca.focus();
@@ -359,6 +368,7 @@
         this.pagamentos = [];
         this.descontoGeral = 0;
         this.chave = novaChave();
+        this.cliente = null;
         this.selecionado = -1;
         this.cobrando = false;
         this.sucesso = null;
@@ -430,6 +440,107 @@
         this.bip(true);
         this.limparBusca();
         this.fechar("modal-avulso");
+      },
+
+      // ---------------------------------------------------- cliente (F3, opcional)
+      abrirCliente() {
+        this.cli = { termo: "", opcoes: [], indice: -1, buscou: false, novo: false, nome: "", telefone: "", erro: "", existente: null, enviando: false };
+        this.abrir("modal-cliente");
+        this.$nextTick(() => document.getElementById("cliente-busca")?.focus());
+      },
+      digitarCliente() {
+        clearTimeout(this._timerCli);
+        if (this.cli.termo.trim().length < 2) {
+          this.cli.opcoes = [];
+          this.cli.indice = -1;
+          this.cli.buscou = false;
+          return;
+        }
+        this._timerCli = setTimeout(() => this.buscarCliente(), 150);
+      },
+      async buscarCliente() {
+        const seq = ++this._seqCli;
+        const url = `${this.cfg.urls.buscarCliente}?formato=json&q=${encodeURIComponent(this.cli.termo.trim())}`;
+        try {
+          const dados = await (await fetch(url, { headers: { Accept: "application/json" } })).json();
+          if (seq !== this._seqCli) return;
+          this.cli.opcoes = dados.clientes;
+          this.cli.indice = dados.clientes.length ? 0 : -1;
+          this.cli.buscou = true;
+        } catch (e) {
+          window.Stahl.toast("Sem conexão com o servidor. Tente de novo.", "erro");
+        }
+      },
+      moverCliente(direcao) {
+        const total = this.cli.opcoes.length;
+        if (!total) return;
+        this.cli.indice = (this.cli.indice + direcao + total) % total;
+        this.$nextTick(() =>
+          document.getElementById(`cliente-${this.cli.indice}`)?.scrollIntoView({ block: "nearest" }),
+        );
+      },
+      async confirmarCliente() {
+        clearTimeout(this._timerCli);
+        if (!this.cli.buscou && this.cli.termo.trim().length >= 2) await this.buscarCliente();
+        if (this.cli.indice >= 0) return this.escolherCliente(this.cli.opcoes[this.cli.indice]);
+        this.novoCliente();
+      },
+      escolherCliente(cliente) {
+        this.cliente = { id: cliente.id, nome: cliente.nome, apelido: cliente.apelido || "", telefone: cliente.telefone || "" };
+        this.bip(true);
+        this.fechar("modal-cliente");
+      },
+      removerCliente() {
+        this.cliente = null;
+        this.focarBusca();
+      },
+      novoCliente() {
+        const termo = this.cli.termo.trim();
+        const soNumeros = /^[\d\s()+-]+$/.test(termo);
+        this.cli.novo = true;
+        this.cli.erro = "";
+        this.cli.existente = null;
+        this.cli.nome = soNumeros ? "" : termo;
+        this.cli.telefone = soNumeros ? termo : "";
+        this.$nextTick(() => document.getElementById(this.cli.nome ? "cliente-telefone" : "cliente-nome")?.focus());
+      },
+      async salvarCliente() {
+        if (this.cli.enviando) return;
+        if (this.cli.nome.trim().length < 2) {
+          this.cli.erro = "Informe o nome do cliente.";
+          return document.getElementById("cliente-nome")?.focus();
+        }
+        this.cli.enviando = true;
+        this.cli.erro = "";
+        this.cli.existente = null;
+        const corpo = new FormData();
+        corpo.append("nome", this.cli.nome);
+        corpo.append("telefone", this.cli.telefone);
+        try {
+          const resposta = await fetch(this.cfg.urls.clienteRapido, {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "X-CSRFToken": document.querySelector("meta[name=csrf-token]").content,
+            },
+            body: corpo,
+          });
+          if (!(resposta.headers.get("Content-Type") || "").includes("json")) throw new Error("sessao");
+          const dados = await resposta.json();
+          if (!dados.ok) {
+            this.bip(false);
+            this.cli.erro = dados.erro;
+            this.cli.existente = dados.existente;
+            return;
+          }
+          window.Stahl.toast(`Cliente “${dados.cliente.nome}” cadastrado.`, "sucesso");
+          this.escolherCliente(dados.cliente);
+        } catch (e) {
+          this.bip(false);
+          this.cli.erro = "Sem conexão com o servidor. Tente de novo.";
+        } finally {
+          this.cli.enviando = false;
+        }
       },
       digitarCentavos(evento, alvo, campo) {
         const digitos = evento.target.value.replace(/\D/g, "").slice(0, 11);
@@ -532,6 +643,7 @@
         this.enviando = true;
         const corpo = {
           chave: this.chave,
+          cliente_id: this.cliente ? this.cliente.id : null,
           desconto: decimal(this.descontoGeral, 2),
           pin: this.pin,
           itens: this.itens.map((i) => ({
@@ -575,11 +687,13 @@
             total: centavos(dados.venda.total),
             troco: centavos(dados.venda.troco),
             urlCupom: dados.urlCupom,
+            cliente: this.cliente ? this.cliente.nome : "",
           };
           this.itens = [];
           this.pagamentos = [];
           this.descontoGeral = 0;
           this.chave = novaChave();
+          this.cliente = null;
           this.pin = "";
           this.cobrando = false;
           this.$nextTick(() => this.$refs.novaVenda?.focus());
@@ -614,6 +728,7 @@
         const emCampo = evento.target.matches("input, textarea, select");
         const acoes = {
           F2: () => this.focarBuscaForcado(),
+          F3: () => this.abrirCliente(),
           F4: () => this.abrirDesconto(),
           F6: () => this.abrir("modal-caixa"),
           F8: () => this.cobrar(),

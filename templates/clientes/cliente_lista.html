@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-muted">Quem compra na loja e o que costuma levar.</p>
+    <a href="{% url 'clientes:cliente_novo' %}" class="btn btn-primario">{% icon "user-round-plus" %}Novo cliente</a>
+  </div>
+
+  <form method="get" action="{% url 'clientes:cliente_lista' %}" class="card space-y-3 p-3"
+        hx-get="{% url 'clientes:cliente_lista' %}" hx-target="#resultados" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:#busca-cliente, change[target.name!='q']" hx-sync="this:replace">
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <div class="min-w-0 flex-1">
+        <label for="busca-cliente" class="sr-only">Buscar cliente</label>
+        <input id="busca-cliente" type="search" name="q" value="{{ termo }}" placeholder="Nome, apelido ou telefone" autocomplete="off" class="campo">
+      </div>
+      <label class="sr-only" for="ordem-cliente">Ordenar por</label>
+      <select name="ordem" id="ordem-cliente" class="campo sm:w-56">
+        {% for chave, rotulo in ordens %}
+          <option value="{{ chave }}"{% if chave == ordem %} selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="-mx-1 flex gap-1 overflow-x-auto px-1" role="radiogroup" aria-label="Situação">
+      {% for chave, rotulo in filtros %}
+        <label class="chip relative has-checked:bg-primary-soft has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-primary">
+          <input type="radio" name="filtro" value="{{ chave }}" class="sr-only"{% if chave == filtro %} checked{% endif %}>{{ rotulo }}
+        </label>
+      {% endfor %}
+    </div>
+  </form>
+
+  {% partialdef resultados inline %}
+  <div id="resultados" class="space-y-3">
+    <p class="text-xs text-muted tabular" aria-live="polite">
+      {% with total=page_obj.paginator.count %}{{ total|numero }} cliente{{ total|pluralize }}{% endwith %}
+    </p>
+
+    {% if clientes %}
+      <div class="card @container overflow-hidden">
+        <ul class="divide-y divide-border @2xl:hidden">
+          {% for cliente in clientes %}
+            <li>
+              <a href="{% url 'clientes:cliente_detalhe' cliente.pk %}" class="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-2">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{{ cliente }}</span>
+                  <span class="block truncate text-xs text-muted tabular">{{ cliente.telefone|default:"Sem telefone" }}</span>
+                </span>
+                <span class="shrink-0 text-right">
+                  <span class="block font-semibold tabular">{{ cliente.total_gasto|default:0|moeda }}</span>
+                  <span class="block text-xs text-muted tabular">{{ cliente.n_compras }} compra{{ cliente.n_compras|pluralize }}</span>
+                </span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <div class="hidden @2xl:block">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Telefone</th>
+                <th scope="col" class="num">Compras</th>
+                <th scope="col" class="num">Total gasto</th>
+                <th scope="col" class="num">Última compra</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cliente in clientes %}
+                <tr>
+                  <td class="w-full max-w-0"><a href="{% url 'clientes:cliente_detalhe' cliente.pk %}" class="block truncate font-medium hover:text-primary" title="{{ cliente }}">{{ cliente }}</a></td>
+                  <td class="whitespace-nowrap tabular text-muted">{{ cliente.telefone|default:"—" }}</td>
+                  <td class="num">{{ cliente.n_compras|numero }}</td>
+                  <td class="num font-medium">{{ cliente.total_gasto|default:0|moeda }}</td>
+                  <td class="num text-muted">{{ cliente.ultima_compra|date:"d/m/Y"|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-border" hx-boost="true" hx-target="#resultados" hx-select="#resultados" hx-swap="outerHTML">
+          {% include "components/paginacao.html" %}
+        </div>
+      </div>
+    {% elif filtrando %}
+      {% componente "card" corpo_classe="px-6" %}
+        {% url 'clientes:cliente_lista' as url_lista %}
+        {% include "components/empty_state.html" with icone="search-x" titulo="Nenhum cliente encontrado" texto="Confira o que foi digitado ou limpe os filtros." acao_texto="Limpar filtros" acao_url=url_lista acao_icone="x" %}
+      {% endcomponente %}
+    {% else %}
+      {% componente "card" corpo_classe="px-6" %}
+        {% url 'clientes:cliente_novo' as url_novo %}
+        {% include "components/empty_state.html" with icone="users-round" titulo="Nenhum cliente ainda" texto="Cadastre aqui ou direto no caixa (F3): nome e telefone bastam." acao_texto="Novo cliente" acao_url=url_novo acao_icone="user-round-plus" %}
+      {% endcomponente %}
+    {% endif %}
+  </div>
+  {% endpartialdef %}
+</div>
+{% endblock %}

@@ -214,7 +214,7 @@
     <div class="grid gap-4 lg:grid-cols-2">
       {% componente "card" titulo="Tabela vazia" corpo_classe="" %}
         <table class="tabela"><thead><tr><th>Cliente</th><th class="num">Saldo</th></tr></thead>
-          <tbody>{% include "components/tabela_vazia.html" with colunas=2 icone="users" titulo="Nenhum cliente com fiado" texto="Quando alguém comprar fiado, aparece aqui." %}</tbody>
+          <tbody>{% include "components/tabela_vazia.html" with colunas=2 icone="users" titulo="Nenhum cliente ainda" texto="Quem for cadastrado no caixa aparece aqui." %}</tbody>
         </table>
       {% endcomponente %}
       {% componente "card" titulo="Carregando" corpo_classe="" %}

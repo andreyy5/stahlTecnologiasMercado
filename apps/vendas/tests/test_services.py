@@ -132,12 +132,10 @@ class TestFinalizar:
                 [pag("credito", "2.5", parcelas=13)],
             )
 
-    def test_fiado_ainda_nao(self, sessao, operador, agua):
-        fiado = forma("fiado")
-        fiado.ativa = True
-        fiado.save()
-        with pytest.raises(ErroVenda, match="Fiado"):
-            vender(sessao, operador, [ItemPedido(agua.pk, D("1"))], [pag("fiado", "2.5")])
+    def test_forma_inativa(self, sessao, operador, agua):
+        FormaPagamento.objects.filter(tipo="pix").update(ativa=False)
+        with pytest.raises(ErroVenda, match="indisponível"):
+            vender(sessao, operador, [ItemPedido(agua.pk, D("1"))], [pag("pix", "2.5")])
 
     def test_estoque_negativo_permitido_avisa(self, sessao, operador, agua):
         resultado = vender(sessao, operador, [ItemPedido(agua.pk, D("12"))], [pag("pix", "30")])

@@ -10,6 +10,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.catalogo.models import Produto
+from apps.clientes.models import Cliente
 from apps.core.models import ModeloBase
 from apps.financeiro.models import CaixaSessao, FormaPagamento
 
@@ -35,6 +36,14 @@ class Venda(ModeloBase):
         settings.AUTH_USER_MODEL,
         verbose_name="operador",
         on_delete=models.PROTECT,
+        related_name="vendas",
+    )
+    cliente = models.ForeignKey(
+        Cliente,
+        verbose_name="cliente",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="vendas",
     )
     status = models.CharField("situação", max_length=12, choices=Status, default=Status.FINALIZADA)

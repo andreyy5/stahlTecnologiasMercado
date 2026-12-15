@@ -1,11 +1,11 @@
-{# Busca global (Ctrl+K): produtos por nome ou código. Clientes e vendas entram com os seus módulos. #}
+{# Busca global (Ctrl+K): produtos por nome ou código e clientes por nome, apelido ou telefone. #}
 <dialog id="busca-global" class="modal modal-topo" aria-label="Busca global" x-data="buscaGlobal"
         @htmx:after-swap="aoReceber()">
   <div class="flex items-center gap-3 border-b border-border px-4">
     {% icon "search" classe="size-5 shrink-0 text-muted" %}
     <input type="search" name="q" autocomplete="off" spellcheck="false" x-ref="campo"
-           aria-label="Buscar produto por nome ou código" aria-controls="busca-global-resultados"
-           placeholder="Buscar produto por nome ou código..."
+           aria-label="Buscar produto ou cliente" aria-controls="busca-global-resultados"
+           placeholder="Buscar produto ou cliente..."
            class="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-muted focus-visible:outline-none"
            hx-get="{% url 'catalogo:produto_buscar' %}" hx-trigger="input changed delay:150ms, buscar"
            hx-target="#busca-global-resultados" hx-sync="this:replace"

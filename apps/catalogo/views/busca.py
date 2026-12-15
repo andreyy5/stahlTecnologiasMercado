@@ -2,6 +2,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views import View
 
+from apps.clientes.services import buscar_clientes
 from apps.core.mixins import OperadorRequiredMixin
 
 from ..services import buscar_produtos
@@ -19,10 +20,11 @@ class ProdutoBuscarView(OperadorRequiredMixin, View):
         produtos = buscar_produtos(termo)
         if self._quer_json(request):
             return JsonResponse({"termo": termo, "produtos": [_produto_json(p) for p in produtos]})
+        # A busca global (Ctrl+K) também mostra clientes.
         return render(
             request,
             "catalogo/parciais/busca_resultados.html",
-            {"termo": termo, "produtos": produtos},
+            {"termo": termo, "produtos": produtos, "clientes": buscar_clientes(termo, limite=5)},
         )
 
     @staticmethod

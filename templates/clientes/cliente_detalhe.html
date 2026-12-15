@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-6">
+  {% if not cliente.ativo %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Cliente inativo" texto="Não aparece na busca do PDV. O histórico continua guardado." %}
+  {% endif %}
+
+  <section class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
+    <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary" aria-hidden="true">{% icon "user-round" classe="size-7" %}</span>
+    <div class="min-w-0 flex-1 space-y-2">
+      <h2 class="text-2xl font-semibold tracking-tight">{{ cliente.nome }}{% if cliente.apelido %} <span class="text-lg font-normal text-muted">({{ cliente.apelido }})</span>{% endif %}</h2>
+      <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div class="flex items-center gap-1.5"><dt class="text-muted">{% icon "phone" classe="size-4" rotulo="Telefone" %}</dt><dd class="font-medium tabular">{{ cliente.telefone|default:"Sem telefone" }}</dd></div>
+        {% if cliente.cpf %}<div class="flex gap-1.5"><dt class="text-muted">CPF</dt><dd class="font-medium tabular">{{ cliente.cpf_formatado }}</dd></div>{% endif %}
+        {% if cliente.endereco %}<div class="flex items-center gap-1.5"><dt class="text-muted">{% icon "map-pin" classe="size-4" rotulo="Endereço" %}</dt><dd class="font-medium">{{ cliente.endereco }}</dd></div>{% endif %}
+      </dl>
+      {% if cliente.observacoes %}<p class="text-sm text-muted">{{ cliente.observacoes|linebreaksbr }}</p>{% endif %}
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+      <a href="{% url 'clientes:cliente_editar' cliente.pk %}" class="btn btn-primario flex-1 sm:flex-none">{% icon "pencil" %}Editar</a>
+      {% if cliente.link_whatsapp %}
+        <a href="{{ cliente.link_whatsapp }}" target="_blank" rel="noopener" class="btn btn-secundario flex-1 sm:flex-none">{% icon "message-circle" %}WhatsApp</a>
+      {% endif %}
+      {% if user.is_admin %}
+        {% if cliente.ativo %}
+          <button type="button" class="btn btn-fantasma flex-1 sm:flex-none" data-abrir-dialogo="modal-inativar">{% icon "archive" %}Inativar</button>
+        {% else %}
+          <form method="post" action="{% url 'clientes:cliente_ativo' cliente.pk %}" class="flex-1 sm:flex-none">
+            {% csrf_token %}<input type="hidden" name="ativo" value="1">
+            <button type="submit" class="btn btn-secundario w-full">{% icon "archive-restore" %}Reativar</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card p-5">
+      <p class="text-sm text-muted">Total gasto</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ estatisticas.total_gasto|moeda }}</p>
+      <p class="mt-1 text-xs text-muted">{% if estatisticas.primeira_compra %}Desde {{ estatisticas.primeira_compra|date:"d/m/Y" }}{% else %}Nenhuma compra ainda{% endif %}</p>
+    </div>
+    <div class="card p-5">
+      <p class="text-sm text-muted">Compras</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ estatisticas.compras|numero }}</p>
+      <p class="mt-1 text-xs text-muted">Vendas canceladas não contam.</p>
+    </div>
+    <div class="card p-5">
+      <p class="text-sm text-muted">Ticket médio</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ estatisticas.ticket_medio|moeda }}</p>
+      <p class="mt-1 text-xs text-muted">Valor médio por compra.</p>
+    </div>
+    <div class="card p-5">
+      <p class="text-sm text-muted">Última compra</p>
+      <p class="mt-1 text-3xl font-semibold tracking-tight tabular">{{ estatisticas.ultima_compra|date:"d/m/Y"|default:"—" }}</p>
+      <p class="mt-1 text-xs text-muted">{% if estatisticas.ultima_compra %}Às {{ estatisticas.ultima_compra|date:"H:i" }}{% else %}Escolha o cliente no PDV (F3).{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    {% componente "card" titulo="Produtos preferidos" icone="star" corpo_classe="" %}
+      {% if estatisticas.preferidos %}
+        <ol class="divide-y divide-border">
+          {% for item in estatisticas.preferidos %}
+            <li class="flex items-center gap-3 px-5 py-3">
+              <span class="w-5 shrink-0 text-xs text-muted tabular">{{ forloop.counter }}</span>
+              <span class="min-w-0 flex-1 truncate text-sm font-medium">
+                {% if item.produto_id %}<a href="{% url 'catalogo:produto_detalhe' item.produto_id %}" class="hover:text-primary">{{ item.descricao }}</a>{% else %}{{ item.descricao }}{% endif %}
+              </span>
+              <span class="shrink-0 text-right text-sm tabular">
+                <span class="block font-medium">{{ item.quantidade|quantidade }}</span>
+                <span class="block text-xs text-muted">{{ item.total|moeda }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="px-5 py-6 text-sm text-muted">Aparece depois da primeira compra.</p>
+      {% endif %}
+    {% endcomponente %}
+
+    {% componente "card" titulo="Histórico de compras" icone="receipt-text" corpo_classe="" %}
+      {% if vendas %}
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Venda</th>
+              <th scope="col">Data</th>
+              <th scope="col" class="num max-sm:hidden">Itens</th>
+              <th scope="col" class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for venda in vendas %}
+              <tr>
+                <td class="whitespace-nowrap">
+                  {% if user.is_admin or venda.operador_id == user.pk %}
+                    <a href="{% url 'vendas:venda_detalhe' venda.pk %}" class="font-medium hover:text-primary tabular">nº {{ venda.numero }}</a>
+                  {% else %}
+                    <span class="font-medium tabular">nº {{ venda.numero }}</span>
+                  {% endif %}
+                  {% if venda.cancelada %}{% include "components/badge.html" with tipo="perigo" icone="ban" texto="Cancelada" %}{% endif %}
+                </td>
+                <td class="whitespace-nowrap tabular text-muted">{{ venda.finalizada_em|date:"d/m/Y H:i" }}</td>
+                <td class="num max-sm:hidden">{{ venda.n_itens }}</td>
+                <td class="num font-medium{% if venda.cancelada %} text-muted line-through{% endif %}">{{ venda.total|moeda }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+      {% else %}
+        <p class="px-5 py-6 text-sm text-muted">Nenhuma compra registrada para este cliente.</p>
+      {% endif %}
+    {% endcomponente %}
+  </div>
+</div>
+
+{% if user.is_admin and cliente.ativo %}
+  {% componente "modal" id="modal-inativar" titulo="Inativar este cliente?" icone="archive" descricao="Ele sai da busca do PDV, mas o cadastro e o histórico de compras continuam guardados. Dá para reativar quando quiser." %}
+    <p class="text-sm"><b class="font-semibold">{{ cliente.nome }}</b></p>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Cancelar</button>
+      <form method="post" action="{% url 'clientes:cliente_ativo' cliente.pk %}">
+        {% csrf_token %}<input type="hidden" name="ativo" value="0">
+        <button type="submit" class="btn btn-perigo w-full">{% icon "archive" %}Inativar</button>
+      </form>
+    {% endslot %}
+  {% endcomponente %}
+{% endif %}
+{% endblock %}

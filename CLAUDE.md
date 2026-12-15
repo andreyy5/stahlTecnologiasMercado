@@ -14,7 +14,7 @@ Módulos:
 
 1. **PDV**: frente de caixa responsiva (computador e celular), rápida, com leitor de código de barras.
 2. **Estoque**: entradas, saídas, ajustes, perdas, inventário e alertas, com a movimentação como fonte da verdade.
-3. **Financeiro**: controle de caixa (abertura, sangria, suprimento, fechamento), despesas, taxas de cartão, recebíveis e fiado, integrado ao PDV.
+3. **Financeiro**: controle de caixa (abertura, sangria, suprimento, fechamento), despesas e taxas de cartão, integrado ao PDV. **Sem fiado** (decisão de 2026-12-15).
 4. **Clientes**: cadastro simples e histórico de compras.
 5. **Relatórios**: relatórios que ajudem a decidir (o que comprar, o que parar de vender, quando o dinheiro entra).
 6. **Painel inicial**: visão rápida do negócio (fora do PDV).
@@ -71,7 +71,7 @@ Não adicionar bibliotecas fora desta lista sem justificar e perguntar.
 │   ├── core/                 # User customizado, Configuracao (singleton), mixins, utils, template tags, layout
 │   ├── catalogo/             # Categoria, Produto, busca por código de barras
 │   ├── estoque/              # Fornecedor, Entrada, MovimentoEstoque, Inventario
-│   ├── clientes/             # Cliente, conta de fiado
+│   ├── clientes/             # Cliente, busca, ficha com histórico de compras
 │   ├── vendas/               # Venda, ItemVenda, Pagamento, PDV
 │   ├── financeiro/           # FormaPagamento, TaxaCartao, CaixaSessao, MovimentoCaixa, Despesa, Recebivel
 │   ├── relatorios/           # Sem models: services de consulta + views + exportação
@@ -194,8 +194,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - `LoteValidade` (se `controla_validade`): produto, validade, quantidade restante (saída por FEFO, o que vence primeiro sai primeiro).
 
 ### clientes
-- `Cliente`: nome, apelido, telefone/WhatsApp, CPF opcional, endereço opcional, `limite_fiado`, `saldo_fiado` (cache), observações, ativo.
-- `LancamentoFiado`: cliente, tipo (compra/pagamento/ajuste), valor, venda (opcional), forma de pagamento (no pagamento), usuário, data.
+- `Cliente`: nome, apelido, telefone/WhatsApp, CPF opcional, endereço opcional, observações, ativo (+ `nome_busca` e `telefone_busca` para a busca). Sem fiado: não há saldo nem limite.
 
 ### vendas
 - `Venda`: número sequencial, `caixa_sessao`, operador, cliente (opcional), status (aberta/finalizada/cancelada), subtotal, desconto, total, troco, `finalizada_em`, `cancelada_em`, `cancelada_por`, `motivo_cancelamento`.
@@ -204,10 +203,10 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
   - Uma venda pode ter **vários pagamentos** (ex.: parte em dinheiro, parte no Pix).
 
 ### financeiro
-- `FormaPagamento`: nome, tipo (`DINHEIRO`, `PIX`, `DEBITO`, `CREDITO`, `FIADO`, `OUTRO`), ativa, ordem, `gera_troco` (só dinheiro), `entra_no_caixa_fisico` (só dinheiro), atalho de teclado.
+- `FormaPagamento`: nome, tipo (`DINHEIRO`, `PIX`, `DEBITO`, `CREDITO`, `OUTRO`), ativa, ordem, `gera_troco` (só dinheiro), `entra_no_caixa_fisico` (só dinheiro), atalho de teclado.
 - `TaxaCartao`: forma de pagamento (débito/crédito), bandeira (opcional: "Todas", Visa, Master, Elo…), maquininha/adquirente (opcional), parcelas de/até, `percentual`, `tarifa_fixa`, `prazo_recebimento_dias`, vigência (início/fim). Taxas vêm do cadastro: nenhuma taxa fica fixa no código.
 - `CaixaSessao`: operador, `aberto_em`, `valor_abertura` (fundo de troco), `fechado_em`, valores **esperados** por forma (calculados), valores **informados** na conferência, diferença (quebra/sobra), observação, status.
-- `MovimentoCaixa`: sessão, tipo (`SUPRIMENTO`, `SANGRIA`, `DESPESA`, `RECEBIMENTO_FIADO`, `DEVOLUCAO`), valor, descrição, usuário.
+- `MovimentoCaixa`: sessão, tipo (`SUPRIMENTO`, `SANGRIA`, `DESPESA`, `DEVOLUCAO`), valor, descrição, usuário.
 - `CategoriaDespesa`: nome, tipo (fixa/variável), cor. Seeds: Aluguel, Energia, Água, Internet, Fornecedores, Salários/Pró-labore, Impostos, Manutenção, Embalagens, Outros.
 - `Despesa` (contas a pagar): descrição, categoria, valor, vencimento, `pago_em`, forma de pagamento, origem (`caixa` = saiu da gaveta, gera `MovimentoCaixa`; ou `conta` = paga por fora), recorrência (nenhuma/mensal), fornecedor opcional, anexo opcional.
 - `Recebivel`: gerado a partir de pagamentos em cartão. Valor bruto, taxa, líquido, data prevista, status (previsto/recebido), conciliado em.
@@ -224,7 +223,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
    - aplica a taxa do cartão vigente (forma + bandeira + parcelas) e grava o **snapshot** no `Pagamento`;
    - cria `MovimentoEstoque` `SAIDA_VENDA` para cada item e atualiza `estoque_atual` com `select_for_update`;
    - se estoque ficar negativo e `permitir_estoque_negativo=True`: permite e registra alerta; se False, bloqueia com mensagem clara;
-   - fiado: exige cliente, respeita `limite_fiado` (admin pode autorizar acima com PIN) e cria `LancamentoFiado`;
+   - cliente é opcional (F3); se vier, precisa estar ativo;
    - cartão: cria `Recebivel`.
 3. **Cancelar venda finalizada:** apenas admin (ou com PIN), exige motivo e gera `ESTORNO_VENDA` no estoque e estorno financeiro. A venda nunca é apagada.
 4. Desconto: por item ou no total, em R$ ou %. Acima de `desconto_max_operador_pct` exige PIN do admin.
@@ -237,7 +236,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - Alertas: estoque ≤ mínimo, estoque negativo, validade em ≤ 15 dias (configurável), produto parado há 60+ dias.
 
 ### Caixa
-- **Esperado em dinheiro** = abertura + vendas em dinheiro − troco + suprimentos − sangrias − despesas pagas pela gaveta + recebimentos de fiado em dinheiro.
+- **Esperado em dinheiro** = abertura + vendas em dinheiro − troco + suprimentos − sangrias − despesas pagas pela gaveta − devoluções de vendas canceladas.
 - Fechamento = conferência **por forma de pagamento** (dinheiro contado, total Pix, total cartão conforme a maquininha). O sistema mostra a diferença e exige observação se ela passar de R$ 5,00 (configurável).
 - Um operador só pode ter **uma** sessão aberta por vez.
 - Relatório de fechamento imprimível (cupom 80 mm e A4).
@@ -274,7 +273,7 @@ Layout próprio (`base_pdv.html`), tela cheia, sem o menu lateral. Deve parecer 
 `F2` buscar produto · `F3` cliente · `F4` desconto · `F6` sangria/suprimento · `F8` pagamento · `F10` finalizar · `Del` remover item selecionado · `Esc` cancelar ação/fechar modal · `Ctrl+Del` cancelar venda em andamento.
 
 **Pagamento:**
-- Botões por forma (Dinheiro, Pix, Débito, Crédito, Fiado…) vindos do cadastro.
+- Botões por forma (Dinheiro, Pix, Débito, Crédito…) vindos do cadastro.
 - Dinheiro: campo "valor recebido", troco calculado ao vivo, sugestões de cédulas (R$ 10, 20, 50, 100).
 - Pagamento dividido: adicionar várias formas até zerar o "falta pagar".
 - Crédito: escolher parcelas e bandeira (se houver taxa por bandeira).
@@ -302,12 +301,11 @@ Telas:
 - **Formas de pagamento** e **Taxas de cartão:** CRUD simples. A tela de taxas mostra um simulador ("venda de R$ 100,00 no crédito 3x → você recebe R$ X em DD/MM").
 - **Despesas / contas a pagar:** lista por mês com status (a vencer, vencida, paga), filtros por categoria, despesas recorrentes mensais geradas automaticamente, botão "Pagar" (escolhe se saiu do caixa ou da conta).
 - **Recebíveis de cartão:** o que vai cair e quando; marcar como recebido.
-- **Fiado:** lista de clientes com saldo devedor (ordenada por valor e por dias em aberto), extrato por cliente, receber pagamento (total ou parcial) e mensagem de cobrança pronta para WhatsApp (link `wa.me` com texto).
 - **Fluxo de caixa:** entradas × saídas por dia/semana/mês, realizado + previsto (recebíveis e contas a pagar futuras).
 
 ### 6.4 Clientes
 - Cadastro rápido no PDV (nome + telefone bastam).
-- Página do cliente: total gasto, nº de compras, ticket médio, última compra, produtos preferidos, saldo de fiado e histórico.
+- Página do cliente: total gasto, nº de compras, ticket médio, última compra, produtos preferidos, histórico e botão de WhatsApp.
 
 ### 6.5 Relatórios (`/relatorios/`)
 Todos com: filtro de período (atalhos Hoje, Ontem, 7 dias, 30 dias, Este mês, Mês passado, Personalizado), comparação com o período anterior (▲▼ %), exportar CSV/Excel e imprimir/PDF. Gráficos com ApexCharts.
@@ -339,7 +337,6 @@ Todos com: filtro de período (atalhos Hoje, Ontem, 7 dias, 30 dias, Este mês, 
 - **DRE simplificada do mês:** Receita bruta − Taxas = Receita líquida − CMV = Lucro bruto − Despesas (por categoria) = **Resultado**.
 - Despesas por categoria (barras) e evolução mensal.
 - Fechamentos de caixa com quebras/sobras.
-- Fiado: total em aberto e envelhecimento (0–30, 31–60, 60+ dias).
 
 **Projeções**
 - **Previsão de faturamento do mês:** realizado até hoje + média dos mesmos dias da semana nas últimas 4–8 semanas para os dias restantes. Mostra a faixa (pessimista/esperado/otimista) e a comparação com a meta.
@@ -361,7 +358,7 @@ Adicionais:
 - **Previsão do mês** (da §6.5) em um card com faixa.
 - **Lucro bruto do mês** e margem média.
 - **Mapa de calor de horários** compacto (últimas 4 semanas).
-- **Alertas acionáveis:** "7 produtos abaixo do mínimo", "3 vencem esta semana", "R$ 1.240 em fiado com mais de 30 dias": cada um leva à tela que resolve.
+- **Alertas acionáveis:** "7 produtos abaixo do mínimo", "3 vencem esta semana", "2 contas vencem amanhã": cada um leva à tela que resolve.
 - **Contas a pagar** nos próximos 7 dias e **recebíveis** que caem nos próximos 7 dias.
 - **Formas de pagamento** do mês (rosca).
 - **Status do caixa:** aberto/fechado, por quem, valor esperado na gaveta, com botão "Ir para o PDV".
@@ -493,8 +490,8 @@ Criar `/ui/` (apenas admin, em dev) mostrando todos os componentes nos dois tema
 
 **Pronto quando:** uma venda de 10 itens bipados é concluída em menos de 30 s só com teclado; funciona confortavelmente num celular de 360px de largura; testes cobrem venda simples, pagamento dividido, cartão com taxa, estoque negativo permitido/bloqueado e cancelamento com estorno.
 
-### Fase 5: Clientes e fiado
-- CRUD de clientes, cadastro rápido no PDV, fiado com limite, extrato, recebimento (vai para o caixa se for em dinheiro) e mensagem de cobrança no WhatsApp.
+### Fase 5: Clientes
+- CRUD de clientes (inativar em vez de excluir), cadastro rápido e escolha do cliente no PDV (F3), ficha com números e histórico, busca no `Ctrl+K`. Sem fiado.
 
 ### Fase 6: Despesas, recebíveis e fluxo de caixa
 - Categorias de despesa (seeds), contas a pagar, recorrência mensal, pagar pela gaveta ou por fora, recebíveis de cartão e tela de fluxo de caixa (realizado + previsto).
@@ -559,7 +556,7 @@ Atualize esta seção sempre que um comando mudar.
 - Não escrever function-based views nem usar `@login_required`/`@require_POST` em funções: use CBV + mixins.
 - Não trocar a stack (Django + Tailwind) nem introduzir SPA/React/Vue/DRF como front.
 - Não usar `DeleteView` em vendas, movimentos, lançamentos, produtos ou clientes (inativar ou cancelar).
-- Não alterar `estoque_atual`, saldos de fiado ou totais de caixa fora dos services.
+- Não alterar `estoque_atual` ou totais de caixa fora dos services.
 - Não apagar vendas, movimentos ou lançamentos financeiros (nem pelo admin do Django: desabilitar o delete nesses models).
 - Não usar `float` para dinheiro.
 - Não confiar em valores vindos do JavaScript do PDV.
@@ -574,7 +571,7 @@ Atualize esta seção sempre que um comando mudar.
 ## 12. Decisões em aberto [CONFIRMAR]
 1. **Hospedagem:** (a) servidor na nuvem (Coolify/VPS), acessível de qualquer lugar, mas o caixa para se a internet cair; ou (b) servidor no computador do mercado, acessível pelo celular via Wi-Fi local, sem depender de internet para vender. *Sugestão: (b) para o caixa + backup automático diário para a nuvem; reavaliar depois.*
 2. ~~**"Vender no preço"**~~: resolvido em 2026-12-14 (preço fixo por unidade, sem atacado).
-3. **Fiado:** vai existir? Com limite por cliente?
+3. ~~**Fiado**~~: resolvido em 2026-12-15 (não vai existir).
 4. **Impressora térmica:** modelo ainda não definido (por enquanto não há impressora). Cupom em 80 mm, configurável para 58 mm em Configurações; A4/PDF pelo navegador.
 5. ~~**Leitor de código de barras**~~: resolvido em 2026-12-14 (USB modo teclado no computador, câmera no celular).
 6. **Pix:** só registrar a forma de pagamento ou exibir QR Code da chave?
@@ -593,8 +590,9 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-14: Preço fixo.** Cada produto tem um preço por unidade, sem balança e sem preço de atacado. Se o atacado vier a existir, entra depois com uma migração simples.
 - **2026-12-14: Leitor.** O computador do caixa usa leitor USB em modo teclado (digita o código e manda Enter); no celular, a câmera.
 - **2026-12-15: Estoque (Fase 2).** Fardo/caixa como `ProdutoEmbalagem` (código que vale N unidades); validade por lote com saída FEFO e alerta; entrada confirmada pode ser cancelada pelo admin, com motivo e estorno (`ESTORNO_ENTRADA`, que desfaz a média quando ainda sobra estoque).
-- **2026-12-15: Caixa (Fase 3).** Fechamento **às cegas**: o operador digita o que contou por forma sem ver o esperado; esperado e diferença só aparecem para o admin (tela, relatório e cupom). Cupom de 80 mm com largura configurável (`Configuracao.largura_cupom_mm`: 80 ou 58) e versão A4, que também serve para "Salvar como PDF" no navegador (sem biblioteca de PDF). Nenhuma taxa de cartão vem pronta: o Andrey cadastra pela tela; sem taxa, o cartão entra pelo valor cheio. Fiado nasce inativo (liga na Fase 5).
-- **2026-12-15: PDV (Fase 4).** O cartão cai na hora: `TaxaCartao.prazo_recebimento_dias` passa a ter padrão 0 e a previsão do pagamento é a data da venda (a taxa continua descontada). Item avulso pode ser lançado pelo operador. Cancelar venda de caixa já fechado devolve o dinheiro pela gaveta aberta de quem cancela. `MovimentoEstoque` ganhou o campo `venda` (origem do movimento).
+- **2026-12-15: Caixa (Fase 3).** Fechamento **às cegas**: o operador digita o que contou por forma sem ver o esperado; esperado e diferença só aparecem para o admin (tela, relatório e cupom). Cupom de 80 mm com largura configurável (`Configuracao.largura_cupom_mm`: 80 ou 58) e versão A4, que também serve para "Salvar como PDF" no navegador (sem biblioteca de PDF). Nenhuma taxa de cartão vem pronta: o Andrey cadastra pela tela; sem taxa, o cartão entra pelo valor cheio.- **2026-12-15: PDV (Fase 4).** O cartão cai na hora: `TaxaCartao.prazo_recebimento_dias` passa a ter padrão 0 e a previsão do pagamento é a data da venda (a taxa continua descontada). Item avulso pode ser lançado pelo operador. Cancelar venda de caixa já fechado devolve o dinheiro pela gaveta aberta de quem cancela. `MovimentoEstoque` ganhou o campo `venda` (origem do movimento).
+- **2026-12-15: Sem fiado.** A loja não vende fiado. Saíram `FormaPagamento.Tipo.FIADO` e `MovimentoCaixa.Tipo.RECEBIMENTO_FIADO`; a migração `financeiro.0004` apaga a forma "Fiado" (inativa) criada pela 0002 ou, se algo já a usasse, a transforma em "Outro" inativa. O cliente serve para histórico e relatórios.
+- **2026-12-15: Clientes (Fase 5).** O operador cadastra e edita clientes; inativar é só do admin. `Venda.cliente` é opcional. O telefone não se repete entre clientes ativos e o CPF não se repete nunca.
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -606,14 +604,25 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [x] Fase 1: Catálogo (2026-12-15, revisada)
 - [x] Fase 2: Estoque (2026-12-15, revisada)
 - [x] Fase 3: Financeiro base (2026-12-15, revisada)
-- [x] Fase 4: PDV (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 5: Clientes e fiado
+- [x] Fase 4: PDV (2026-12-15, revisada)
+- [x] Fase 5: Clientes (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 6: Despesas, recebíveis e fluxo de caixa
 - [ ] Fase 7: Relatórios
 - [ ] Fase 8: Painel inicial
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-15. A Fase 4 foi implementada (app `apps/vendas`; PDV em `/pdv/`, histórico em `/vendas/`):
+**Última sessão:** 2026-12-15. A Fase 5 foi implementada (app `apps/clientes`, em `/clientes/`), sem fiado:
+- fiado removido do código das Fases 3 e 4 (choices de `FormaPagamento` e `MovimentoCaixa`, service do caixa, checagem no `finalizar_venda`) com a migração `financeiro.0004`;
+- `Cliente` (nome, apelido, telefone normalizado, CPF validado, endereço, observações, ativo) e `Venda.cliente` opcional (`vendas.0002`);
+- lista com busca (nome/apelido sem acento ou pedaço do telefone), ordem (nome, comprou por último, mais compras, maior valor) e ativos/inativos; cadastro/edição pelo operador; inativar só admin;
+- ficha: total gasto, compras, ticket médio, última compra, 5 produtos preferidos, histórico paginado (canceladas riscadas, fora das contas), botão de WhatsApp (`wa.me`);
+- PDV: F3 (ou botão "Cliente" no painel de pagamento) busca com setas e Enter; sem resultado, Enter abre o cadastro rápido (nome + telefone); telefone repetido oferece "Usar esse cliente"; o cliente fica no `localStorage` com o carrinho e sai na nova venda;
+- venda mostra o cliente na lista (e busca por ele), no detalhe e no cupom; `Ctrl+K` acha clientes;
+- 493 testes; ruff limpo.
+
+**Critérios de pronto (Fase 5):** testes de busca, formulários (CPF, telefone, duplicados), permissões, estatísticas (canceladas e vendas sem cliente fora), venda com cliente inválido/inativo e endpoints do PDV. Navegador (Edge): F3 → cadastro rápido → busca pelo telefone → venda com cliente → ficha → `Ctrl+K`; 360 px sem rolagem lateral na lista, na ficha e no PDV; zero erros de console.
+
+**Fase 4** (app `apps/vendas`; PDV em `/pdv/`, histórico em `/vendas/`):
 - `Venda`, `ItemVenda` (snapshot de descrição, preço e custo com 4 casas; produto vazio = avulso) e `Pagamento` (valor entregue, troco, parcelas, bandeira, taxa, líquido, previsão). O número da venda é o `pk`;
 - `finalizar_venda` (atômico): recalcula tudo no servidor, troco só do dinheiro, taxa do cartão em snapshot, `SAIDA_VENDA` por item com aviso de estoque negativo (ou bloqueio, conforme a configuração), desconto acima do limite exige admin/PIN, `chave` do PDV evita venda duplicada;
 - `cancelar_venda`: admin ou PIN, motivo, `ESTORNO_VENDA`; caixa aberto: o esperado só diminui; caixa fechado: devolução em dinheiro sai do caixa aberto de quem cancela (`MovimentoCaixa.DEVOLUCAO`);
@@ -627,16 +636,15 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - Testes: venda simples, pagamento dividido, cartão com taxa, estoque negativo permitido/bloqueado, desconto com e sem PIN, avulso, venda repetida, cancelamento com estorno (caixa aberto e fechado) e o esperado do caixa com vendas e troco.
 - Navegador (Edge): 10 itens bipados + F10 só no teclado em 2,7 s; multiplicador, busca por nome, avulso, Del, recarregar a página (carrinho volta), PIN pedido, pagamento dividido; celular 360 sem rolagem lateral, venda pelos favoritos e "Cobrar". Zero erros de console.
 
-**Próximo passo:** o Andrey revisa a Fase 4. Depois, apresentar o plano da Fase 5 (Clientes e fiado).
+**Próximo passo:** o Andrey revisa a Fase 5. Depois, apresentar o plano da Fase 6 (Despesas e fluxo de caixa).
 
 **Pendências/observações:**
 - Ao confirmar a entrada, lançar como conta a pagar ao fornecedor: entra na Fase 6 (depende de `Despesa`).
 - Sugestão de compra e previsão de ruptura: as vendas já existem; entram com os relatórios (Fase 7).
-- Fase 5: `Venda.cliente` (migração simples), F3 no PDV, fiado com cliente e limite (hoje o service recusa fiado).
 - Fase 6: como o cartão cai na hora, "recebíveis" podem virar só um relatório dos `Pagamento` (líquido e data). Decidir no plano da Fase 6.
 - **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).
 - A importação de produtos por CSV não lança estoque: o saldo inicial entra por inventário ou entrada.
-- `Ctrl+K` busca só produtos; clientes e vendas entram depois (vendas já têm busca por número na lista).
+- `Ctrl+K` busca produtos e clientes; vendas têm busca por número, produto ou cliente na própria lista.
 - Listagens largas trocam lista por tabela conforme a largura do card (container queries `@2xl:`), não da tela, porque o menu lateral muda o espaço disponível.
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
 - O cadastro de usuários continua no admin do Django (`/admin/`). O PIN já tem tela própria ("Meu PIN").

@@ -52,8 +52,7 @@ def test_formas_iniciais():
         ("Pix", True),
         ("Débito", True),
         ("Crédito", True),
-        ("Fiado", False),
-    ]
+    ]  # sem fiado (decisão de 2026-12-15)
     dinheiro = forma("dinheiro")
     assert dinheiro.gera_troco and dinheiro.entra_no_caixa_fisico
     assert forma("credito").parcelas_max == 12
@@ -173,19 +172,12 @@ class TestMovimentos:
             "Crédito",
         ]
 
-    def test_recebimento_de_fiado_no_pix_nao_vai_para_gaveta(self, sessao, operador):
-        pix = forma("pix")
-        registrar_movimento_caixa(
-            sessao, Tipo.RECEBIMENTO_FIADO, D("30"), usuario=operador, forma=pix
-        )
-        resumo = resumo_caixa(sessao)
-        assert resumo.dinheiro_esperado == D("100")
-        assert next(li for li in resumo.linhas if li.forma == pix).esperado == D("30")
+    def test_devolucao_sai_da_gaveta(self, sessao, operador):
+        registrar_movimento_caixa(sessao, Tipo.DEVOLUCAO, D("30"), usuario=operador)
+        assert resumo_caixa(sessao).dinheiro_esperado == D("70")
 
     def test_suprimento_sempre_em_dinheiro(self, sessao, operador):
-        mov = registrar_movimento_caixa(
-            sessao, Tipo.SUPRIMENTO, D("10"), usuario=operador, forma=forma("pix")
-        )
+        mov = registrar_movimento_caixa(sessao, Tipo.SUPRIMENTO, D("10"), usuario=operador)
         assert mov.forma.tipo == "dinheiro"
 
     def test_despesa_exige_descricao(self, sessao, operador):
@@ -221,7 +213,7 @@ class TestFechar:
             D("0"),
         )
         assert fechado.fechado_por == operador and fechado.fechado_em
-        assert fechado.conferencias.count() == 4  # fiado (inativo) fica de fora
+        assert fechado.conferencias.count() == 4
         assert caixa_aberto_de(operador) is None
 
     def test_diferenca_dentro_da_tolerancia(self, sessao, operador):

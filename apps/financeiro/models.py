@@ -25,7 +25,6 @@ class FormaPagamento(ModeloBase):
         PIX = "pix", "Pix"
         DEBITO = "debito", "Cartão de débito"
         CREDITO = "credito", "Cartão de crédito"
-        FIADO = "fiado", "Fiado"
         OUTRO = "outro", "Outro"
 
     nome = models.CharField("nome", max_length=40)
@@ -203,7 +202,6 @@ class MovimentoCaixa(ModeloBase):
         SUPRIMENTO = "suprimento", "Suprimento"
         SANGRIA = "sangria", "Sangria"
         DESPESA = "despesa", "Despesa paga pela gaveta"
-        RECEBIMENTO_FIADO = "recebimento_fiado", "Recebimento de fiado"
         DEVOLUCAO = "devolucao", "Devolução de venda cancelada"
 
     sessao = models.ForeignKey(CaixaSessao, on_delete=models.PROTECT, related_name="movimentos")

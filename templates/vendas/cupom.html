@@ -27,6 +27,7 @@
       {% if configuracao.telefone %}<p>{{ configuracao.telefone }}</p>{% endif %}
       <p class="mt-2 font-bold">VENDA Nº {{ venda.numero }}{% if venda.cancelada %} · CANCELADA{% endif %}</p>
       <p>{{ venda.finalizada_em|date:"d/m/Y H:i" }} · {{ venda.operador.nome_exibicao }}</p>
+      {% if venda.cliente %}<p>Cliente: {{ venda.cliente.nome }}</p>{% endif %}
     </header>
 
     <section class="border-b border-dashed border-border py-2">

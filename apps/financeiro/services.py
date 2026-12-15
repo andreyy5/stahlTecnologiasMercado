@@ -1,7 +1,7 @@
 """Regras do financeiro base: taxa de cartão, simulador e sessão de caixa.
 
 Esperado em dinheiro (CLAUDE.md §5) = abertura + vendas em dinheiro - troco + suprimentos
-- sangrias - despesas pela gaveta + recebimentos de fiado em dinheiro.
+- sangrias - despesas pela gaveta - devoluções de vendas canceladas.
 """
 
 from dataclasses import dataclass, field
@@ -172,9 +172,9 @@ def _travar_aberta(sessao: CaixaSessao) -> CaixaSessao:
 
 
 def registrar_movimento_caixa(
-    sessao: CaixaSessao, tipo: str, valor, *, usuario, descricao: str = "", forma=None
+    sessao: CaixaSessao, tipo: str, valor, *, usuario, descricao: str = ""
 ) -> MovimentoCaixa:
-    """Suprimento, sangria, despesa pela gaveta ou recebimento de fiado (Fase 5)."""
+    """Suprimento, sangria, despesa pela gaveta ou devolução. Sempre em dinheiro."""
     valor = _centavos(valor or 0)
     if valor <= 0:
         raise ErroCaixa("Informe um valor maior que zero.")
@@ -183,8 +183,7 @@ def registrar_movimento_caixa(
         raise ErroCaixa("Diga com o que foi a despesa.")
     if tipo not in Tipo.values:
         raise ErroCaixa("Tipo de movimento inválido.")
-    if tipo != Tipo.RECEBIMENTO_FIADO or forma is None:
-        forma = forma_dinheiro()
+    forma = forma_dinheiro()
     with transaction.atomic():
         sessao = _travar_aberta(sessao)
         if tipo in SAIDAS_CAIXA:
@@ -209,7 +208,6 @@ class LinhaForma:
     forma: FormaPagamento
     vendas: Decimal = ZERO
     troco: Decimal = ZERO
-    recebimentos: Decimal = ZERO
     esperado: Decimal = ZERO
 
 
@@ -252,18 +250,13 @@ def vendas_por_forma(sessao: CaixaSessao) -> dict[int, tuple[Decimal, Decimal]]:
 
 
 def formas_conferidas():
-    """Formas que entram na conferência do fechamento (fiado não é dinheiro em mãos)."""
-    return FormaPagamento.objects.filter(ativa=True).exclude(tipo=FormaPagamento.Tipo.FIADO)
+    """Formas que entram na conferência do fechamento."""
+    return FormaPagamento.objects.filter(ativa=True)
 
 
 def resumo_caixa(sessao: CaixaSessao) -> ResumoCaixa:
-    movimentos = sessao.movimentos.values("tipo", "forma_id").annotate(total=Sum("valor"))
-    por_tipo: dict[str, Decimal] = {}
-    recebimentos: dict[int, Decimal] = {}
-    for linha in movimentos:
-        por_tipo[linha["tipo"]] = por_tipo.get(linha["tipo"], ZERO) + linha["total"]
-        if linha["tipo"] == Tipo.RECEBIMENTO_FIADO:
-            recebimentos[linha["forma_id"]] = linha["total"]
+    movimentos = sessao.movimentos.values("tipo").annotate(total=Sum("valor"))
+    por_tipo = {linha["tipo"]: linha["total"] for linha in movimentos}
 
     resumo = ResumoCaixa(
         sessao=sessao,
@@ -279,16 +272,11 @@ def resumo_caixa(sessao: CaixaSessao) -> ResumoCaixa:
     if dinheiro not in formas:
         formas.insert(0, dinheiro)
     # Forma desativada depois de usada na sessão continua na conferência.
-    usadas = set(vendas) | set(recebimentos)
-    formas += list(
-        FormaPagamento.objects.filter(pk__in=usadas - {f.pk for f in formas}).exclude(
-            tipo=FormaPagamento.Tipo.FIADO
-        )
-    )
+    formas += list(FormaPagamento.objects.filter(pk__in=set(vendas) - {f.pk for f in formas}))
     for forma in formas:
         recebido, troco = vendas.get(forma.pk, (ZERO, ZERO))
-        linha = LinhaForma(forma, recebido, troco, recebimentos.get(forma.pk, ZERO))
-        linha.esperado = recebido - troco + linha.recebimentos
+        linha = LinhaForma(forma, recebido, troco)
+        linha.esperado = recebido - troco
         if forma.entra_no_caixa_fisico:
             linha.esperado += (
                 resumo.abertura

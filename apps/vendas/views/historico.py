@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import DetailView, FormView, ListView
 
 from apps.core.mixins import FiltroPeriodoMixin, OperadorRequiredMixin, PageTitleMixin
+from apps.core.texto import normalizar_busca
 
 from ..models import Venda
 from ..services import ErroVenda, cancelar_venda
@@ -14,7 +15,7 @@ from ..services import ErroVenda, cancelar_venda
 
 def vendas_visiveis(usuario):
     """Admin vê todas; o operador, só as próprias."""
-    vendas = Venda.objects.select_related("operador", "caixa_sessao")
+    vendas = Venda.objects.select_related("operador", "caixa_sessao", "cliente")
     return vendas if usuario.is_admin else vendas.filter(operador=usuario)
 
 
@@ -35,6 +36,11 @@ class VendaListView(OperadorRequiredMixin, PageTitleMixin, FiltroPeriodoMixin, L
             vendas = vendas.filter(status=self.request.GET["situacao"])
         if termo := self.request.GET.get("q", "").strip():
             filtro = Q(itens__descricao__icontains=termo)
+            if palavras := normalizar_busca(termo).split():
+                por_cliente = Q()
+                for palavra in palavras:
+                    por_cliente &= Q(cliente__nome_busca__contains=palavra)
+                filtro |= por_cliente
             if termo.isdigit():
                 filtro |= Q(pk=int(termo))
             vendas = vendas.filter(filtro).distinct()

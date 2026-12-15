@@ -124,6 +124,7 @@
     {# Atalhos (computador) #}
     <footer class="hidden shrink-0 items-center gap-x-4 gap-y-1 border-t border-border bg-surface px-4 py-2 text-xs text-muted lg:flex lg:flex-wrap">
       <span><kbd class="kbd">F2</kbd> buscar</span>
+      <span><kbd class="kbd">F3</kbd> cliente</span>
       <span><kbd class="kbd">F4</kbd> desconto</span>
       <span><kbd class="kbd">F6</kbd> sangria/suprimento</span>
       <span><kbd class="kbd">F8</kbd> pagamento</span>
@@ -156,6 +157,20 @@
     </div>
 
     <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 lg:p-5">
+      {# Cliente (opcional) #}
+      <div x-show="cliente" x-cloak class="flex items-center gap-3 rounded-xl border border-border bg-page px-3 py-2">
+        <span class="text-muted" aria-hidden="true">{% icon "user-round" classe="size-5" %}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium" x-text="cliente && (cliente.apelido ? cliente.nome + ' (' + cliente.apelido + ')' : cliente.nome)"></span>
+          <span class="block truncate text-xs text-muted tabular" x-text="(cliente && cliente.telefone) || 'Sem telefone'"></span>
+        </span>
+        <button type="button" class="btn btn-fantasma btn-sm" @click="abrirCliente()">Trocar</button>
+        <button type="button" class="btn btn-fantasma btn-icone btn-sm" @click="removerCliente()" aria-label="Tirar o cliente da venda">{% icon "x" classe="size-4" %}</button>
+      </div>
+      <button type="button" x-show="!cliente" class="btn btn-fantasma w-full justify-start border border-dashed border-border" @click="abrirCliente()">
+        {% icon "user-round-plus" %}<span>Cliente <span class="text-muted">(opcional)</span></span><kbd class="kbd ml-auto hidden lg:inline-flex">F3</kbd>
+      </button>
+
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         <template x-for="f in cfg.formas" :key="f.id">
           <button type="button" data-forma class="btn btn-secundario btn-lg justify-between" @click="adicionarPagamento(f)" :disabled="!itens.length">
@@ -233,7 +248,7 @@
       <span class="mx-auto grid size-14 place-items-center rounded-full bg-success/12 text-success">{% icon "circle-check" classe="size-8" %}</span>
       <div>
         <h2 id="sucesso-titulo" class="text-lg font-semibold">Venda nº <span x-text="sucesso && sucesso.numero"></span> registrada</h2>
-        <p class="text-sm text-muted tabular">Total <span x-text="sucesso && moeda(sucesso.total)"></span></p>
+        <p class="text-sm text-muted tabular">Total <span x-text="sucesso && moeda(sucesso.total)"></span><span x-show="sucesso && sucesso.cliente" x-text="sucesso && ' · ' + sucesso.cliente"></span></p>
       </div>
       <div class="rounded-2xl bg-primary-soft p-5" x-show="sucesso && sucesso.troco">
         <p class="text-sm font-medium">Troco</p>
@@ -267,6 +282,51 @@
     {% slot "rodape" %}
       <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
       <button type="submit" form="form-desconto" class="btn btn-primario">{% icon "check" %}Aplicar</button>
+    {% endslot %}
+  {% endcomponente %}
+
+  {% componente "modal" id="modal-cliente" titulo="Cliente da venda" icone="user-round" descricao="Opcional. Serve para o histórico de compras do cliente." %}
+    {# Busca #}
+    <form id="form-cliente-busca" x-show="!cli.novo" class="space-y-3" @submit.prevent="confirmarCliente()" role="search">
+      <label for="cliente-busca" class="sr-only">Nome, apelido ou telefone</label>
+      <input id="cliente-busca" type="text" autocomplete="off" class="campo" placeholder="Nome, apelido ou telefone"
+             x-model="cli.termo" @input="digitarCliente()"
+             @keydown.arrow-down.prevent="moverCliente(1)" @keydown.arrow-up.prevent="moverCliente(-1)"
+             role="combobox" aria-autocomplete="list" aria-controls="cliente-opcoes" :aria-expanded="(cli.opcoes.length > 0).toString()">
+      <ul id="cliente-opcoes" role="listbox" x-show="cli.opcoes.length" class="max-h-64 overflow-y-auto rounded-xl border border-border p-1">
+        <template x-for="(c, i) in cli.opcoes" :key="c.id">
+          <li :id="'cliente-' + i" role="option" :aria-selected="(i === cli.indice).toString()" @mousedown.prevent="escolherCliente(c)" @mouseenter="cli.indice = i"
+              class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2" :class="i === cli.indice && 'bg-surface-2'">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium" x-text="c.apelido ? c.nome + ' (' + c.apelido + ')' : c.nome"></span>
+              <span class="block text-xs text-muted tabular" x-text="c.telefone || 'Sem telefone'"></span>
+            </span>
+          </li>
+        </template>
+      </ul>
+      <p x-show="cli.buscou && !cli.opcoes.length" class="text-sm text-muted">Nenhum cliente encontrado. Enter cadastra um novo.</p>
+      <button type="button" class="btn btn-fantasma btn-sm" @click="novoCliente()">{% icon "user-round-plus" classe="size-4" %}Cadastrar novo cliente</button>
+    </form>
+
+    {# Cadastro rápido #}
+    <form id="form-cliente-novo" x-show="cli.novo" x-cloak class="space-y-4" @submit.prevent="salvarCliente()" novalidate>
+      <div>
+        <label for="cliente-nome" class="mb-1.5 block text-sm font-medium">Nome</label>
+        <input id="cliente-nome" type="text" maxlength="120" autocomplete="off" class="campo" x-model="cli.nome" placeholder="Ex.: Maria da Silva">
+      </div>
+      <div>
+        <label for="cliente-telefone" class="mb-1.5 block text-sm font-medium">Telefone / WhatsApp <span class="font-normal text-muted">(opcional)</span></label>
+        <input id="cliente-telefone" type="text" inputmode="tel" maxlength="20" autocomplete="off" class="campo tabular" x-model="cli.telefone" placeholder="(99) 98888-7777">
+      </div>
+      <div x-show="cli.erro" class="flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
+        {% icon "circle-alert" classe="size-4 shrink-0" %}<span class="min-w-0 flex-1" x-text="cli.erro"></span>
+        <button type="button" x-show="cli.existente" class="btn btn-secundario btn-sm" @click="escolherCliente(cli.existente)">Usar esse cliente</button>
+      </div>
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" x-show="!cli.novo" data-fechar-dialogo>Voltar</button>
+      <button type="button" class="btn btn-secundario" x-show="cli.novo" x-cloak @click="cli.novo = false; $nextTick(() => document.getElementById('cliente-busca').focus())">Voltar à busca</button>
+      <button type="submit" form="form-cliente-novo" class="btn btn-primario" x-show="cli.novo" x-cloak :disabled="cli.enviando">{% icon "check" %}Cadastrar e usar</button>
     {% endslot %}
   {% endcomponente %}
 

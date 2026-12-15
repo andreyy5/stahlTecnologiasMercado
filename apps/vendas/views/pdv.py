@@ -40,7 +40,7 @@ class PdvView(OperadorRequiredMixin, CaixaAbertoRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         usuario = self.request.user
-        formas = FormaPagamento.objects.filter(ativa=True).exclude(tipo=FormaPagamento.Tipo.FIADO)
+        formas = FormaPagamento.objects.filter(ativa=True)
         favoritos = list(
             Produto.objects.ativos()
             .filter(favorito_pdv=True)
@@ -77,6 +77,8 @@ class PdvView(OperadorRequiredMixin, CaixaAbertoRequiredMixin, TemplateView):
                 "finalizar": reverse("vendas:pdv_finalizar"),
                 "cupom": reverse("vendas:venda_cupom", args=[0]),
                 "produtoNovo": reverse("catalogo:produto_novo") if usuario.is_admin else "",
+                "buscarCliente": reverse("clientes:cliente_buscar"),
+                "clienteRapido": reverse("clientes:cliente_rapido"),
             },
         }
         return super().get_context_data(**kwargs)
@@ -146,6 +148,7 @@ def _pedido(dados: dict) -> dict:
         "desconto": _decimal(dados.get("desconto")),
         "pin": str(dados.get("pin") or ""),
         "chave": dados.get("chave"),
+        "cliente_id": dados.get("cliente_id"),
     }
 
 
