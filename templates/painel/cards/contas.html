@@ -1,0 +1,26 @@
+{# Contas a pagar em aberto até daqui a 7 dias, vencidas primeiro (admin). #}
+{% componente "card" titulo="Contas a pagar" icone="receipt" subtitulo="Vencidas e próximos 7 dias" corpo_classe="" %}
+  {% if c.contas %}
+    <ul class="divide-y divide-border">
+      {% for conta in c.contas %}
+        <li>
+          <a href="{% url 'financeiro:despesa_detalhe' conta.pk %}" class="flex items-center gap-3 px-5 py-2.5 text-sm transition-colors duration-150 hover:bg-surface-2">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ conta.descricao }}</span>
+              <span class="block text-xs {% if conta.vencimento < p.hoje %}text-danger{% else %}text-muted{% endif %}">
+                {% if conta.vencimento < p.hoje %}{% icon "circle-alert" classe="mr-0.5 inline size-3" %}Venceu {{ conta.vencimento|date:"d/m" }}{% elif conta.vencimento == p.hoje %}Vence hoje{% else %}Vence {{ conta.vencimento|date:"d/m (D)"|lower }}{% endif %}
+              </span>
+            </span>
+            <span class="shrink-0 font-medium tabular">{{ conta.valor|moeda }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="flex items-center gap-2 px-5 py-6 text-sm text-muted"><span class="text-success" aria-hidden="true">{% icon "circle-check" classe="size-4" %}</span>Nenhuma conta para os próximos 7 dias.</p>
+  {% endif %}
+  {% slot "rodape" %}
+    {% if c.n %}<span class="mr-auto text-sm text-muted">{{ c.n }} conta{{ c.n|pluralize }} · <strong class="tabular text-fg">{{ c.total|moeda }}</strong></span>{% endif %}
+    <a href="{% url 'financeiro:despesa_lista' %}" class="btn btn-secundario btn-sm">Ver despesas</a>
+  {% endslot %}
+{% endcomponente %}

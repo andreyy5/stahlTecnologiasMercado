@@ -1,0 +1,14 @@
+{% comment %}
+Badge de variação ▲▼ em %. variacao (número ou None: não mostra nada), inverter (True quando subir é ruim).
+{% endcomment %}
+{% if variacao is not None %}
+  {% if variacao == 0 %}
+    <span class="badge badge-neutro tabular">{{ variacao|percentual }}<span class="sr-only">sem variação</span></span>
+  {% else %}
+    <span class="badge tabular {% if variacao > 0 %}{% if inverter %}badge-perigo{% else %}badge-sucesso{% endif %}{% else %}{% if inverter %}badge-sucesso{% else %}badge-perigo{% endif %}{% endif %}">
+      <span aria-hidden="true">{% if variacao > 0 %}▲{% else %}▼{% endif %}</span>
+      {% if variacao > 0 %}+{% endif %}{{ variacao|percentual }}
+      <span class="sr-only">{% if variacao > 0 %}de aumento{% else %}de queda{% endif %}</span>
+    </span>
+  {% endif %}
+{% endif %}

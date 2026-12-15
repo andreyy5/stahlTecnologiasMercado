@@ -1,0 +1,29 @@
+{# Top 5 clientes dos últimos 30 dias. Parâmetros: titulo, icone, clientes, por ("frequencia" | "valor"). #}
+{% componente "card" titulo=titulo icone=icone subtitulo="Últimos 30 dias" corpo_classe="" %}
+  {% if clientes %}
+    <ol class="divide-y divide-border">
+      {% for c in clientes %}
+        <li>
+          <a href="{% url 'clientes:cliente_detalhe' c.cliente_id %}" class="flex items-center gap-3 px-5 py-2.5 text-sm transition-colors duration-150 hover:bg-surface-2">
+            <span class="w-4 shrink-0 text-xs text-muted tabular">{{ forloop.counter }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ c.nome }}</span>
+              {% if c.apelido %}<span class="block truncate text-xs text-muted">{{ c.apelido }}</span>{% endif %}
+            </span>
+            <span class="shrink-0 text-right tabular">
+              {% if por == "valor" %}
+                <span class="block font-medium">{{ c.total|moeda }}</span>
+                <span class="block text-xs text-muted">{{ c.n_compras }} compra{{ c.n_compras|pluralize }}</span>
+              {% else %}
+                <span class="block font-medium">{{ c.n_compras }} compra{{ c.n_compras|pluralize }}</span>
+                <span class="block text-xs text-muted">última {{ c.ultima|date:"d/m" }}</span>
+              {% endif %}
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="px-5 py-6 text-sm text-muted">Nenhuma venda com cliente identificado nos últimos 30 dias. No PDV, o F3 escolhe o cliente.</p>
+  {% endif %}
+{% endcomponente %}

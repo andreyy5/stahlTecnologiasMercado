@@ -140,6 +140,28 @@
         <p class="rotulo">Cor</p>
         {{ seletor_cor }}
       {% endcomponente %}
+      {% componente "card" titulo="Produto" subtitulo="InputProduto: leitor + sugestões ao digitar o nome" icone="package-search" %}
+        <label class="rotulo" for="ex-produto">Produto</label>
+        <div x-data="{ lido: '' }" @codigo-lido="lido = $event.detail.codigo">
+          {{ campo_produto }}
+          <p class="ajuda" x-show="lido" x-cloak>Evento <code>codigo-lido</code>: <b class="tabular" x-text="lido"></b></p>
+        </div>
+      {% endcomponente %}
+      {% componente "card" titulo="Anexo e máscaras" subtitulo="InputArquivo e x-mascara (telefone, cpf, documento)" icone="paperclip" %}
+        <div class="space-y-4">
+          {{ campo_arquivo }}
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="rotulo" for="ex-telefone">Telefone</label>
+              <input id="ex-telefone" class="campo tabular" inputmode="tel" placeholder="(99) 98888-7777" x-data x-mascara="telefone">
+            </div>
+            <div>
+              <label class="rotulo" for="ex-documento">CNPJ ou CPF</label>
+              <input id="ex-documento" class="campo tabular" inputmode="numeric" placeholder="Só os números" x-data x-mascara="documento">
+            </div>
+          </div>
+        </div>
+      {% endcomponente %}
     </div>
   </section>
 

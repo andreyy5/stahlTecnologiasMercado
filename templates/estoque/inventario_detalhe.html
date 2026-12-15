@@ -20,7 +20,7 @@
     <form class="card p-3" hx-post="{% url 'estoque:inventario_contar' inventario.pk %}" hx-target="#contagem" hx-swap="outerHTML"
           hx-trigger="codigo-lido" hx-on::after-request="if (event.detail.successful && event.detail.elt === this) { this.reset(); document.getElementById('id_codigo').focus(); }">
       {{ bipar.codigo }}
-      <p class="mt-2 px-1 text-xs text-muted">Cada bipe soma 1 (o fardo soma o fardo todo). Para várias de uma vez: <span class="kbd">6*</span> antes do código. Dá para corrigir o número na lista.</p>
+      <p class="mt-2 px-1 text-xs text-muted">Cada bipe soma 1 (o fardo soma o fardo todo). Sem código? Digite parte do nome e escolha na lista. Para várias de uma vez: <span class="kbd">6*</span> antes do código. Dá para corrigir o número na lista.</p>
     </form>
   {% endif %}
 

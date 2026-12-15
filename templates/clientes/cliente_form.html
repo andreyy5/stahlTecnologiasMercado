@@ -1,25 +1,38 @@
 {% extends "base.html" %}
 
 {% block conteudo %}
-<form method="post" class="mx-auto max-w-2xl space-y-5" novalidate>
+<form method="post" class="mx-auto max-w-3xl space-y-6" novalidate x-data="{ enviando: false }" @submit="enviando = true">
   {% csrf_token %}
-  <div class="card space-y-5 p-5">
-    {{ form.non_field_errors }}
-    {{ form.nome.as_field_group }}
+
+  {% if form.non_field_errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
+  {% elif form.errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Revise os campos destacados" %}
+  {% endif %}
+
+  {% componente "card" titulo="Quem é" subtitulo="Nome e o jeito que a loja chama o cliente" icone="user-round" %}
     <div class="grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">{{ form.nome.as_field_group }}</div>
       {{ form.apelido.as_field_group }}
-      {{ form.telefone.as_field_group }}
-    </div>
-    <div class="grid gap-5 sm:grid-cols-2">
       {{ form.cpf.as_field_group }}
-      {{ form.endereco.as_field_group }}
     </div>
-    {{ form.observacoes.as_field_group }}
-    {% if form.ativo %}{{ form.ativo.as_field_group }}{% endif %}
-  </div>
-  <div class="flex flex-wrap justify-end gap-2">
-    <a href="{% if object %}{% url 'clientes:cliente_detalhe' object.pk %}{% else %}{% url 'clientes:cliente_lista' %}{% endif %}" class="btn btn-secundario">Voltar</a>
-    <button type="submit" class="btn btn-primario">{% icon "check" %}{% if object %}Salvar{% else %}Cadastrar cliente{% endif %}</button>
-  </div>
+  {% endcomponente %}
+
+  {% componente "card" titulo="Contato" subtitulo="Para avisar de promoções e encomendas" icone="contact" %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ form.telefone.as_field_group }}
+      {{ form.endereco.as_field_group }}
+      <div class="sm:col-span-2">{{ form.observacoes.as_field_group }}</div>
+    </div>
+  {% endcomponente %}
+
+  {% if form.ativo %}
+    {% componente "card" titulo="Situação" icone="toggle-right" %}
+      {{ form.ativo.as_field_group }}
+    {% endcomponente %}
+  {% endif %}
+
+  {% if object %}{% url 'clientes:cliente_detalhe' object.pk as voltar_url %}{% else %}{% url 'clientes:cliente_lista' as voltar_url %}{% endif %}
+  {% include "components/form_acoes.html" with voltar_url=voltar_url rotulo=object|yesno:"Salvar,Cadastrar cliente" %}
 </form>
 {% endblock %}

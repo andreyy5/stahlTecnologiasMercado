@@ -1,0 +1,46 @@
+{% comment %}
+Campo de produto (InputProduto): leitor USB/câmera + sugestões por nome ou código enquanto se digita.
+↑/↓ navegam, Enter escolhe (sem sugestão marcada, Enter manda o que foi digitado, como o leitor faz),
+Esc fecha. Escolher põe o código do produto no campo e dispara `codigo-lido`. Ver static/js/campo_produto.js.
+{% endcomment %}
+<div class="relative" x-data="campoProduto('{{ url_busca }}')" @click.outside="fechar()">
+  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">{% icon "scan-barcode" classe="size-4" %}</span>
+  <input type="{{ widget.type }}" name="{{ widget.name }}"{% if widget.value != None %} value="{{ widget.value|stringformat:'s' }}"{% endif %}
+         x-ref="campo" role="combobox" aria-autocomplete="list" :aria-expanded="aberto.toString()"
+         aria-controls="{{ widget.attrs.id|default:widget.name }}-sugestoes" :aria-activedescendant="ativo >= 0 ? '{{ widget.attrs.id|default:widget.name }}-sug-' + ativo : null"
+         @input="digitou()" @focus="digitou(true)"
+         @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)"
+         @keydown.enter.prevent="enter()" @keydown.escape="aberto && ($event.stopPropagation(), fechar())" @keydown.tab="fechar()"
+         class="campo pl-9 pr-11{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"{% for nome, valor in widget.attrs.items %}{% if nome != "class" and valor is not False %} {{ nome }}{% if valor is not True %}="{{ valor|stringformat:'s' }}"{% endif %}{% endif %}{% endfor %}>
+  <button type="button" class="btn btn-fantasma btn-icone btn-sm absolute top-1/2 right-1 -translate-y-1/2"
+          @click="abrirCamera()" aria-label="Ler código com a câmera" title="Ler com a câmera">{% icon "camera" %}</button>
+
+  <div x-show="aberto" x-cloak x-transition.opacity.duration.150ms
+       class="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+    <ul id="{{ widget.attrs.id|default:widget.name }}-sugestoes" role="listbox" aria-label="Produtos encontrados" class="max-h-80 overflow-y-auto py-1">
+      <template x-for="(p, i) in itens" :key="p.id">
+        <li :id="'{{ widget.attrs.id|default:widget.name }}-sug-' + i" role="option" :aria-selected="(i === ativo).toString()"
+            @mousedown.prevent="escolher(i)" @mousemove="ativo = i"
+            class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm"
+            :class="i === ativo ? 'bg-primary-soft' : ''">
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium" x-text="p.nome"></span>
+            <span class="block truncate text-xs text-muted tabular" x-text="p.codigo_exibicao + (p.categoria ? ' · ' + p.categoria : '')"></span>
+          </span>
+          <span class="shrink-0 text-right text-xs tabular">
+            <span class="block font-medium" x-text="p.preco"></span>
+            <span class="block" :class="Number(p.estoque_atual) <= 0 ? 'text-danger' : 'text-muted'" x-text="p.estoque + ' ' + p.unidade.toLowerCase()"></span>
+          </span>
+        </li>
+      </template>
+    </ul>
+    <p x-show="!itens.length && !carregando" class="px-3 py-3 text-sm text-muted">Nenhum produto com “<span x-text="termo"></span>”. Bipe o código ou tente outro nome.</p>
+    <p x-show="carregando && !itens.length" class="px-3 py-3 text-sm text-muted">Buscando…</p>
+    <p class="hidden items-center gap-3 border-t border-border px-3 py-1.5 text-xs text-muted sm:flex">
+      <span class="flex items-center gap-1"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd>escolher</span>
+      <span class="flex items-center gap-1"><kbd class="kbd">Enter</kbd>confirmar</span>
+      <span class="flex items-center gap-1"><kbd class="kbd">Esc</kbd>fechar</span>
+    </p>
+  </div>
+  <span class="sr-only" role="status" aria-live="polite" x-text="aberto ? (itens.length + ' produto' + (itens.length === 1 ? '' : 's') + ' encontrado' + (itens.length === 1 ? '' : 's')) : ''"></span>
+</div>

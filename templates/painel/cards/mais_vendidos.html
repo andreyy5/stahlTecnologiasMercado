@@ -1,0 +1,31 @@
+{# Mais vendidos nos últimos 30 dias (em quantidade). O operador vê só as quantidades. #}
+{% componente "card" titulo="Mais vendido" icone="trophy" subtitulo="Últimos 30 dias" %}
+  {% with top=m.destaque %}
+    {% if top %}
+      <a href="{% url 'catalogo:produto_detalhe' top.produto_id %}" class="block text-lg font-semibold leading-snug hover:underline">{{ top.nome }}</a>
+      <div class="mt-2 flex items-end justify-between gap-3">
+        <div>
+          <p class="text-3xl font-semibold tabular">{{ top.quantidade|quantidade }} <span class="text-base font-normal text-muted">{{ top.unidade|lower }}</span></p>
+          <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+            {% if top.faturamento is not None %}<span class="tabular">{{ top.faturamento|moeda }}</span>{% endif %}
+            {% include "components/variacao.html" with variacao=m.variacao %}
+          </p>
+        </div>
+        {% sparkline m.serie classe="h-12 w-28 shrink-0 text-primary" %}
+      </div>
+      {% if m.demais %}
+        <ol class="mt-4 space-y-2 border-t border-border pt-3 text-sm" start="2">
+          {% for item in m.demais %}
+            <li class="flex items-baseline gap-2">
+              <span class="w-4 shrink-0 text-xs text-muted tabular">{{ forloop.counter|add:1 }}</span>
+              <a href="{% url 'catalogo:produto_detalhe' item.produto_id %}" class="min-w-0 flex-1 truncate hover:underline">{{ item.nome }}</a>
+              <span class="shrink-0 tabular text-muted">{{ item.quantidade|quantidade }} {{ item.unidade|lower }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+    {% else %}
+      <p class="text-sm text-muted">Nenhuma venda nos últimos 30 dias.</p>
+    {% endif %}
+  {% endwith %}
+{% endcomponente %}

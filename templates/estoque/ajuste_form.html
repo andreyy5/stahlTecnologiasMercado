@@ -20,17 +20,27 @@
         </div>
       </fieldset>
 
-      {% if produto_inicial %}
-        <div class="flex items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
-          {% include "catalogo/parciais/miniatura.html" with produto=produto_inicial %}
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-medium">{{ produto_inicial.nome }}</p>
-            <p class="text-xs text-muted tabular">Estoque atual: {{ produto_inicial.estoque_atual|quantidade }} {{ produto_inicial.unidade }}</p>
+      <div x-data="{ escolhido: null }" @produto-escolhido="escolhido = $event.detail.produto" @codigo-lido="document.getElementById('id_quantidade').focus()" class="space-y-3">
+        {{ form.codigo.as_field_group }}
+        <template x-if="escolhido">
+          <div class="flex items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-muted" aria-hidden="true">{% icon "package" classe="size-5" %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium" x-text="escolhido.nome"></p>
+              <p class="text-xs text-muted tabular">Estoque atual: <span x-text="escolhido.estoque + ' ' + escolhido.unidade"></span></p>
+            </div>
           </div>
-        </div>
-      {% endif %}
-
-      <div @codigo-lido="document.getElementById('id_quantidade').focus()">{{ form.codigo.as_field_group }}</div>
+        </template>
+        {% if produto_inicial %}
+          <div x-show="!escolhido" class="flex items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
+            {% include "catalogo/parciais/miniatura.html" with produto=produto_inicial %}
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium">{{ produto_inicial.nome }}</p>
+              <p class="text-xs text-muted tabular">Estoque atual: {{ produto_inicial.estoque_atual|quantidade }} {{ produto_inicial.unidade }}</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         {{ form.quantidade.as_field_group }}
         {{ form.validade.as_field_group }}

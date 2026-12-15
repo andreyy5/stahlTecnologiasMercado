@@ -1,0 +1,34 @@
+{# Status do caixa. Admin: todos os caixas abertos, com o dinheiro esperado na gaveta. Operador: só o próprio, sem o esperado (fechamento às cegas). #}
+{% url "vendas:pdv" as pdv_url %}
+{% componente "card" titulo="Caixa" icone="wallet" subtitulo=p.admin|yesno:"Caixas abertos agora,Seu caixa" %}
+  {% if p.caixas %}
+    <ul class="space-y-3">
+      {% for caixa in p.caixas %}
+        <li class="flex items-start gap-3">
+          <span class="mt-0.5 text-success" aria-hidden="true">{% icon "lock-open" classe="size-4" %}</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-medium">
+              {% if p.admin %}<a href="{% url 'financeiro:caixa_detalhe' caixa.sessao.pk %}" class="hover:underline">{{ caixa.sessao.operador }}</a>{% else %}Aberto{% endif %}
+              <span class="text-sm font-normal text-muted">desde {{ caixa.sessao.aberto_em|date:"d/m" }} às {{ caixa.sessao.aberto_em|time:"H:i" }}</span>
+            </p>
+            <p class="text-sm text-muted tabular">{{ caixa.n_vendas }} venda{{ caixa.n_vendas|pluralize }} nesta sessão</p>
+          </div>
+          {% if caixa.dinheiro_esperado is not None %}
+            <div class="text-right">
+              <p class="text-xs text-muted">Na gaveta</p>
+              <p class="font-semibold tabular">{{ caixa.dinheiro_esperado|moeda }}</p>
+            </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="flex items-start gap-3">
+      <span class="mt-0.5 text-muted" aria-hidden="true">{% icon "lock" classe="size-4" %}</span>
+      <p class="text-sm text-muted">{% if p.admin %}Nenhum caixa aberto agora.{% else %}Seu caixa está fechado. Ao entrar no PDV, ele pede o fundo de troco para abrir.{% endif %}</p>
+    </div>
+  {% endif %}
+  {% slot "rodape" %}
+    <a href="{{ pdv_url }}" class="btn btn-primario w-full sm:w-auto">{% icon "scan-barcode" %}Ir para o PDV</a>
+  {% endslot %}
+{% endcomponente %}

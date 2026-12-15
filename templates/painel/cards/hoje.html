@@ -1,0 +1,45 @@
+{# Hoje: faturamento até agora x média do mesmo dia da semana até esta hora, vendas, ticket e meta. Usa d (Hoje). #}
+{% componente "card" titulo="Hoje" icone="sun" subtitulo="Atualizado às "|add:hora classe="md:col-span-2" %}
+  <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div class="min-w-0">
+      <p class="text-sm text-muted">Faturamento até agora</p>
+      <p class="mt-1 text-4xl font-semibold tracking-tight tabular sm:text-5xl">{{ d.faturamento|moeda }}</p>
+      {% if d.media_ate_agora is not None %}
+        <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          {% include "components/variacao.html" with variacao=d.variacao %}
+          <span>Média {{ d.dia_semana }} até esta hora: <span class="tabular">{{ d.media_ate_agora|moeda }}</span> (dia todo: <span class="tabular">{{ d.media_dia_inteiro|moeda }}</span>)</span>
+        </p>
+      {% else %}
+        <p class="mt-2 text-sm text-muted">A comparação com a média aparece depois da primeira semana de vendas.</p>
+      {% endif %}
+    </div>
+    <dl class="flex gap-8">
+      <div>
+        <dt class="text-sm text-muted">Vendas</dt>
+        <dd class="mt-1 text-2xl font-semibold tabular">{{ d.n_vendas|numero }}</dd>
+      </div>
+      <div>
+        <dt class="text-sm text-muted">Ticket médio</dt>
+        <dd class="mt-1 text-2xl font-semibold tabular">{{ d.ticket_medio|moeda }}</dd>
+      </div>
+    </dl>
+  </div>
+
+  {% if d.meta %}
+    <div class="mt-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span>Meta do dia <strong class="tabular">{{ d.meta|moeda }}</strong></span>
+        {% if d.falta_meta %}
+          <span class="text-muted">Faltam <strong class="tabular text-fg">{{ d.falta_meta|moeda }}</strong> · {{ d.meta_pct|percentual }}</span>
+        {% else %}
+          <span class="text-success">{% icon "circle-check" classe="mr-1 inline size-4" %}Meta batida ({{ d.meta_pct|percentual }})</span>
+        {% endif %}
+      </div>
+      <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ d.meta_barra }}" aria-label="Quanto da meta do dia já foi vendido">
+        <div class="h-full rounded-full {% if d.falta_meta %}bg-primary{% else %}bg-success{% endif %} transition-[width] duration-200" style="width: {{ d.meta_barra }}%"></div>
+      </div>
+    </div>
+  {% elif user.is_admin %}
+    <p class="mt-5 text-sm text-muted">Defina uma meta diária em <a href="{% url 'core:configuracoes' %}" class="text-primary hover:underline">Configurações</a> para acompanhar o progresso aqui.</p>
+  {% endif %}
+{% endcomponente %}

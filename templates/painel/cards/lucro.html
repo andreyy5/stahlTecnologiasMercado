@@ -1,0 +1,13 @@
+{# Lucro bruto do mês até hoje e margem média (admin). #}
+{% componente "card" titulo="Lucro bruto do mês" icone="trending-up" subtitulo="Líquido das vendas − custo" %}
+  <p class="text-3xl font-semibold tabular {% if l.lucro_bruto < 0 %}text-danger{% endif %}">{{ l.lucro_bruto|moeda }}</p>
+  <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+    {% include "components/variacao.html" with variacao=l.variacao %}
+    <span>vs. os mesmos dias do mês passado</span>
+  </p>
+  <dl class="mt-4 space-y-1.5 text-sm">
+    <div class="flex justify-between gap-2"><dt class="text-muted">Margem média</dt><dd class="font-medium tabular">{{ l.margem|percentual }}</dd></div>
+    <div class="flex justify-between gap-2"><dt class="text-muted">Faturamento do mês</dt><dd class="tabular">{{ l.receita_bruta|moeda }}</dd></div>
+  </dl>
+  {% slot "acoes" %}<a href="{% url 'relatorios:financeiro' %}" class="btn btn-fantasma btn-sm">DRE</a>{% endslot %}
+{% endcomponente %}

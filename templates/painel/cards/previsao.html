@@ -1,0 +1,20 @@
+{# Previsão do mês (admin), com faixa e comparação com a meta. #}
+{% componente "card" titulo="Previsão do mês" icone="telescope" subtitulo=prev.mes.inicio|date:"F"|capfirst %}
+  {% if prev.disponivel %}
+    <p class="text-sm text-muted">O mês deve fechar em</p>
+    <p class="mt-1 text-3xl font-semibold tabular">{{ prev.esperado|moeda }}</p>
+    <p class="mt-1 text-sm tabular text-muted">entre {{ prev.pessimista|moeda }} e {{ prev.otimista|moeda }}</p>
+    {% if prev.meta %}
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ prev.meta_pct|floatformat:0 }}" aria-label="Previsão em relação à meta do mês">
+        <div class="h-full rounded-full {% if prev.meta_pct >= 100 %}bg-success{% else %}bg-warning{% endif %}" style="width: {% if prev.meta_pct > 100 %}100{% else %}{{ prev.meta_pct|floatformat:0 }}{% endif %}%"></div>
+      </div>
+      <p class="mt-2 text-sm {% if prev.meta_pct >= 100 %}text-success{% else %}text-warning{% endif %}">
+        {% if prev.meta_pct >= 100 %}{% icon "circle-check" classe="mr-1 inline size-4" %}Deve bater a meta ({{ prev.meta_pct|percentual }}){% else %}{% icon "triangle-alert" classe="mr-1 inline size-4" %}Deve ficar em {{ prev.meta_pct|percentual }} da meta{% endif %}
+      </p>
+    {% endif %}
+    <p class="mt-3 text-sm text-muted">Realizado até hoje: <span class="tabular text-fg">{{ prev.realizado|moeda }}</span></p>
+  {% else %}
+    <p class="text-sm text-muted">A previsão precisa de pelo menos 2 semanas de vendas. Realizado no mês: <strong class="tabular text-fg">{{ prev.realizado|moeda }}</strong>.</p>
+  {% endif %}
+  {% slot "acoes" %}<a href="{% url 'relatorios:projecoes' %}" class="btn btn-fantasma btn-sm">Detalhes</a>{% endslot %}
+{% endcomponente %}

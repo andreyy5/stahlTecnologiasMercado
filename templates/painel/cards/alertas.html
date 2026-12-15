@@ -1,0 +1,18 @@
+{# Alertas acionáveis: cada linha leva à tela que resolve. #}
+{% componente "card" titulo="Alertas" icone="bell" corpo_classe="" %}
+  {% if p.alertas %}
+    <ul class="divide-y divide-border">
+      {% for alerta in p.alertas %}
+        <li>
+          <a href="{{ alerta.url }}" class="group flex items-center gap-3 px-5 py-3 text-sm transition-colors duration-150 hover:bg-surface-2">
+            <span class="{% if alerta.tom == 'perigo' %}text-danger{% else %}text-warning{% endif %}" aria-hidden="true">{% icon alerta.icone classe="size-4" %}</span>
+            <span class="min-w-0 flex-1 font-medium">{{ alerta.texto }}</span>
+            {% icon "chevron-right" classe="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="flex items-center gap-2 px-5 py-6 text-sm text-muted"><span class="text-success" aria-hidden="true">{% icon "circle-check" classe="size-4" %}</span>Tudo em ordem: nenhum alerta agora.</p>
+  {% endif %}
+{% endcomponente %}

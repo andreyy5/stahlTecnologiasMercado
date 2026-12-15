@@ -12,17 +12,7 @@ Card de KPI.
   <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ valor }}</p>
   <div class="mt-auto flex items-end justify-between gap-3 pt-3">
     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      {% if variacao is not None %}
-        {% if variacao == 0 %}
-          <span class="badge badge-neutro tabular">{{ variacao|percentual }}<span class="sr-only">sem variação</span></span>
-        {% else %}
-          <span class="badge tabular {% if variacao > 0 %}{% if inverter %}badge-perigo{% else %}badge-sucesso{% endif %}{% else %}{% if inverter %}badge-sucesso{% else %}badge-perigo{% endif %}{% endif %}">
-            <span aria-hidden="true">{% if variacao > 0 %}▲{% else %}▼{% endif %}</span>
-            {% if variacao > 0 %}+{% endif %}{{ variacao|percentual }}
-            <span class="sr-only">{% if variacao > 0 %}de aumento{% else %}de queda{% endif %}</span>
-          </span>
-        {% endif %}
-      {% endif %}
+      {% include "components/variacao.html" %}
       {% if legenda %}<span class="truncate text-xs text-muted">{{ legenda }}</span>{% endif %}
     </div>
     {% if serie %}{% sparkline serie classe="h-9 w-24 shrink-0 text-primary" %}{% endif %}

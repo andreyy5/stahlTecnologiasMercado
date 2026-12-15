@@ -1,0 +1,13 @@
+{% comment %}
+Barra de ações de formulário de cadastro: fixa no rodapé no celular, alinhada à direita no desktop.
+  voltar_url, rotulo (botão principal), icone (padrão "check"),
+  extra_nome + extra_rotulo (botão secundário de envio, ex.: "Salvar e lançar outra").
+O <form> deve ter x-data="{ enviando: false }" @submit="enviando = true" (evita envio duplo).
+{% endcomment %}
+<div class="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t border-border bg-page/90 px-4 py-4 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+  <a href="{{ voltar_url }}" class="btn btn-secundario btn-lg">Voltar</a>
+  {% if extra_nome %}
+    <button type="submit" name="{{ extra_nome }}" value="1" class="btn btn-secundario btn-lg" :aria-disabled="enviando ? 'true' : null">{% icon "plus" %}{{ extra_rotulo }}</button>
+  {% endif %}
+  <button type="submit" class="btn btn-primario btn-lg" :aria-disabled="enviando ? 'true' : null">{% icon icone|default:"check" %}{{ rotulo }}</button>
+</div>

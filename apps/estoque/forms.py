@@ -1,7 +1,7 @@
 from django import forms
 
 from apps.catalogo.models import Categoria
-from apps.core.forms import InputCodigoBarras, InputQuantidade
+from apps.core.forms import InputProduto, InputQuantidade
 
 from .models import Entrada, Fornecedor, Inventario, MovimentoEstoque
 from .services import TIPOS_MANUAIS
@@ -15,9 +15,29 @@ class FornecedorForm(forms.ModelForm):
         model = Fornecedor
         fields = ["nome", "telefone", "documento", "observacoes", "ativo"]
         widgets = {
-            "observacoes": forms.Textarea(attrs={"rows": 3}),
+            "nome": forms.TextInput(
+                attrs={"autofocus": True, "placeholder": "Ex.: Distribuidora Boa Vista"}
+            ),
+            "observacoes": forms.Textarea(
+                attrs={"rows": 3, "placeholder": "Ex.: entrega às terças; pedido mínimo R$ 300"}
+            ),
             "ativo": forms.CheckboxInput(attrs=INTERRUPTOR),
-            "telefone": forms.TextInput(attrs={"inputmode": "tel"}),
+            "telefone": forms.TextInput(
+                attrs={
+                    "inputmode": "tel",
+                    "placeholder": "(99) 98888-7777",
+                    "x-mascara": "telefone",
+                    "class": "tabular",
+                }
+            ),
+            "documento": forms.TextInput(
+                attrs={
+                    "inputmode": "numeric",
+                    "placeholder": "CNPJ ou CPF, só os números",
+                    "x-mascara": "documento",
+                    "class": "tabular",
+                }
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -47,9 +67,7 @@ class BiparForm(forms.Form):
     codigo = forms.CharField(
         label="Código ou nome",
         max_length=60,
-        widget=InputCodigoBarras(
-            attrs={"placeholder": "Bipe ou digite o código", "autofocus": True}
-        ),
+        widget=InputProduto(attrs={"autofocus": True}),
     )
 
 
@@ -83,7 +101,7 @@ class AjusteForm(forms.Form):
     codigo = forms.CharField(
         label="Produto",
         max_length=60,
-        widget=InputCodigoBarras(attrs={"placeholder": "Bipe ou digite o código"}),
+        widget=InputProduto(),
     )
     quantidade = forms.DecimalField(
         label="Quantidade",

@@ -40,6 +40,9 @@ def _produto_json(produto) -> dict:
         "nome": produto.nome,
         "codigo_barras": produto.codigo_barras,
         "codigo_interno": produto.codigo_interno,
+        # Código que o campo de produto põe no lugar do nome: sempre acha só este produto.
+        "codigo": produto.codigo_barras or str(produto.codigo_interno),
+        "codigo_exibicao": produto.codigo_exibicao,
         "unidade": produto.unidade,
         "preco_venda": str(produto.preco_venda),
         "estoque_atual": str(produto.estoque_atual),

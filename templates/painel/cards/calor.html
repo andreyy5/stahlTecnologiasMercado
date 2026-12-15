@@ -1,0 +1,9 @@
+{# Mapa de calor compacto: vendas por dia da semana e hora nas últimas 4 semanas. #}
+{% componente "card" titulo="Horários de pico" icone="flame" subtitulo="Número de vendas nas últimas 4 semanas" classe=classe %}
+  {% if p.calor.pico %}
+    <p class="text-sm">Mais movimento: <strong>{{ p.calor.pico.0 }} às {{ p.calor.pico.1 }}h</strong>.</p>
+    <div data-grafico="calor" data-dados="dados-calor" class="min-h-60" role="img" aria-label="Mapa de calor de vendas por dia da semana e hora. O pico foi {{ p.calor.pico.0 }} às {{ p.calor.pico.1 }}h."></div>
+  {% else %}
+    <p class="text-sm text-muted">Nenhuma venda nas últimas 4 semanas.</p>
+  {% endif %}
+{% endcomponente %}

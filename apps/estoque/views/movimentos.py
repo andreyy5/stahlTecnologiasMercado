@@ -67,7 +67,9 @@ class AjusteCreateView(AdminRequiredMixin, PageTitleMixin, FormView):
             if leitura.opcoes:
                 nomes = ", ".join(p.nome for p in leitura.opcoes[:5])
                 form.add_error(
-                    "codigo", f"Mais de um produto com esse nome ({nomes}). Bipe o código."
+                    "codigo",
+                    f"Mais de um produto com esse nome ({nomes}). "
+                    "Escolha na lista que aparece ao digitar.",
                 )
             else:
                 form.add_error("codigo", "Produto não encontrado.")

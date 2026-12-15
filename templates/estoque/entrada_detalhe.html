@@ -42,7 +42,7 @@
     <form class="card p-3" hx-post="{% url 'estoque:entrada_bipar' entrada.pk %}" hx-target="#painel-entrada" hx-swap="outerHTML"
           hx-trigger="codigo-lido" hx-on::after-request="if (event.detail.successful && event.detail.elt === this) this.reset()">
       {{ bipar.codigo }}
-      <p class="mt-2 px-1 text-xs text-muted">Bipe cada produto (ou o fardo). Para várias unidades: <span class="kbd">3*</span> antes do código. Depois do bipe, digite a quantidade e o custo; <span class="kbd">Enter</span> passa para o próximo campo.</p>
+      <p class="mt-2 px-1 text-xs text-muted">Bipe cada produto (ou o fardo), ou digite parte do nome e escolha na lista. Para várias unidades: <span class="kbd">3*</span> antes do código. Depois do bipe, digite a quantidade e o custo; <span class="kbd">Enter</span> passa para o próximo campo.</p>
     </form>
   {% endif %}
 

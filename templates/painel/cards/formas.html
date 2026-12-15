@@ -1,0 +1,8 @@
+{# Formas de pagamento do mês (admin). #}
+{% componente "card" titulo="Formas de pagamento" icone="chart-pie" subtitulo="Este mês" corpo_classe="px-3 pb-3" %}
+  {% if p.formas %}
+    <div data-grafico="rosca" data-dados="dados-formas" class="min-h-64" role="img" aria-label="Participação de cada forma de pagamento no mês.{% for f in p.formas %} {{ f.nome }}: {{ f.participacao|percentual }}.{% endfor %}"></div>
+  {% else %}
+    <p class="px-2 py-6 text-sm text-muted">Nenhuma venda neste mês.</p>
+  {% endif %}
+{% endcomponente %}

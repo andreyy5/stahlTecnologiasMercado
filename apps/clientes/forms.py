@@ -40,16 +40,43 @@ class ClienteForm(forms.ModelForm):
         model = Cliente
         fields = ["nome", "apelido", "telefone", "cpf", "endereco", "observacoes", "ativo"]
         widgets = {
-            "nome": forms.TextInput(attrs={"autofocus": True, "autocomplete": "off"}),
-            "apelido": forms.TextInput(attrs={"autocomplete": "off"}),
-            "telefone": forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "off"}),
-            "cpf": forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
-            "observacoes": forms.Textarea(attrs={"rows": 3}),
+            "nome": forms.TextInput(
+                attrs={
+                    "autofocus": True,
+                    "autocomplete": "off",
+                    "placeholder": "Ex.: Maria José da Silva",
+                }
+            ),
+            "apelido": forms.TextInput(
+                attrs={"autocomplete": "off", "placeholder": "Ex.: Dona Maria"}
+            ),
+            "telefone": forms.TextInput(
+                attrs={
+                    "inputmode": "tel",
+                    "autocomplete": "off",
+                    "placeholder": "(99) 98888-7777",
+                    "x-mascara": "telefone",
+                    "class": "tabular",
+                }
+            ),
+            "cpf": forms.TextInput(
+                attrs={
+                    "inputmode": "numeric",
+                    "autocomplete": "off",
+                    "placeholder": "000.000.000-00",
+                    "x-mascara": "cpf",
+                    "class": "tabular",
+                }
+            ),
+            "endereco": forms.TextInput(attrs={"placeholder": "Rua, número e bairro"}),
+            "observacoes": forms.Textarea(
+                attrs={"rows": 3, "placeholder": "Ex.: prefere pagar no Pix; entrega às sextas"}
+            ),
             "ativo": forms.CheckboxInput(attrs=INTERRUPTOR),
         }
         help_texts = {
             "apelido": "Como a família chama o cliente. Também serve na busca.",
-            "cpf": "Opcional.",
+            "telefone": "Com DDD. Abre a conversa no WhatsApp pela ficha do cliente.",
         }
 
     def __init__(self, *args, usuario=None, **kwargs):

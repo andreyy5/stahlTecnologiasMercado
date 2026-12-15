@@ -138,7 +138,7 @@
     calor(dados, escuro) {
       return {
         ...base(escuro),
-        chart: { ...base(escuro).chart, type: "heatmap", height: 300 },
+        chart: { ...base(escuro).chart, type: "heatmap", height: dados.altura || 300 },
         series: dados.series.map((linha) => ({
           name: linha.name,
           data: linha.data.map((y, i) => ({ x: dados.horas[i], y })),

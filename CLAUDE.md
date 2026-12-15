@@ -597,6 +597,8 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-15: Despesas (Fase 6).** Sem model `Recebivel`: o cartão cai na hora, então o fluxo usa o líquido e a `previsao_recebimento` do `Pagamento`. A despesa do caixa (tela do caixa e F6 no PDV) pede categoria (padrão "Outros") e vira uma `Despesa` já paga pela gaveta. Ao confirmar a entrada de mercadoria, a conta ao fornecedor sai por padrão como **já paga** (por fora do caixa, na data da entrada); dá para escolher "a pagar" (com vencimento) ou "não lançar". Cancelar a entrada cancela a conta que ainda não foi paga. As recorrências mensais são geradas ao abrir a lista de despesas ou o fluxo (sem agendador; há o comando `gerar_recorrentes`). Despesa paga não muda valor nem vencimento: cancela e lança de novo.
 - **2026-12-15: ApexCharts 4 (licença).** Desde a v4 a licença é dupla: a Community License é gratuita para quem fatura menos de US$ 2 milhões por ano (caso do mercado); revenda/OEM exige licença paga. Se o sistema for vendido para outros clientes, rever (alternativa livre: Chart.js, MIT).
 - **2026-12-15: Relatórios (Fase 7).** Exportar = CSV que abre no Excel (UTF-8 com BOM, `;`, vírgula decimal, proteção contra fórmula), sem biblioteca nova. A DRE conta as despesas pelo **vencimento** (competência), pagas ou não; a conta de compra de mercadoria (`Despesa.entrada`) **não** entra como despesa, porque vira CMV quando o produto é vendido. Curva ABC: o produto é A enquanto o acumulado *antes* dele for < 80% (B até 95%). Segmentos de clientes (últimos 180 dias): Novos (1ª compra há ≤ 30 dias), Fiéis (≥ 4 compras e comprou nos últimos 30 dias), Em risco (≥ 4 compras e sumiu há 30+ dias), Ocasionais (o resto). Previsão do mês: média do mesmo dia da semana nas últimas 8 semanas (faixa pelos quartis). O `seed_demo` foi antecipado para a Fase 7.
+- **2026-12-15: Painel (Fase 8).** Sem o card "recebíveis nos próximos 7 dias" (o cartão cai na hora). O operador vê Hoje e meta, o próprio caixa (sem o valor esperado: fechamento às cegas), mais vendidos só em quantidade, clientes por frequência, horários de pico, alertas de estoque (levam à lista de produtos) e a dica do dia; sem lucro, margem, previsão, formas de pagamento, contas e clientes por valor. "Hoje" compara com a média do mesmo dia da semana **até o mesmo horário** (8 semanas). Hoje e caixa são ao vivo; o resto fica 10 min em cache.
+- **2026-12-15: Campo de produto com sugestões.** `InputProduto` (entrada, inventário e ajuste) mostra a lista enquanto se digita; escolher troca o texto pelo código do produto (barras ou interno), então o servidor sempre recebe um código exato. O leitor USB continua igual (só números: Enter manda o código). Cadastros de cliente, fornecedor e despesa ganharam seções, exemplos nos campos, máscara de telefone/CPF/CNPJ (`x-mascara`, só visual) e o anexo `InputArquivo`.
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -611,30 +613,23 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [x] Fase 4: PDV (2026-12-15, revisada)
 - [x] Fase 5: Clientes (2026-12-15, revisada)
 - [x] Fase 6: Despesas e fluxo de caixa (2026-12-15, revisada)
-- [x] Fase 7: Relatórios (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 8: Painel inicial
+- [x] Fase 7: Relatórios (2026-12-15, revisada)
+- [x] Fase 8: Painel inicial (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-15. A Fase 7 foi implementada (app `apps/relatorios`, sem models, em `/relatorios/`, só admin):
-- services puros em `apps/relatorios/services/` (`vendas`, `produtos`, `financeiro`, `estoque`, `clientes`, `projecoes`, `comum`), com dataclasses; as views (`RelatorioView` + uma por aba) só renderizam;
-- **Vendas:** bruto/taxas/líquido/nº/ticket/itens com variação, faturamento por dia (ou mês, acima de 62 dias), formas de pagamento (rosca), mapa de calor dia × hora com o pico, operadores, cancelamentos e descontos;
-- **Produtos:** curva ABC, rankings, margem por produto e categoria (margem baixa < 15%), produtos parados (30/60/90 dias) com o dinheiro parado;
-- **Financeiro:** DRE simplificada com o período anterior e % da receita, despesas por categoria, evolução de 12 meses, fechamentos de caixa (quebras/sobras);
-- **Estoque:** posição a custo e a venda por categoria, movimentos por tipo, perdas em R$ e % do faturamento, giro, cobertura (dias de estoque);
-- **Clientes:** top por frequência e por valor, sumidos, segmentos (Fiéis, Em risco, Novos, Ocasionais);
-- **Projeções:** previsão do mês com faixa e meta, ponto de equilíbrio, sugestão de compra (7/15/30 dias) com texto para o WhatsApp e previsão de ruptura;
-- todos com filtro de período, comparação, **Exportar** (CSV) e **Imprimir/PDF** (CSS de impressão: menu e topo somem);
-- comando `seed_demo` (antecipado da Fase 9);
-- telas de fases anteriores: só `print:hidden` no menu e no topo (`base.html`, `partials/topo.html`) e o KPI (`components/kpi.html`) com valor menor quando o card é estreito; nenhum model nem migração mudou;
-- 582 testes; ruff limpo.
+**Última sessão:** 2026-12-15. A Fase 8 foi implementada e os campos de entrada foram revistos:
+- **Painel** (`/`): `apps/relatorios/services/painel.py` (reaproveita os services dos relatórios) e `PainelView`, que só renderiza; um parcial por card em `templates/painel/cards/`. Cards: Hoje (faturamento × média do mesmo dia da semana até a mesma hora, vendas, ticket, meta diária), Caixa (admin: todos os abertos com o dinheiro na gaveta), Alertas acionáveis, Dica do dia (regras: dia forte do produto, ruptura, pico, dinheiro parado, clientes sumidos; gira com a data), Mais vendidos (30 dias, sparkline), Previsão do mês, Lucro bruto do mês, Clientes por frequência e por valor, Formas de pagamento, Contas a pagar (vencidas + 7 dias), Horários de pico. Sem vendas: estado vazio.
+- **Campos:** `InputProduto` + `static/js/campo_produto.js` (sugestões com ↑/↓/Enter/Esc, acessível como combobox); a busca JSON devolve `codigo` e `codigo_exibicao`; a tela de ajuste mostra o produto escolhido com o estoque.
+- **Cadastros:** cliente, fornecedor e despesa em seções (como o de produto), barra de ações `components/form_acoes.html`, máscaras (`x-mascara` em `app.js`), `InputArquivo` (anexo) e prévia ao vivo no `InputImagem`. Badge de variação virou `components/variacao.html` (o KPI usa). Novos exemplos em `/ui/`.
+- Nenhum model nem migração mudou. 603 testes; ruff limpo.
 
-**Critérios de pronto (Fase 7):** teste de consistência (vendas = DRE = caixa; líquido = fluxo; CMV, perdas, despesas e resultado), evolução mensal = DRE do mês, ABC, parados, cobertura, sugestão, previsão, ponto de equilíbrio, segmentos, CSV e permissões. Tempo com 1 ano de demonstração (21.870 vendas, SQLite): o mais lento é o Financeiro, 444 ms no período padrão e 585 ms em 1 ano; os demais ficam entre 67 e 545 ms. Navegador (Edge): as 6 abas nos dois temas e em 360 px sem rolagem lateral, gráficos desenhados, CSV com BOM, prévia de impressão; zero erros de console.
+**Critérios (Fase 8):** testes de Hoje (até a mesma hora, meta), caixa (esperado só para o admin), mais vendidos, top clientes, lucro = DRE, alertas e links, contas, dica, versão do operador sem custo/lucro (contexto e HTML). Tempo com 1 ano de demonstração (21.876 vendas, SQLite): admin 609 ms sem cache e 50 ms com cache; operador 193 ms. Navegador (Edge headless): admin e operador nos dois temas, 1440 px e 360 px (via iframe) sem rolagem lateral; autocompletar e máscaras testados com digitação simulada.
 
-**Fase 6** (`/financeiro/despesas/` e `/financeiro/fluxo/`): `CategoriaDespesa` e `Despesa`, pagar pela gaveta ou por fora, cancelar com estorno, recorrência mensal, conta ao fornecedor na entrada, fluxo de caixa com gráfico.
+**Fase 7** (`/relatorios/`, só admin): services puros em `apps/relatorios/services/` (vendas, produtos, financeiro/DRE, estoque, clientes, projeções), filtro de período com comparação, Exportar (CSV) e Imprimir/PDF; `seed_demo`. O mais lento com 1 ano de dados é o Financeiro (444 ms no período padrão).
 
-**Fase 5** (app `apps/clientes`): `Cliente` e `Venda.cliente` opcional; lista com busca e ordenações; ficha com números, preferidos, histórico e WhatsApp; F3 no PDV com cadastro rápido; `Ctrl+K` acha clientes. Fiado removido (`financeiro.0004`).
+**Fase 6** (`/financeiro/despesas/` e `/financeiro/fluxo/`): despesas, pagar pela gaveta ou por fora, recorrência mensal, conta ao fornecedor na entrada, fluxo de caixa. **Fase 5** (`apps/clientes`): cadastro, ficha, F3 no PDV, `Ctrl+K`; sem fiado.
 
-**Próximo passo:** o Andrey revisa a Fase 7. Depois, apresentar o plano da Fase 8 (Painel inicial), que reaproveita os services dos relatórios.
+**Próximo passo:** o Andrey revisa a Fase 8 e os campos/cadastros. Depois, apresentar o plano da Fase 9 (Polimento e produção).
 **Pendências/observações:**
 - Com mais dados (Postgres em produção), medir os relatórios de novo; se algum passar de 1 s, avaliar índices (explicar antes de criar).
 - **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).

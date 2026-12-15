@@ -13,7 +13,15 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView, TemplateView, UpdateView
 
-from .forms import ConfiguracaoForm, InputCodigoBarras, InputMoeda, LoginForm, PinForm
+from .forms import (
+    ConfiguracaoForm,
+    InputArquivo,
+    InputCodigoBarras,
+    InputMoeda,
+    InputProduto,
+    LoginForm,
+    PinForm,
+)
 from .mixins import AdminRequiredMixin, FiltroPeriodoMixin, PageTitleMixin
 from .models import Configuracao, Usuario
 
@@ -160,6 +168,8 @@ class StyleguideView(AdminRequiredMixin, PageTitleMixin, FiltroPeriodoMixin, Tem
             campo_codigo=InputCodigoBarras(
                 attrs={"id": "ex-codigo", "placeholder": "Bipe ou digite e aperte Enter"}
             ).render("codigo", ""),
+            campo_produto=InputProduto(attrs={"id": "ex-produto"}).render("produto", ""),
+            campo_arquivo=InputArquivo(attrs={"id": "ex-arquivo"}).render("anexo", None),
             seletor_cor=SeletorCor(choices=cores).render("cor", "verde", attrs={"id": "ex-cor"}),
             **kwargs,
         )

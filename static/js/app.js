@@ -50,6 +50,30 @@
     },
   };
 
+  // ------------------------------------------------------------ máscaras (só dígitos)
+  function aplicarPadrao(digitos, padrao) {
+    let saida = "";
+    let i = 0;
+    for (const c of padrao) {
+      if (i >= digitos.length) break;
+      saida += c === "9" ? digitos[i++] : c;
+    }
+    return saida;
+  }
+
+  const MASCARAS = {
+    telefone(d) {
+      d = d.slice(0, 11);
+      if (d.length <= 2) return d.length ? `(${d}` : "";
+      return aplicarPadrao(d, d.length === 11 ? "(99) 99999-9999" : "(99) 9999-9999");
+    },
+    cpf: (d) => aplicarPadrao(d.slice(0, 11), "999.999.999-99"),
+    documento: (d) =>
+      d.length <= 11
+        ? aplicarPadrao(d, "999.999.999-99")
+        : aplicarPadrao(d.slice(0, 14), "99.999.999/9999-99"),
+  };
+
   // ------------------------------------------------------------ Alpine
   document.addEventListener("alpine:init", () => {
     const Alpine = window.Alpine;
@@ -154,6 +178,18 @@
         proximo.focus();
       },
     }));
+
+    // Máscara de digitação: x-mascara="telefone" | "cpf" | "documento" (CPF ou CNPJ).
+    // Só formata o que aparece; quem valida e normaliza é o servidor.
+    Alpine.directive("mascara", (el, { expression }) => {
+      const aplicar = () => {
+        const fim = el.selectionStart === el.value.length;
+        el.value = MASCARAS[expression](el.value.replace(/\D/g, ""));
+        if (fim) el.setSelectionRange(el.value.length, el.value.length);
+      };
+      if (el.value) el.value = MASCARAS[expression](el.value.replace(/\D/g, ""));
+      el.addEventListener("input", aplicar);
+    });
 
     Alpine.data("campoMoeda", (inicial) => ({
       centavos: centavosDeDecimal(inicial),

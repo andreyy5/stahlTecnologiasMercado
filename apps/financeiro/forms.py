@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django import forms
 
-from apps.core.forms import InputMoeda, InputPercentual
+from apps.core.forms import InputArquivo, InputMoeda, InputPercentual
 from apps.estoque.models import Fornecedor
 
 from .models import CategoriaDespesa, Despesa, FormaPagamento, MovimentoCaixa, TaxaCartao
@@ -155,8 +155,10 @@ class DespesaForm(forms.ModelForm):
             "descricao": forms.TextInput(attrs={"placeholder": "Ex.: Conta de energia"}),
             "valor": InputMoeda(),
             "vencimento": DATA,
-            "observacao": forms.Textarea(attrs={"rows": 2}),
-            "anexo": forms.ClearableFileInput(attrs={"accept": ".pdf,image/*"}),
+            "observacao": forms.Textarea(
+                attrs={"rows": 2, "placeholder": "Ex.: código de barras do boleto, nº do pedido"}
+            ),
+            "anexo": InputArquivo(attrs={"accept": ".pdf,image/*"}),
         }
 
     def __init__(self, *args, **kwargs):

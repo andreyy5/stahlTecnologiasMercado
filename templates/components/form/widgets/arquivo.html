@@ -1,0 +1,26 @@
+{# Anexo (InputArquivo): área para tocar/arrastar, nome do arquivo escolhido e o atual com opção de remover. #}
+<div x-data="{ nome: '', arrastando: false }" class="space-y-2">
+  <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-campo px-4 py-3 transition-colors duration-150 hover:border-primary hover:bg-surface-2 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+         :class="arrastando && 'border-primary bg-primary-soft'"
+         @dragover.prevent="arrastando = true" @dragleave="arrastando = false"
+         @drop.prevent="arrastando = false; if ($event.dataTransfer.files.length) { $refs.arquivo.files = $event.dataTransfer.files; nome = $refs.arquivo.files[0].name }">
+    <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary" aria-hidden="true">{% icon "paperclip" classe="size-5" %}</span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-sm font-medium" x-text="nome || 'Escolher arquivo'">Escolher arquivo</span>
+      <span class="block text-xs text-muted" x-text="nome ? 'Toque para trocar' : 'Toque aqui ou arraste o arquivo'">Toque aqui ou arraste o arquivo</span>
+    </span>
+    <input type="{{ widget.type }}" name="{{ widget.name }}" x-ref="arquivo" class="sr-only"
+           @change="nome = $event.target.files.length ? $event.target.files[0].name : ''"{% include "django/forms/widgets/attrs.html" %}>
+  </label>
+  {% if widget.is_initial %}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      <a href="{{ widget.value.url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-primary hover:underline">{% icon "file-text" classe="size-3.5" %}Ver anexo atual</a>
+      {% if not widget.required %}
+        <label class="flex cursor-pointer items-center gap-2 text-muted">
+          <input type="checkbox" class="caixa-selecao" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+          Remover o anexo
+        </label>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

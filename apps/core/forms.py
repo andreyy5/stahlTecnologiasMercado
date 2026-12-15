@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.forms.renderers import TemplatesSetting
+from django.urls import reverse_lazy
 
 from .models import Configuracao
 
@@ -44,6 +45,12 @@ class InputImagem(forms.ClearableFileInput):
 
     def __init__(self, attrs=None):
         super().__init__({"accept": "image/*", **(attrs or {})})
+
+
+class InputArquivo(forms.ClearableFileInput):
+    """Anexo (PDF ou foto): área de toque/arrastar com o nome do arquivo escolhido."""
+
+    template_name = "components/form/widgets/arquivo.html"
 
 
 class InputQuantidade(forms.TextInput):
@@ -126,6 +133,24 @@ class InputCodigoBarras(forms.TextInput):
             "enterkeyhint": "search",
         }
         super().__init__({**padrao, **(attrs or {})})
+
+
+class InputProduto(InputCodigoBarras):
+    """Campo de produto: o mesmo leitor (USB, câmera, "3*código") com sugestões enquanto
+    se digita. Escolher uma sugestão põe o código do produto no campo e dispara
+    `codigo-lido`, então o servidor recebe sempre um código exato (sem ambiguidade de nome).
+    """
+
+    template_name = "components/form/widgets/produto.html"
+
+    def __init__(self, attrs=None):
+        padrao = {"inputmode": "search", "placeholder": "Bipe o código ou digite o nome"}
+        super().__init__({**padrao, **(attrs or {})})
+
+    def get_context(self, name, value, attrs):
+        contexto = super().get_context(name, value, attrs)
+        contexto["url_busca"] = reverse_lazy("catalogo:produto_buscar")
+        return contexto
 
 
 class InputPercentual(forms.NumberInput):

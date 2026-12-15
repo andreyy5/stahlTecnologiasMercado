@@ -1,42 +1,50 @@
 {% extends "base.html" %}
-{# Painel provisório (Fase 0). Os cards de indicadores chegam na Fase 8. #}
+{# Painel inicial (Fase 8). Cada card é um parcial em painel/cards/. O operador recebe uma versão sem custo, margem, lucro e contas. #}
+
+{% block scripts %}
+{% if graficos %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endif %}
+{% endblock %}
 
 {% block conteudo %}
-<div class="space-y-8">
+<div class="space-y-6">
   <section>
     <p class="text-sm text-muted">{{ hoje|date:"l, j \d\e F \d\e Y"|lower|capfirst }}</p>
-    <h2 class="mt-1 text-3xl font-semibold tracking-tight">{{ saudacao }}, {{ user.first_name|default:user.username }}.</h2>
-    <p class="mt-2 text-muted">Bem-vindo ao sistema do {{ configuracao.nome_fantasia }}.</p>
+    <h2 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{{ saudacao }}, {{ user.first_name|default:user.username }}.</h2>
   </section>
 
-  {% componente "card" corpo_classe="px-6" %}
-    {% include "components/empty_state.html" with icone="layout-dashboard" titulo="O painel ganha vida com as vendas" texto="Assim que o caixa começar a registrar vendas, aqui vão aparecer o faturamento do dia, os produtos mais vendidos, os melhores clientes e os alertas do estoque." %}
-  {% endcomponente %}
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    {% include "painel/cards/hoje.html" with d=p.dia %}
+    {% include "painel/cards/caixa.html" %}
 
-  {% if user.is_admin %}
-    <section>
-      <h3 class="mb-3 text-sm font-medium text-muted">Enquanto isso</h3>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <a href="{% url 'core:configuracoes' %}" class="card group flex items-center gap-4 p-5 transition-colors duration-150 hover:bg-surface-2">
-          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon "store" %}</span>
-          <span class="min-w-0 flex-1">
-            <span class="block font-medium">Configurar a loja</span>
-            <span class="block text-sm text-muted">Nome, contato, rodapé do cupom e limites.</span>
-          </span>
-          {% icon "chevron-right" classe="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" %}
-        </a>
-        {% if user.is_superuser %}
-          <a href="{% url 'admin:core_usuario_changelist' %}" class="card group flex items-center gap-4 p-5 transition-colors duration-150 hover:bg-surface-2">
-            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">{% icon "users" %}</span>
-            <span class="min-w-0 flex-1">
-              <span class="block font-medium">Cadastrar quem usa o caixa</span>
-              <span class="block text-sm text-muted">Usuários, papéis e PIN de autorização.</span>
-            </span>
-            {% icon "chevron-right" classe="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" %}
-          </a>
-        {% endif %}
-      </div>
-    </section>
-  {% endif %}
+    {% if p.tem_vendas %}
+      {% include "painel/cards/alertas.html" %}
+      {% include "painel/cards/dica.html" %}
+      {% include "painel/cards/mais_vendidos.html" with m=p.mais_vendidos %}
+
+      {% if p.admin %}
+        {% include "painel/cards/previsao.html" with prev=p.previsao %}
+        {% include "painel/cards/lucro.html" with l=p.lucro %}
+        {% include "painel/cards/clientes.html" with titulo="Clientes que mais compram" icone="repeat" clientes=p.top_frequencia por="frequencia" %}
+        {% include "painel/cards/clientes.html" with titulo="Clientes de maior valor" icone="crown" clientes=p.top_valor por="valor" %}
+        {% include "painel/cards/formas.html" %}
+        {% include "painel/cards/contas.html" with c=p.contas %}
+        {% include "painel/cards/calor.html" with classe="md:col-span-2 xl:col-span-3" %}
+      {% else %}
+        {% include "painel/cards/clientes.html" with titulo="Clientes que mais compram" icone="repeat" clientes=p.top_frequencia por="frequencia" %}
+        {% include "painel/cards/calor.html" with classe="md:col-span-2" %}
+      {% endif %}
+    {% else %}
+      {% include "painel/cards/alertas.html" %}
+      {% componente "card" classe="md:col-span-2 xl:col-span-3" corpo_classe="px-6" %}
+        {% include "components/empty_state.html" with icone="layout-dashboard" titulo="O painel ganha vida com as vendas" texto="Assim que o caixa começar a registrar vendas, aqui vão aparecer os produtos mais vendidos, os melhores clientes, os horários de pico e a previsão do mês." %}
+      {% endcomponente %}
+    {% endif %}
+  </div>
+
+  {% if graficos.formas %}{{ graficos.formas|json_script:"dados-formas" }}{% endif %}
+  {% if graficos.calor %}{{ graficos.calor|json_script:"dados-calor" }}{% endif %}
 </div>
 {% endblock %}

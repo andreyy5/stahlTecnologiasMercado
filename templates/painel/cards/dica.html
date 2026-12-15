@@ -1,0 +1,11 @@
+{# Dica do dia (por regra, sem IA). #}
+{% componente "card" titulo="Dica do dia" icone="lightbulb" %}
+  {% if p.dica %}
+    <p class="text-sm leading-relaxed">{{ p.dica.texto }}</p>
+    {% if p.dica.url %}
+      <a href="{{ p.dica.url }}" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">{{ p.dica.rotulo_url }}{% icon "arrow-right" classe="size-4" %}</a>
+    {% endif %}
+  {% else %}
+    <p class="text-sm text-muted">Com algumas semanas de vendas, aparecem aqui dicas sobre dias fortes, horários de pico e produtos que vão acabar.</p>
+  {% endif %}
+{% endcomponente %}

@@ -1,3 +1,26 @@
-{% extends "estoque/form_simples.html" %}
-{% block voltar %}{% url 'estoque:fornecedor_lista' %}{% endblock %}
-{% block botao %}{% if object %}Salvar{% else %}Cadastrar fornecedor{% endif %}{% endblock %}
+{% extends "base.html" %}
+
+{% block conteudo %}
+<form method="post" class="mx-auto max-w-3xl space-y-6" novalidate x-data="{ enviando: false }" @submit="enviando = true">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
+  {% elif form.errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Revise os campos destacados" %}
+  {% endif %}
+
+  {% componente "card" titulo="Fornecedor" subtitulo="Quem vende a mercadoria para a loja" icone="building-2" %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">{{ form.nome.as_field_group }}</div>
+      {{ form.telefone.as_field_group }}
+      {{ form.documento.as_field_group }}
+      <div class="sm:col-span-2">{{ form.observacoes.as_field_group }}</div>
+      {% if form.ativo %}<div class="sm:col-span-2">{{ form.ativo.as_field_group }}</div>{% endif %}
+    </div>
+  {% endcomponente %}
+
+  {% url 'estoque:fornecedor_lista' as voltar_url %}
+  {% include "components/form_acoes.html" with voltar_url=voltar_url rotulo=object|yesno:"Salvar,Cadastrar fornecedor" %}
+</form>
+{% endblock %}
