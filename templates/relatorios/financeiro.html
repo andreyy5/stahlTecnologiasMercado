@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "relatorios/parciais/topo.html" %}
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    {% include "components/kpi.html" with rotulo="Receita líquida" valor=r.dre.receita_liquida|moeda variacao=r.variacoes.receita_liquida legenda=comparacao icone="banknote" %}
+    {% include "components/kpi.html" with rotulo="Lucro bruto" valor=r.dre.lucro_bruto|moeda variacao=r.variacoes.lucro_bruto legenda=comparacao icone="trending-up" %}
+    {% include "components/kpi.html" with rotulo="Despesas" valor=r.dre.total_despesas|moeda variacao=r.variacoes.despesas legenda=comparacao icone="receipt" inverter=True %}
+    {% include "components/kpi.html" with rotulo="Resultado" valor=r.dre.resultado|moeda variacao=r.variacoes.resultado legenda=comparacao icone="scale" %}
+  </div>
+
+  <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
+    {% componente "card" titulo="DRE simplificada" icone="scale" subtitulo="O que sobrou depois de pagar tudo" classe="lg:col-span-3" corpo_classe="" %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Linha</th>
+              <th scope="col" class="num">Valor</th>
+              <th scope="col" class="num max-sm:hidden">% receita</th>
+              <th scope="col" class="num max-md:hidden">Anterior</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for linha in r.linhas %}
+              <tr{% if linha.tipo == "total" %} class="font-semibold"{% endif %}>
+                <td class="{% if linha.tipo == 'detalhe' %}pl-10 text-muted{% endif %}">
+                  {% if linha.tipo == "deducao" %}<span class="text-muted" aria-hidden="true">(−) </span>{% elif linha.tipo == "total" and not forloop.first %}<span class="text-muted" aria-hidden="true">(=) </span>{% endif %}{{ linha.rotulo }}
+                </td>
+                <td class="num{% if linha.tipo == 'total' and linha.valor < 0 %} text-danger{% endif %}{% if linha.tipo == 'detalhe' %} text-muted{% endif %}">
+                  {% if linha.tipo == "total" %}{% if linha.valor < 0 %}{% icon "triangle-alert" classe="mr-1 inline size-3.5" %}{% endif %}{{ linha.valor|moeda }}{% elif linha.valor < 0 %}+{{ linha.valor|absoluto|moeda }}{% elif linha.valor %}−{{ linha.valor|moeda }}{% else %}—{% endif %}
+                </td>
+                <td class="num max-sm:hidden text-muted">{% if linha.valor %}{{ linha.sobre_receita|percentual }}{% endif %}</td>
+                <td class="num max-md:hidden text-muted">{% if linha.anterior is not None %}{% if linha.tipo == "total" %}{{ linha.anterior|moeda }}{% elif linha.anterior < 0 %}+{{ linha.anterior|absoluto|moeda }}{% elif linha.anterior %}−{{ linha.anterior|moeda }}{% else %}—{% endif %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="border-t border-border px-5 py-3 text-xs text-muted">
+        Despesas pelo vencimento (pagas ou não). A conta de compra de mercadoria não entra como despesa: ela vira custo quando o produto é vendido.
+        {% if r.dre.margem_bruta is not None %}Margem bruta {{ r.dre.margem_bruta|percentual }} · margem líquida {{ r.dre.margem_liquida|percentual }}.{% endif %}
+      </p>
+    {% endcomponente %}
+
+    {{ graficos.despesas|json_script:"dados-despesas" }}
+    {% componente "card" titulo="Despesas por categoria" icone="chart-column" classe="lg:col-span-2" %}
+      {% if r.dre.despesas %}
+        <div data-grafico="barras" data-dados="dados-despesas" role="img" aria-label="Despesas por categoria. Os valores estão na DRE ao lado."></div>
+      {% else %}
+        <p class="py-6 text-sm text-muted">Nenhuma despesa com vencimento no período.</p>
+      {% endif %}
+    {% endcomponente %}
+  </div>
+
+  {{ graficos.evolucao|json_script:"dados-evolucao" }}
+  {% componente "card" titulo="Evolução mês a mês" icone="chart-line" subtitulo="Últimos 12 meses" %}
+    <div data-grafico="evolucao" data-dados="dados-evolucao" class="min-h-72" role="img" aria-label="Receita líquida, lucro bruto, despesas e resultado dos últimos 12 meses. Os valores estão no arquivo exportado."></div>
+  {% endcomponente %}
+
+  {% componente "card" titulo="Fechamentos de caixa" icone="wallet" corpo_classe="" %}
+    {% slot "acoes" %}
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular">
+        <span>Quebras <strong{% if r.fechamentos.quebras %} class="text-danger"{% endif %}>{% if r.fechamentos.quebras %}−{% endif %}{{ r.fechamentos.quebras|moeda }}</strong></span>
+        <span>Sobras <strong>{{ r.fechamentos.sobras|moeda }}</strong></span>
+      </div>
+    {% endslot %}
+    {% if r.fechamentos.sessoes %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Caixa</th>
+              <th scope="col">Operador</th>
+              <th scope="col" class="max-sm:hidden">Fechado em</th>
+              <th scope="col" class="num">Diferença</th>
+              <th scope="col" class="max-md:hidden">Observação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sessao in r.fechamentos.sessoes %}
+              <tr>
+                <td><a href="{% url 'financeiro:caixa_detalhe' sessao.pk %}" class="font-medium hover:text-primary">nº {{ sessao.pk }}</a></td>
+                <td>{{ sessao.operador }}</td>
+                <td class="max-sm:hidden tabular text-muted">{{ sessao.fechado_em|date:"d/m/Y H:i" }}</td>
+                <td class="num{% if sessao.diferenca < 0 %} text-danger{% elif sessao.diferenca > 0 %} text-success{% endif %}">
+                  {% if sessao.diferenca < 0 %}Faltou {{ sessao.diferenca|absoluto|moeda }}{% elif sessao.diferenca > 0 %}Sobrou {{ sessao.diferenca|moeda }}{% else %}Bateu{% endif %}
+                </td>
+                <td class="max-md:hidden max-w-72 truncate text-muted">{{ sessao.observacao|default:"" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nenhum caixa fechado no período.</p>
+    {% endif %}
+  {% endcomponente %}
+</div>
+{% endblock %}

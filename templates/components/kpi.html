@@ -4,12 +4,12 @@ Card de KPI.
   legenda (ex.: "vs. semana passada"), icone, serie (lista de números para o sparkline),
   inverter (True quando subir é ruim, ex.: despesas), classe
 {% endcomment %}
-<div class="card flex flex-col p-5{% if classe %} {{ classe }}{% endif %}">
+<div class="card @container flex flex-col p-4 sm:p-5{% if classe %} {{ classe }}{% endif %}">
   <div class="flex items-center justify-between gap-2">
     <p class="truncate text-sm font-medium text-muted">{{ rotulo }}</p>
     {% if icone %}<span class="text-muted">{% icon icone classe="size-4" %}</span>{% endif %}
   </div>
-  <p class="mt-2 text-2xl font-semibold tracking-tight tabular">{{ valor }}</p>
+  <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ valor }}</p>
   <div class="mt-auto flex items-end justify-between gap-3 pt-3">
     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       {% if variacao is not None %}

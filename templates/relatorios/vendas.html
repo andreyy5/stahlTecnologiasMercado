@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "relatorios/parciais/topo.html" %}
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+    {% include "components/kpi.html" with rotulo="Faturamento" valor=r.resumo.bruto|moeda variacao=r.variacoes.bruto legenda=comparacao icone="banknote" %}
+    {% include "components/kpi.html" with rotulo="Taxas de cartão" valor=r.resumo.taxas|moeda variacao=r.variacoes.taxas legenda=comparacao icone="credit-card" inverter=True %}
+    {% include "components/kpi.html" with rotulo="Líquido" valor=r.resumo.liquido|moeda variacao=r.variacoes.liquido legenda=comparacao icone="wallet" %}
+    {% include "components/kpi.html" with rotulo="Vendas" valor=r.resumo.n_vendas|numero variacao=r.variacoes.n_vendas legenda=comparacao icone="receipt-text" %}
+    {% include "components/kpi.html" with rotulo="Ticket médio" valor=r.resumo.ticket_medio|moeda variacao=r.variacoes.ticket_medio legenda=comparacao icone="shopping-basket" %}
+    {% include "components/kpi.html" with rotulo="Itens por venda" valor=r.resumo.itens_por_venda|numero:1 variacao=r.variacoes.itens_por_venda legenda=comparacao icone="layers" %}
+  </div>
+
+  {% if not r.resumo.n_vendas %}
+    {% include "components/empty_state.html" with icone="receipt-text" titulo="Nenhuma venda neste período" texto="Escolha outro período no filtro acima." %}
+  {% else %}
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+      {% componente "card" titulo="Faturamento" icone="chart-column" classe="lg:col-span-2" %}
+        <div data-grafico="serie" data-dados="dados-serie" class="min-h-72" role="img" aria-label="Faturamento ao longo do período. Os valores estão no arquivo exportado."></div>
+      {% endcomponente %}
+      {% componente "card" titulo="Formas de pagamento" icone="chart-pie" corpo_classe="" %}
+        <div data-grafico="rosca" data-dados="dados-formas" class="min-h-64 px-3 pt-3" role="img" aria-label="Participação de cada forma de pagamento. Os valores estão na tabela abaixo."></div>
+        <div class="overflow-x-auto">
+          <table class="tabela">
+            <thead><tr><th scope="col">Forma</th><th scope="col" class="num">Valor</th><th scope="col" class="num">%</th></tr></thead>
+            <tbody>
+              {% for forma in r.formas %}
+                <tr>
+                  <td>{{ forma.nome }}{% if forma.taxas %}<span class="block text-xs text-muted tabular">taxa {{ forma.taxas|moeda }}</span>{% endif %}</td>
+                  <td class="num">{{ forma.valor|moeda }}</td>
+                  <td class="num">{{ forma.participacao|percentual }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endcomponente %}
+    </div>
+    {{ graficos.serie|json_script:"dados-serie" }}
+    {{ graficos.formas|json_script:"dados-formas" }}
+    {{ graficos.calor|json_script:"dados-calor" }}
+
+    {% componente "card" titulo="Horários de pico" icone="flame" subtitulo="Número de vendas por dia da semana e hora" %}
+      {% if r.calor.pico %}
+        <p class="mb-2 text-sm">Mais movimento: <strong>{{ r.calor.pico.0 }} às {{ r.calor.pico.1 }}h</strong> ({{ r.calor.maximo }} venda{{ r.calor.maximo|pluralize }} no período). Bom horário para ter mais gente no caixa.</p>
+      {% endif %}
+      <div data-grafico="calor" data-dados="dados-calor" class="min-h-72" role="img" aria-label="Mapa de calor de vendas por dia da semana e hora. Os números estão no arquivo exportado."></div>
+    {% endcomponente %}
+
+    {% componente "card" titulo="Operadores" icone="users" corpo_classe="" %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Operador</th>
+              <th scope="col" class="num">Vendas</th>
+              <th scope="col" class="num">Faturamento</th>
+              <th scope="col" class="num max-sm:hidden">Ticket médio</th>
+              <th scope="col" class="num max-sm:hidden">Descontos</th>
+              <th scope="col" class="num">Canceladas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for op in r.operadores %}
+              <tr>
+                <td class="font-medium">{{ op.nome }}</td>
+                <td class="num">{{ op.n_vendas|numero }}</td>
+                <td class="num">{{ op.bruto|moeda }}</td>
+                <td class="num max-sm:hidden">{{ op.ticket_medio|moeda }}</td>
+                <td class="num max-sm:hidden">{% if op.descontos %}{{ op.descontos|moeda }}{% else %}—{% endif %}</td>
+                <td class="num">{% if op.n_canceladas %}{{ op.n_canceladas }}{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endcomponente %}
+  {% endif %}
+
+  <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+    {% componente "card" titulo="Cancelamentos" icone="circle-x" subtitulo=r.resumo.n_canceladas|stringformat:"d"|add:" no período" corpo_classe="" %}
+      {% if r.canceladas %}
+        <ul class="divide-y divide-border">
+          {% for venda in r.canceladas|slice:":10" %}
+            <li>
+              <a href="{% url 'vendas:venda_detalhe' venda.pk %}" class="flex items-start gap-3 px-5 py-3 text-sm hover:bg-surface-2">
+                <span class="min-w-0 flex-1">
+                  <span class="block font-medium">Venda nº {{ venda.numero }} · <span class="tabular">{{ venda.total|moeda }}</span></span>
+                  <span class="block truncate text-muted">{{ venda.motivo_cancelamento|default:"Sem motivo" }}</span>
+                </span>
+                <span class="shrink-0 text-right text-xs text-muted">{{ venda.cancelada_por|default:"" }}<br><span class="tabular">{{ venda.cancelada_em|date:"d/m H:i" }}</span></span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if r.canceladas|length > 10 %}<p class="border-t border-border px-5 py-3 text-xs text-muted">Mostrando 10. As demais (até 50) saem no Exportar.</p>{% endif %}
+      {% else %}
+        <p class="px-5 py-6 text-sm text-muted">Nenhuma venda cancelada no período.</p>
+      {% endif %}
+    {% endcomponente %}
+
+    {% with total_descontos=r.resumo.descontos|moeda %}{% componente "card" titulo="Descontos" icone="badge-percent" subtitulo="Total "|add:total_descontos corpo_classe="" %}
+      {% if r.com_desconto %}
+        <ul class="divide-y divide-border">
+          {% for venda in r.com_desconto|slice:":10" %}
+            <li>
+              <a href="{% url 'vendas:venda_detalhe' venda.pk %}" class="flex items-start gap-3 px-5 py-3 text-sm hover:bg-surface-2">
+                <span class="min-w-0 flex-1">
+                  <span class="block font-medium">Venda nº {{ venda.numero }} · <span class="tabular">−{{ venda.desconto|moeda }}</span></span>
+                  <span class="block truncate text-muted">{{ venda.operador }}{% if venda.desconto_autorizado_por %} · autorizado por {{ venda.desconto_autorizado_por }}{% endif %}</span>
+                </span>
+                <span class="shrink-0 text-xs text-muted tabular">{{ venda.finalizada_em|date:"d/m H:i" }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if r.com_desconto|length > 10 %}<p class="border-t border-border px-5 py-3 text-xs text-muted">Mostrando 10. As demais (até 50) saem no Exportar.</p>{% endif %}
+      {% else %}
+        <p class="px-5 py-6 text-sm text-muted">Nenhum desconto no período.</p>
+      {% endif %}
+    {% endcomponente %}{% endwith %}
+  </div>
+</div>
+{% endblock %}

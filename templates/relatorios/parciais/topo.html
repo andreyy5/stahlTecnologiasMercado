@@ -1,0 +1,16 @@
+{# Topo dos relatórios: abas, exportar/imprimir e o filtro de período. aba, usa_periodo #}
+<h1 class="hidden text-xl font-semibold print:block">
+  {{ page_title }}{% if usa_periodo %} · {{ periodo.inicio|date:"d/m/Y" }}{% if periodo.inicio != periodo.fim %} a {{ periodo.fim|date:"d/m/Y" }}{% endif %}{% endif %}
+</h1>
+<div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
+  <nav class="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" aria-label="Relatórios">
+    {% for chave, rotulo, icone in abas_relatorios %}
+      <a href="{% url 'relatorios:'|add:chave %}" class="chip shrink-0{% if aba == chave %} ativo" aria-current="page{% endif %}">{% icon icone classe="size-3.5" %}{{ rotulo }}</a>
+    {% endfor %}
+  </nav>
+  <div class="flex gap-2">
+    <a href="{% url_com_params exportar='csv' %}" class="btn btn-secundario btn-sm" download>{% icon "download" %}Exportar</a>
+    <button type="button" class="btn btn-secundario btn-sm" onclick="window.print()">{% icon "printer" %}Imprimir / PDF</button>
+  </div>
+</div>
+{% if usa_periodo %}<div class="print:hidden">{% include "components/filtro_periodo.html" %}</div>{% endif %}

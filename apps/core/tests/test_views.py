@@ -56,7 +56,7 @@ class TestPainel:
     def test_menu_do_admin(self, cliente_admin):
         texto = cliente_admin.get(reverse("painel:inicio")).text
         assert 'href="/configuracoes/"' in texto
-        assert "Em breve" in texto  # módulos das próximas fases
+        assert 'href="/relatorios/"' in texto
 
     def test_tema_do_usuario_vai_no_html(self, client, operador):
         operador.tema_preferido = Usuario.Tema.ESCURO

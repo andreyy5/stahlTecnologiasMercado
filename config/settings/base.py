@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.financeiro",
     "apps.clientes",
     "apps.vendas",
+    "apps.relatorios",
     "apps.painel",
 ]
 

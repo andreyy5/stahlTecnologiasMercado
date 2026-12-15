@@ -7,7 +7,7 @@
 <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-card">Pular para o conteúdo</a>
 
 {# Menu lateral (a partir de lg) #}
-<aside class="fixed inset-y-0 left-0 z-30 hidden w-62 flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex menu-recolhido:w-18"
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-62 print:hidden flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex menu-recolhido:w-18"
        aria-label="Menu principal">
   {% include "partials/menu_lateral.html" with drawer=False %}
 </aside>
@@ -19,7 +19,7 @@
   </div>
 </dialog>
 
-<div class="min-h-dvh transition-[padding] duration-200 lg:pl-62 lg:menu-recolhido:pl-18">
+<div class="min-h-dvh transition-[padding] duration-200 lg:pl-62 lg:menu-recolhido:pl-18 print:pl-0!">
   {% include "partials/topo.html" %}
   <main id="conteudo" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     {% block conteudo %}{% endblock %}

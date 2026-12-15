@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}
+
+{% block conteudo %}
+{% with p=r.previsao e=r.equilibrio %}
+<div class="space-y-5">
+  {% include "relatorios/parciais/topo.html" %}
+
+  <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+    {% componente "card" titulo="Previsão do mês" icone="telescope" subtitulo=p.mes.inicio|date:"F \d\e Y"|capfirst classe="lg:col-span-2" %}
+      {% if p.disponivel %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <p class="text-sm text-muted">Realizado até hoje</p>
+            <p class="mt-1 text-2xl font-semibold tabular">{{ p.realizado|moeda }}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <p class="text-sm text-muted">O mês deve fechar em</p>
+            <p class="mt-1 text-3xl font-semibold tabular text-primary">{{ p.esperado|moeda }}</p>
+            <p class="mt-1 text-sm tabular text-muted">Entre {{ p.pessimista|moeda }} (semanas fracas) e {{ p.otimista|moeda }} (semanas fortes)</p>
+          </div>
+        </div>
+        {% if p.meta %}
+          <div class="mt-4">
+            <div class="flex items-baseline justify-between gap-2 text-sm">
+              <span>Meta do mês <strong class="tabular">{{ p.meta|moeda }}</strong></span>
+              <span class="tabular {% if p.meta_pct >= 100 %}text-success{% else %}text-warning{% endif %}">{% if p.meta_pct >= 100 %}{% icon "circle-check" classe="mr-1 inline size-3.5" %}Deve bater{% else %}{% icon "triangle-alert" classe="mr-1 inline size-3.5" %}Deve ficar em{% endif %} {{ p.meta_pct|percentual }}</span>
+            </div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.meta_pct|floatformat:0 }}" aria-label="Previsão em relação à meta">
+              <div class="h-full rounded-full {% if p.meta_pct >= 100 %}bg-success{% else %}bg-warning{% endif %}" style="width: {% if p.meta_pct > 100 %}100{% else %}{{ p.meta_pct|floatformat:0 }}{% endif %}%"></div>
+            </div>
+          </div>
+        {% endif %}
+        {{ graficos.previsao|json_script:"dados-previsao" }}
+        <div data-grafico="previsao" data-dados="dados-previsao" class="mt-4 min-h-72" role="img" aria-label="Vendas de cada dia do mês: realizadas até hoje e esperadas para os dias que faltam."></div>
+        <p class="mt-2 text-xs text-muted">
+          Dias que faltam: média do mesmo dia da semana nas últimas {{ p.semanas_base }} semanas
+          ({% for dia, valor in p.media_por_dia_semana %}{{ dia }} {{ valor|moeda }}{% if not forloop.last %} · {% endif %}{% endfor %}).
+        </p>
+      {% else %}
+        <p class="py-4 text-sm text-muted">Ainda não há histórico suficiente: a previsão precisa de pelo menos 2 semanas de vendas. Realizado no mês até agora: <strong class="tabular">{{ p.realizado|moeda }}</strong>.</p>
+      {% endif %}
+    {% endcomponente %}
+
+    {% componente "card" titulo="Ponto de equilíbrio" icone="scale" subtitulo="Quanto vender no mês para pagar as despesas fixas" %}
+      {% if e.valor is not None %}
+        <p class="text-3xl font-semibold tabular">{{ e.valor|moeda }}</p>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ e.atingido_pct|floatformat:0 }}" aria-label="Quanto do ponto de equilíbrio já foi vendido">
+          <div class="h-full rounded-full {% if e.falta %}bg-primary{% else %}bg-success{% endif %}" style="width: {% if e.atingido_pct > 100 %}100{% else %}{{ e.atingido_pct|floatformat:0 }}{% endif %}%"></div>
+        </div>
+        <p class="mt-2 text-sm">
+          {% if e.falta %}Faltam <strong class="tabular">{{ e.falta|moeda }}</strong> ({{ e.atingido_pct|percentual }} já vendido).
+          {% else %}<span class="text-success">{% icon "circle-check" classe="mr-1 inline size-4" %}Atingido:</span> daqui para frente, o lucro bruto vira resultado.{% endif %}
+        </p>
+        <dl class="mt-4 space-y-1.5 text-sm">
+          <div class="flex justify-between gap-2"><dt class="text-muted">Despesas fixas do mês</dt><dd class="tabular">{{ e.despesas_fixas|moeda }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-muted">Margem média (90 dias)</dt><dd class="tabular">{{ e.margem|percentual }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-muted">Vendido no mês</dt><dd class="tabular">{{ e.vendido|moeda }}</dd></div>
+        </dl>
+      {% elif not e.despesas_fixas %}
+        <p class="text-sm text-muted">Lance as despesas fixas do mês (aluguel, energia…) em <a href="{% url 'financeiro:despesa_lista' %}" class="text-primary">Despesas</a> para ver o ponto de equilíbrio.</p>
+      {% else %}
+        <p class="text-sm text-muted">Sem vendas nos últimos 90 dias para calcular a margem.</p>
+      {% endif %}
+    {% endcomponente %}
+  </div>
+
+  {% componente "card" titulo="Sugestão de compra" icone="shopping-cart" subtitulo="Para ter estoque para os próximos dias, no ritmo dos últimos 30 dias (nunca abaixo do mínimo)" corpo_classe="" %}
+    {% slot "acoes" %}
+      <div class="flex gap-1 print:hidden" role="group" aria-label="Estoque para quantos dias">
+        {% for dias in opcoes_alvo %}
+          <a href="{% url_com_params alvo=dias %}" class="chip{% if r.dias_alvo == dias %} ativo" aria-current="true{% endif %}">{{ dias }} dias</a>
+        {% endfor %}
+      </div>
+    {% endslot %}
+    {% if r.sugestoes %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Produto</th>
+              <th scope="col" class="num">Estoque</th>
+              <th scope="col" class="num max-sm:hidden">Dura</th>
+              <th scope="col" class="num">Comprar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in r.sugestoes %}
+              <tr>
+                <td class="max-w-64 truncate"><a href="{% url 'estoque:kardex' item.produto.pk %}" class="font-medium hover:text-primary">{{ item.produto.nome }}</a></td>
+                <td class="num">{{ item.produto.estoque_atual|quantidade }}</td>
+                <td class="num max-sm:hidden">{% if item.cobertura.esgotado %}<span class="text-danger">Acabou</span>{% else %}{{ item.cobertura.dias|numero:0 }} dias{% endif %}</td>
+                <td class="num font-semibold">{{ item.quantidade|quantidade }} {{ item.produto.unidade }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap gap-2 border-t border-border px-5 py-3 print:hidden" x-data>
+        <textarea x-ref="texto" class="sr-only" tabindex="-1" aria-hidden="true" readonly>{{ r.texto_compra }}</textarea>
+        <a href="https://wa.me/?text={{ r.texto_compra|urlencode }}" target="_blank" rel="noopener" class="btn btn-primario btn-sm">{% icon "message-circle" %}Mandar no WhatsApp</a>
+        <button type="button" class="btn btn-secundario btn-sm"
+                @click="navigator.clipboard.writeText($refs.texto.value).then(() => Stahl.toast('Lista copiada.', 'sucesso'), () => Stahl.toast('Não deu para copiar. Use o botão do WhatsApp.', 'erro'))">{% icon "copy" %}Copiar lista</button>
+      </div>
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nada para comprar agora: o estoque cobre os próximos {{ r.dias_alvo }} dias.</p>
+    {% endif %}
+  {% endcomponente %}
+
+  {% componente "card" titulo="Previsão de ruptura" icone="hourglass" subtitulo="Quando cada produto acaba, no ritmo dos últimos 30 dias" corpo_classe="" %}
+    {% if ruptura_tela %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Produto</th>
+              <th scope="col" class="num">Estoque</th>
+              <th scope="col" class="num max-sm:hidden">Vende por dia</th>
+              <th scope="col" class="num">Acaba</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in ruptura_tela %}
+              <tr>
+                <td class="max-w-64 truncate">{{ item.produto.nome }}</td>
+                <td class="num">{{ item.produto.estoque_atual|quantidade }}</td>
+                <td class="num max-sm:hidden">{{ item.media_diaria|quantidade }}</td>
+                <td class="num">
+                  {% if item.esgotado %}<span class="text-danger">{% icon "circle-alert" classe="mr-1 inline size-3.5" %}Já acabou</span>
+                  {% elif item.curta %}<span class="text-warning">{% icon "triangle-alert" classe="mr-1 inline size-3.5" %}~{{ item.dias|numero:0 }} dia{{ item.dias|pluralize }} ({{ item.acaba_em|date:"d/m" }})</span>
+                  {% else %}~{{ item.dias|numero:0 }} dias ({{ item.acaba_em|date:"d/m" }}){% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nenhuma venda nos últimos 30 dias para prever.</p>
+    {% endif %}
+  {% endcomponente %}
+</div>
+{% endwith %}
+{% endblock %}

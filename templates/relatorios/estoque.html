@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "relatorios/parciais/topo.html" %}
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Estoque a custo</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.posicao.a_custo|moeda }}</p>
+      <p class="mt-3 text-xs text-muted">Hoje · {{ r.posicao.n_produtos }} produto{{ r.posicao.n_produtos|pluralize }} com saldo</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Estoque a preço de venda</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.posicao.a_venda|moeda }}</p>
+      <p class="mt-3 text-xs text-muted">Se tudo fosse vendido hoje</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Perdas no período</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.perdas|moeda }}</p>
+      <p class="mt-3 text-xs text-muted">Avaria e vencimento{% if r.perdas_pct is not None %} · {{ r.perdas_pct|percentual }} do faturamento{% endif %}</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Cobertura</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{% if r.cobertura_media is not None %}{{ r.cobertura_media|numero:0 }} dias{% else %}—{% endif %}</p>
+      <p class="mt-3 text-xs text-muted">{% if r.giro is not None %}Giro no período: {{ r.giro|numero:2 }}×{% else %}Sem vendas no período{% endif %}</p>
+    </div>
+  </div>
+
+  {% if r.posicao.n_negativos %}
+    <a href="{% url 'estoque:inicio' %}" class="flex items-center gap-3 rounded-xl border border-danger/35 bg-danger/8 px-4 py-3 text-sm hover:bg-danger/12" role="alert">
+      <span class="text-danger">{% icon "circle-alert" classe="size-5" %}</span>
+      <span class="min-w-0 flex-1"><strong>{{ r.posicao.n_negativos }} produto{{ r.posicao.n_negativos|pluralize }} com estoque negativo</strong> fica{{ r.posicao.n_negativos|pluralize:"m" }} fora dos valores acima. Confira com uma contagem.</span>
+      <span class="font-medium text-primary">Ver</span>
+    </a>
+  {% endif %}
+
+  {{ graficos.posicao|json_script:"dados-posicao" }}
+  <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
+    {% componente "card" titulo="Estoque por categoria (a custo)" icone="warehouse" classe="lg:col-span-3" %}
+      {% if r.posicao.categorias %}
+        <div data-grafico="barras" data-dados="dados-posicao" role="img" aria-label="Valor do estoque a custo por categoria. Os valores estão na tabela ao lado."></div>
+      {% else %}
+        <p class="py-6 text-sm text-muted">Nenhum produto com estoque.</p>
+      {% endif %}
+    {% endcomponente %}
+    {% componente "card" titulo="Posição por categoria" icone="table" classe="lg:col-span-2" corpo_classe="" %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead><tr><th scope="col">Categoria</th><th scope="col" class="num">A custo</th><th scope="col" class="num">A venda</th></tr></thead>
+          <tbody>
+            {% for cat in r.posicao.categorias %}
+              <tr>
+                <td><span class="etiqueta-categoria cat-{{ cat.cor }}">{{ cat.nome }}</span></td>
+                <td class="num">{{ cat.a_custo|moeda }}</td>
+                <td class="num">{{ cat.a_venda|moeda }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">{{ r.posicao.a_custo|moeda }}</td><td class="num">{{ r.posicao.a_venda|moeda }}</td></tr></tfoot>
+        </table>
+      </div>
+    {% endcomponente %}
+  </div>
+
+  {% componente "card" titulo="Entradas e saídas no período" icone="arrow-left-right" corpo_classe="" %}
+    {% if r.movimentos %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Tipo</th>
+              <th scope="col" class="num">Lançamentos</th>
+              <th scope="col" class="num">Quantidade</th>
+              <th scope="col" class="num">Valor a custo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for mov in r.movimentos %}
+              <tr>
+                <td>
+                  <span class="inline-flex items-center gap-1.5">
+                    {% if mov.entrada %}<span class="text-success">{% icon "arrow-down-to-line" classe="size-3.5" %}</span><span class="sr-only">Entrada:</span>{% else %}<span class="text-danger">{% icon "arrow-up-from-line" classe="size-3.5" %}</span><span class="sr-only">Saída:</span>{% endif %}
+                    {{ mov.rotulo }}
+                  </span>
+                </td>
+                <td class="num">{{ mov.n|numero }}</td>
+                <td class="num">{% if mov.quantidade > 0 %}+{% endif %}{{ mov.quantidade|quantidade }}</td>
+                <td class="num">{{ mov.valor|moeda }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nenhum movimento de estoque no período.</p>
+    {% endif %}
+  {% endcomponente %}
+
+  {% componente "card" titulo="Cobertura: quanto tempo o estoque dura" icone="hourglass" subtitulo="No ritmo de vendas dos últimos 30 dias. Os que acabam primeiro vêm antes." corpo_classe="" %}
+    {% slot "acoes" %}<a href="{% url 'relatorios:projecoes' %}" class="btn btn-fantasma btn-sm print:hidden">Sugestão de compra</a>{% endslot %}
+    {% if r.cobertura %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Produto</th>
+              <th scope="col" class="num">Estoque</th>
+              <th scope="col" class="num max-sm:hidden">Vende por dia</th>
+              <th scope="col" class="num">Dura</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in r.cobertura|slice:":30" %}
+              <tr>
+                <td class="max-w-64 truncate"><a href="{% url 'estoque:kardex' item.produto.pk %}" class="font-medium hover:text-primary">{{ item.produto.nome }}</a></td>
+                <td class="num">{{ item.produto.estoque_atual|quantidade }} {{ item.produto.unidade }}</td>
+                <td class="num max-sm:hidden">{{ item.media_diaria|quantidade }}</td>
+                <td class="num">
+                  {% if item.esgotado %}<span class="text-danger">{% icon "circle-alert" classe="mr-1 inline size-3.5" %}Acabou</span>
+                  {% elif item.curta %}<span class="text-warning">{% icon "triangle-alert" classe="mr-1 inline size-3.5" %}{{ item.dias|numero:0 }} dia{{ item.dias|pluralize }}</span>
+                  {% else %}{{ item.dias|numero:0 }} dias{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if r.cobertura|length > 30 %}<p class="border-t border-border px-5 py-3 text-xs text-muted">Mostrando os 30 primeiros de {{ r.cobertura|length }}. A lista completa vai no arquivo exportado.</p>{% endif %}
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nenhuma venda nos últimos 30 dias para calcular a cobertura.</p>
+    {% endif %}
+  {% endcomponente %}
+
+  <p class="text-sm text-muted">Giro: quantas vezes o estoque (a custo) foi vendido no período. Cobertura: quantos dias o estoque de hoje dura no ritmo de venda do período.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script src="{% static 'vendor/apexcharts/apexcharts.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  {% include "relatorios/parciais/topo.html" %}
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Clientes que compraram</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.n_clientes_periodo|numero }}</p>
+      <p class="mt-3 text-xs text-muted">No período</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Vendas com cliente</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.pct_identificadas|percentual }}</p>
+      <p class="mt-3 text-xs text-muted">{{ r.n_identificadas|numero }} de {{ r.n_vendas|numero }} vendas</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Valor com cliente</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.valor_identificado|moeda }}</p>
+      <p class="mt-3 text-xs text-muted">Vendas em que o cliente foi informado (F3)</p>
+    </div>
+    <div class="card @container p-4 sm:p-5">
+      <p class="text-sm font-medium text-muted">Clientes sumidos</p>
+      <p class="mt-2 text-lg font-semibold tracking-tight tabular @[13rem]:text-2xl">{{ r.sumidos|length }}</p>
+      <p class="mt-3 text-xs text-muted">Compravam sempre e não voltam há 30+ dias</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+    {% for titulo, icone, lista, campo in rankings %}
+      {% componente "card" titulo=titulo icone=icone corpo_classe="" %}
+        {% if lista %}
+          <ol class="divide-y divide-border">
+            {% for cliente in lista %}
+              <li>
+                <a href="{% url 'clientes:cliente_detalhe' cliente.cliente_id %}" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-surface-2">
+                  <span class="w-5 shrink-0 text-right text-muted tabular">{{ forloop.counter }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-medium">{{ cliente.nome }}{% if cliente.apelido %} <span class="font-normal text-muted">({{ cliente.apelido }})</span>{% endif %}</span>
+                    <span class="block text-xs text-muted tabular">Ticket médio {{ cliente.ticket_medio|moeda }} · última {{ cliente.ultima|date:"d/m" }}</span>
+                  </span>
+                  <span class="shrink-0 text-right tabular">
+                    {% if campo == "frequencia" %}<strong>{{ cliente.n_compras }}</strong> compra{{ cliente.n_compras|pluralize }}<span class="block text-xs text-muted">{{ cliente.total|moeda }}</span>
+                    {% else %}<strong>{{ cliente.total|moeda }}</strong><span class="block text-xs text-muted">{{ cliente.n_compras }} compra{{ cliente.n_compras|pluralize }}</span>{% endif %}
+                  </span>
+                </a>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p class="px-5 py-6 text-sm text-muted">Nenhuma venda com cliente informado no período.</p>
+        {% endif %}
+      {% endcomponente %}
+    {% endfor %}
+  </div>
+
+  {{ graficos.segmentos|json_script:"dados-segmentos" }}
+  {% componente "card" titulo="Segmentos" icone="chart-pie" subtitulo="Compras dos últimos 180 dias, a partir de hoje (não depende do período escolhido)" %}
+    <div class="grid grid-cols-1 items-center gap-5 lg:grid-cols-5">
+      <div class="lg:col-span-2">
+        {% if r.tem_segmentos %}
+          <div data-grafico="rosca" data-dados="dados-segmentos" role="img" aria-label="Valor comprado por segmento de clientes. Os números estão nos cartões ao lado."></div>
+        {% else %}
+          <p class="py-6 text-sm text-muted">Ainda não há compras com cliente informado.</p>
+        {% endif %}
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-3">
+        {% for seg in r.segmentos %}
+          <div class="rounded-xl border border-border p-4">
+            <p class="flex items-baseline justify-between gap-2">
+              <span class="font-semibold">{{ seg.nome }}</span>
+              <span class="text-sm tabular text-muted">{{ seg.participacao|percentual }}</span>
+            </p>
+            <p class="mt-1 text-sm tabular">{{ seg.n_clientes }} cliente{{ seg.n_clientes|pluralize }} · {{ seg.total|moeda }}</p>
+            <p class="mt-1 text-xs text-muted">{{ seg.descricao }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endcomponente %}
+
+  {% componente "card" titulo="Clientes sumidos" icone="user-round-x" subtitulo="Vale uma mensagem: “Oi, sentimos sua falta!”" corpo_classe="" %}
+    {% if r.sumidos %}
+      <div class="overflow-x-auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="num max-sm:hidden">Compras</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col" class="num">Sem comprar</th>
+              <th scope="col" class="print:hidden"><span class="sr-only">WhatsApp</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cliente in r.sumidos %}
+              <tr>
+                <td class="max-w-56 truncate"><a href="{% url 'clientes:cliente_detalhe' cliente.cliente_id %}" class="font-medium hover:text-primary">{{ cliente.nome }}</a></td>
+                <td class="num max-sm:hidden">{{ cliente.n_compras }}</td>
+                <td class="num">{{ cliente.total|moeda }}</td>
+                <td class="num">{{ cliente.dias_sem_comprar }} dias</td>
+                <td class="text-right print:hidden">{% if cliente.whatsapp %}<a href="{{ cliente.whatsapp }}" target="_blank" rel="noopener" class="btn btn-fantasma btn-icone btn-sm" aria-label="WhatsApp de {{ cliente.nome }}">{% icon "message-circle" %}</a>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-5 py-6 text-sm text-muted">Nenhum cliente frequente sumido. Ótimo!</p>
+    {% endif %}
+  {% endcomponente %}
+</div>
+{% endblock %}
