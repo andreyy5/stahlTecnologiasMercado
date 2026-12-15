@@ -30,6 +30,14 @@
     {% include "components/alerta.html" with tipo="aviso" titulo="Entrada cancelada" texto=entrada.motivo_cancelamento %}
   {% endif %}
 
+  {% for conta in contas %}
+    <a href="{% url 'financeiro:despesa_detalhe' conta.pk %}" class="card flex items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-surface-2">
+      <span class="text-muted">{% icon "receipt" classe="size-5" %}</span>
+      <span class="min-w-0 flex-1">Conta do fornecedor: <strong class="tabular">{{ conta.valor|moeda }}</strong>, {% if conta.cancelada %}cancelada{% elif conta.paga %}paga em {{ conta.pago_em|date:"d/m/Y" }}{% else %}vence em {{ conta.vencimento|date:"d/m/Y" }}{% endif %}</span>
+      <span class="font-medium text-primary">Ver</span>
+    </a>
+  {% endfor %}
+
   {% if entrada.editavel %}
     <form class="card p-3" hx-post="{% url 'estoque:entrada_bipar' entrada.pk %}" hx-target="#painel-entrada" hx-swap="outerHTML"
           hx-trigger="codigo-lido" hx-on::after-request="if (event.detail.successful && event.detail.elt === this) this.reset()">
@@ -75,12 +83,25 @@
 
 {% if entrada.editavel %}
   {% componente "modal" id="modal-confirmar" titulo="Confirmar a entrada?" icone="check" descricao="As quantidades entram no estoque e o custo médio dos produtos é recalculado. Depois disso, só dá para cancelar (com estorno)." %}
+    <form id="form-confirmar" method="post" action="{% url 'estoque:entrada_confirmar' entrada.pk %}" class="space-y-3" novalidate x-data="{ conta: 'paga' }">
+      {% csrf_token %}
+      <fieldset>
+        <legend class="mb-1.5 text-sm font-medium">Conta do fornecedor (vai para as Despesas)</legend>
+        <div class="grid grid-cols-3 gap-2">
+          {% for valor, rotulo in form_conta.fields.conta.choices %}
+            <label class="chip cursor-pointer justify-center py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+              <input type="radio" name="conta" value="{{ valor }}" class="sr-only" x-model="conta"{% if valor == "paga" %} checked{% endif %}>{{ rotulo }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <p class="text-xs text-muted" x-show="conta === 'paga'">Entra como paga por fora do caixa, na data da compra ({{ entrada.data|date:"d/m/Y" }}).</p>
+      <div x-show="conta === 'a_pagar'" x-cloak>{{ form_conta.vencimento.as_field_group }}</div>
+      <p class="text-xs text-muted" x-show="conta === 'nao'" x-cloak>Nada vai para as Despesas. Dá para lançar depois, à mão.</p>
+    </form>
     {% slot "rodape" %}
       <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
-      <form method="post" action="{% url 'estoque:entrada_confirmar' entrada.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-primario w-full">{% icon "check" %}Confirmar</button>
-      </form>
+      <button type="submit" form="form-confirmar" class="btn btn-primario">{% icon "check" %}Confirmar</button>
     {% endslot %}
   {% endcomponente %}
 

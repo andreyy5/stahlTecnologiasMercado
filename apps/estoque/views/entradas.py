@@ -3,9 +3,9 @@
 import json
 from decimal import ROUND_HALF_UP, Decimal
 
-from django import forms
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db import transaction
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -16,6 +16,12 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Upd
 from apps.catalogo.forms import ProdutoRapidoForm
 from apps.catalogo.services import interpretar_leitura
 from apps.core.mixins import AdminRequiredMixin, AuditoriaMixin, PageTitleMixin
+from apps.financeiro.forms import ContaEntradaForm
+from apps.financeiro.services import (
+    ErroCaixa,
+    cancelar_contas_da_entrada,
+    lancar_conta_da_entrada,
+)
 
 from ..forms import BiparForm, CancelarForm, EntradaForm, ItemEntradaForm
 from ..models import Entrada, ItemEntrada
@@ -114,6 +120,8 @@ class EntradaDetailView(AdminRequiredMixin, PageTitleMixin, DetailView):
         kwargs.update(contexto_painel(self.object))
         kwargs["bipar"] = BiparForm()
         kwargs["cancelar"] = CancelarForm()
+        kwargs["form_conta"] = ContaEntradaForm(auto_id="conta_%s")
+        kwargs["contas"] = self.object.despesas.order_by("pk")
         return super().get_context_data(**kwargs)
 
 
@@ -250,16 +258,35 @@ class EntradaItemRemoverView(AdminRequiredMixin, View):
 
 
 class EntradaConfirmarView(AdminRequiredMixin, _EntradaRascunhoMixin, FormView):
-    form_class = forms.Form
+    """Confirma a entrada e, na mesma transação, lança a conta do fornecedor (Despesa)."""
+
+    form_class = ContaEntradaForm
     http_method_names = ["post"]
 
     def form_valid(self, form):
+        dados = form.cleaned_data
         try:
-            confirmar_entrada(self.entrada, usuario=self.request.user)
-        except ErroEstoque as erro:
+            with transaction.atomic():
+                entrada = confirmar_entrada(self.entrada, usuario=self.request.user)
+                conta = lancar_conta_da_entrada(
+                    entrada,
+                    usuario=self.request.user,
+                    modo=dados["conta"],
+                    vencimento=dados["vencimento"],
+                )
+        except (ErroEstoque, ErroCaixa) as erro:
             messages.error(self.request, str(erro))
         else:
-            messages.success(self.request, "Entrada confirmada e estoque atualizado.")
+            texto = "Entrada confirmada e estoque atualizado."
+            if conta is not None:
+                situacao = "paga" if conta.paga else f"a pagar em {conta.vencimento:%d/%m/%Y}"
+                texto += f" Conta do fornecedor lançada nas Despesas ({situacao})."
+            messages.success(self.request, texto)
+        return redirect("estoque:entrada_detalhe", self.entrada.pk)
+
+    def form_invalid(self, form):
+        erros = [e for lista in form.errors.values() for e in lista]
+        messages.error(self.request, erros[0] if erros else "Confira a conta do fornecedor.")
         return redirect("estoque:entrada_detalhe", self.entrada.pk)
 
 
@@ -277,13 +304,21 @@ class EntradaCancelarView(AdminRequiredMixin, FormView):
 
     def form_valid(self, form):
         try:
-            cancelar_entrada(
-                self.entrada, usuario=self.request.user, motivo=form.cleaned_data["motivo"]
-            )
-        except ErroEstoque as erro:
+            with transaction.atomic():
+                cancelar_entrada(
+                    self.entrada, usuario=self.request.user, motivo=form.cleaned_data["motivo"]
+                )
+                pagas = cancelar_contas_da_entrada(self.entrada, usuario=self.request.user)
+        except (ErroEstoque, ErroCaixa) as erro:
             messages.error(self.request, str(erro))
         else:
-            messages.success(self.request, "Entrada cancelada.")
+            texto = "Entrada cancelada."
+            if pagas:
+                texto += (
+                    " A conta já paga ao fornecedor continua nas Despesas: cancele-a lá se o "
+                    "dinheiro voltou."
+                )
+            messages.success(self.request, texto)
         return redirect("estoque:entrada_detalhe", self.entrada.pk)
 
     def form_invalid(self, form):

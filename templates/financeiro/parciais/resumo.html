@@ -6,6 +6,7 @@
     {% if resumo.sangrias %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Sangrias</dt><dd class="tabular">- {{ resumo.sangrias|moeda }}</dd></div>{% endif %}
     {% if resumo.despesas %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Despesas pela gaveta</dt><dd class="tabular">- {{ resumo.despesas|moeda }}</dd></div>{% endif %}
     {% if resumo.devolucoes %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Devoluções</dt><dd class="tabular">- {{ resumo.devolucoes|moeda }}</dd></div>{% endif %}
+    {% if resumo.estornos %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Despesas estornadas</dt><dd class="tabular">+ {{ resumo.estornos|moeda }}</dd></div>{% endif %}
     {% for linha in resumo.linhas %}{% if linha.forma.entra_no_caixa_fisico and linha.vendas %}
       <div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Recebido em dinheiro nas vendas</dt><dd class="tabular">+ {{ linha.vendas|moeda }}</dd></div>
       {% if linha.troco %}<div class="flex justify-between gap-3 px-5 py-2.5"><dt class="text-muted">Troco dado</dt><dd class="tabular">- {{ linha.troco|moeda }}</dd></div>{% endif %}

@@ -75,5 +75,7 @@ def test_lista_com_2000_produtos(catalogo_grande, cliente_admin):
         resposta = cliente_admin.get(url)
     assert resposta.status_code == 200
     assert resposta.context["page_obj"].paginator.count == TOTAL
-    assert len(consultas) < 15  # sem N+1 por produto
+    # Sem N+1 por produto. O valor fixo inclui o layout: sessão, configuração, caixa e os
+    # badges do menu (Estoque e Financeiro), uma consulta cada, não importa quantos produtos.
+    assert len(consultas) < 16
     assert _medir(lambda: cliente_admin.get(url, {"q": "cafe"}), vezes=3) < 0.3

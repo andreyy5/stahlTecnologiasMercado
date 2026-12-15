@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "financeiro/parciais/navegacao.html" with atual="despesas" %}
+    <a href="{% url 'financeiro:categoria_despesa_nova' %}" class="btn btn-primario">{% icon "plus" %}Nova categoria</a>
+  </div>
+  <div class="card overflow-hidden">
+    <ul class="divide-y divide-border">
+      {% for categoria in categorias %}
+        <li>
+          <a href="{% url 'financeiro:categoria_despesa_editar' categoria.pk %}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors duration-150 hover:bg-surface-2">
+            <span class="min-w-0 flex-1">
+              <span class="etiqueta-categoria cat-{{ categoria.cor }}">{{ categoria.nome }}</span>
+              <span class="mt-1 block text-xs text-muted">{{ categoria.get_tipo_display }} · {{ categoria.n_despesas }} despesa{{ categoria.n_despesas|pluralize }}</span>
+            </span>
+            {% if not categoria.ativa %}{% include "components/badge.html" with tipo="neutro" icone="eye-off" texto="Inativa" %}{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="text-sm text-muted">Fixa: o valor quase não muda de um mês para o outro (aluguel, internet). Entra no ponto de equilíbrio dos relatórios. Categorias inativas somem dos formulários.</p>
+</div>
+{% endblock %}

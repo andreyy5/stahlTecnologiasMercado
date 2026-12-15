@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<form method="post" enctype="multipart/form-data" class="mx-auto max-w-2xl space-y-5" novalidate>
+  {% csrf_token %}
+  {% if object.paga %}
+    {% include "components/alerta.html" with tipo="info" titulo="Despesa já paga" texto="Dá para corrigir descrição, categoria, fornecedor, anexo e observação. Valor e vencimento ficam como foram pagos." %}
+  {% endif %}
+  <div class="card space-y-5 p-5">
+    {{ form.non_field_errors }}
+    {{ form.descricao.as_field_group }}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ form.valor.as_field_group }}
+      {{ form.vencimento.as_field_group }}
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ form.categoria.as_field_group }}
+      {{ form.fornecedor.as_field_group }}
+    </div>
+    {% if form.recorrencia %}{{ form.recorrencia.as_field_group }}{% endif %}
+    {{ form.anexo.as_field_group }}
+    {{ form.observacao.as_field_group }}
+    {% if form.ja_paga %}{{ form.ja_paga.as_field_group }}{% endif %}
+  </div>
+  <div class="flex flex-wrap justify-end gap-2">
+    <a href="{% if object %}{% url 'financeiro:despesa_detalhe' object.pk %}{% else %}{% url 'financeiro:despesa_lista' %}{% endif %}" class="btn btn-secundario">Voltar</a>
+    {% if not object %}<button type="submit" name="salvar_e_nova" class="btn btn-secundario">{% icon "plus" %}Salvar e lançar outra</button>{% endif %}
+    <button type="submit" class="btn btn-primario">{% icon "check" %}{% if object %}Salvar{% else %}Lançar despesa{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

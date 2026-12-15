@@ -3,8 +3,10 @@ from decimal import Decimal
 from django import forms
 
 from apps.core.forms import InputMoeda, InputPercentual
+from apps.estoque.models import Fornecedor
 
-from .models import FormaPagamento, MovimentoCaixa, TaxaCartao
+from .models import CategoriaDespesa, Despesa, FormaPagamento, MovimentoCaixa, TaxaCartao
+from .services import ModoContaEntrada
 
 INTERRUPTOR = {"role": "switch"}
 DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -101,7 +103,136 @@ class MovimentoCaixaForm(forms.Form):
 
     tipo = forms.ChoiceField(choices=[(t.value, t.label) for t in TIPOS], widget=forms.HiddenInput)
     valor = campo_moeda("Valor", min_value=Decimal("0.01"))
-    descricao = forms.CharField(label="Descrição", max_length=200, required=False)
+    descricao = forms.CharField(label="Descrição", max_length=120, required=False)
+    # Só para despesa: ela entra também nas Despesas (já paga pela gaveta).
+    categoria = forms.ModelChoiceField(
+        label="Categoria",
+        queryset=CategoriaDespesa.objects.filter(ativa=True),
+        required=False,
+        empty_label=None,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        outros = CategoriaDespesa.objects.filter(nome="Outros").values_list("pk", flat=True)
+        self.fields["categoria"].initial = outros.first()
+
+
+class CategoriaDespesaForm(forms.ModelForm):
+    class Meta:
+        model = CategoriaDespesa
+        fields = ["nome", "tipo", "cor", "ordem", "ativa"]
+        widgets = {"ativa": forms.CheckboxInput(attrs=INTERRUPTOR)}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields.pop("ativa")
+
+
+class DespesaForm(forms.ModelForm):
+    ja_paga = forms.BooleanField(
+        label="Já está paga",
+        required=False,
+        widget=forms.CheckboxInput(attrs=INTERRUPTOR),
+        help_text="Paga por fora do caixa (conta, Pix do celular). Para pagar com dinheiro "
+        "da gaveta, salve e use o botão Pagar.",
+    )
+
+    class Meta:
+        model = Despesa
+        fields = [
+            "descricao",
+            "categoria",
+            "valor",
+            "vencimento",
+            "recorrencia",
+            "fornecedor",
+            "anexo",
+            "observacao",
+        ]
+        widgets = {
+            "descricao": forms.TextInput(attrs={"placeholder": "Ex.: Conta de energia"}),
+            "valor": InputMoeda(),
+            "vencimento": DATA,
+            "observacao": forms.Textarea(attrs={"rows": 2}),
+            "anexo": forms.ClearableFileInput(attrs={"accept": ".pdf,image/*"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        categorias = CategoriaDespesa.objects.filter(ativa=True)
+        fornecedores = Fornecedor.objects.filter(ativo=True)
+        if self.instance.pk:
+            categorias |= CategoriaDespesa.objects.filter(pk=self.instance.categoria_id)
+            fornecedores |= Fornecedor.objects.filter(pk=self.instance.fornecedor_id)
+            self.fields.pop("ja_paga")
+            if self.instance.recorrencia_origem_id:
+                self.fields.pop("recorrencia")  # cópia mensal: a repetição é da original
+            if self.instance.paga:
+                # Valor e data do que já foi pago não mudam (para isso, cancele e lance de novo).
+                for nome in ("valor", "vencimento"):
+                    self.fields[nome].disabled = True
+                    self.fields[
+                        nome
+                    ].help_text = "Despesa paga: cancele e lance de novo para mudar."
+        self.fields["categoria"].queryset = categorias.order_by("ordem", "nome")
+        self.fields["categoria"].empty_label = None
+        self.fields["fornecedor"].queryset = fornecedores.order_by("nome")
+        self.fields["fornecedor"].empty_label = "Nenhum"
+        self.fields["fornecedor"].required = False
+        if "recorrencia" in self.fields:
+            self.fields[
+                "recorrencia"
+            ].help_text = "Todo mês: a conta do mês seguinte aparece sozinha, com o mesmo valor."
+
+
+class PagarDespesaForm(forms.Form):
+    origem = forms.ChoiceField(
+        label="De onde saiu o dinheiro",
+        choices=Despesa.Origem.choices,
+        initial=Despesa.Origem.CONTA,
+        widget=forms.RadioSelect,
+    )
+    pago_em = forms.DateField(
+        label="Pago em", required=False, widget=DATA, help_text="Pela gaveta, vale a data de hoje."
+    )
+    forma = forms.ModelChoiceField(
+        label="Forma",
+        queryset=FormaPagamento.objects.filter(ativa=True),
+        required=False,
+        empty_label="Não informar",
+    )
+
+
+class CancelarDespesaForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo",
+        max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: lançada em dobro, conta errada"}),
+    )
+
+
+class ContaEntradaForm(forms.Form):
+    """Ao confirmar a entrada de mercadoria: como lançar a conta do fornecedor."""
+
+    conta = forms.ChoiceField(
+        label="Conta do fornecedor",
+        choices=ModoContaEntrada.choices,
+        initial=ModoContaEntrada.PAGA,
+        required=False,
+        widget=forms.RadioSelect,
+    )
+    vencimento = forms.DateField(label="Vencimento", required=False, widget=DATA)
+
+    def clean_conta(self):
+        return self.cleaned_data["conta"] or ModoContaEntrada.PAGA  # padrão: já paga
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("conta") == ModoContaEntrada.A_PAGAR and not dados.get("vencimento"):
+            self.add_error("vencimento", "Informe quando a conta vence.")
+        return dados
 
 
 class FecharCaixaForm(forms.Form):

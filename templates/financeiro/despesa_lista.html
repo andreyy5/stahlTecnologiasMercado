@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="space-y-5" x-data="{ pagar: { url: '', descricao: '', valor: '' } }">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% include "financeiro/parciais/navegacao.html" with atual="despesas" %}
+    <div class="flex gap-2">
+      <a href="{% url 'financeiro:categoria_despesa_lista' %}" class="btn btn-secundario">{% icon "tags" %}<span class="hidden sm:inline">Categorias</span></a>
+      <a href="{% url 'financeiro:despesa_nova' %}?mes={{ mes_param }}" class="btn btn-primario">{% icon "plus" %}Nova despesa</a>
+    </div>
+  </div>
+
+  {% if vencidas.n and situacao != "vencida" %}
+    <a href="{% url_com_params situacao='vencida' page='' %}" class="flex items-center gap-3 rounded-xl border border-danger/35 bg-danger/8 px-4 py-3 text-sm transition-colors duration-150 hover:bg-danger/12" role="alert">
+      <span class="text-danger">{% icon "circle-alert" classe="size-5" %}</span>
+      <span class="min-w-0 flex-1"><strong>{{ vencidas.n }} conta{{ vencidas.n|pluralize }} vencida{{ vencidas.n|pluralize }}</strong> sem pagar, somando <strong class="tabular">{{ vencidas.total|moeda }}</strong>.</span>
+      <span class="font-medium text-primary">Ver</span>
+    </a>
+  {% endif %}
+
+  {# Mês #}
+  {% if situacao != "vencida" %}
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-1">
+        <a href="{% url_com_params mes=mes_anterior page='' %}" class="btn btn-secundario btn-icone btn-sm" aria-label="Mês anterior">{% icon "chevron-left" %}</a>
+        <h2 class="min-w-44 text-center text-lg font-semibold">{{ mes_rotulo }}</h2>
+        <a href="{% url_com_params mes=mes_seguinte page='' %}" class="btn btn-secundario btn-icone btn-sm" aria-label="Próximo mês">{% icon "chevron-right" %}</a>
+      </div>
+      {% if not mes_atual %}<a href="{% url_com_params mes='' page='' %}" class="btn btn-fantasma btn-sm">Voltar para este mês</a>{% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="card p-4">
+        <p class="text-sm text-muted">Total do mês</p>
+        <p class="mt-1 text-2xl font-semibold tabular">{{ resumo.total|default:0|moeda }}</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-sm text-muted">Pago</p>
+        <p class="mt-1 text-2xl font-semibold tabular">{{ resumo.pago|default:0|moeda }}</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-sm text-muted">Falta pagar</p>
+        <p class="mt-1 text-2xl font-semibold tabular">{{ resumo.aberto|default:0|moeda }}</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="text-lg font-semibold">Contas vencidas (todos os meses)</h2>
+      <a href="{% url_com_params situacao='' page='' %}" class="btn btn-fantasma btn-sm">{% icon "x" %}Voltar para o mês</a>
+    </div>
+  {% endif %}
+
+  {# Filtros #}
+  <form method="get" class="flex flex-wrap items-center gap-2">
+    {% campos_ocultos_query excluir="situacao,categoria,page" %}
+    <div class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1" role="radiogroup" aria-label="Situação">
+      {% for chave, rotulo in situacoes %}
+        <label class="chip shrink-0 relative has-checked:bg-primary-soft has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-primary">
+          <input type="radio" name="situacao" value="{{ chave }}" class="sr-only" onchange="this.form.submit()"{% if chave == situacao %} checked{% endif %}>{{ rotulo }}
+        </label>
+      {% endfor %}
+    </div>
+    <label for="filtro-categoria" class="sr-only">Categoria</label>
+    <select id="filtro-categoria" name="categoria" class="campo w-auto sm:w-56" onchange="this.form.submit()">
+      <option value="">Todas as categorias</option>
+      {% for categoria in categorias %}
+        <option value="{{ categoria.pk }}"{% if categoria_atual == categoria.pk|stringformat:'s' %} selected{% endif %}>{{ categoria.nome }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <div class="card overflow-hidden">
+    {% if despesas %}
+      <ul class="divide-y divide-border">
+        {% for despesa in despesas %}
+          <li class="flex items-center gap-2 pr-3 transition-colors duration-150 hover:bg-surface-2">
+            <a href="{% url 'financeiro:despesa_detalhe' despesa.pk %}" class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 py-3 pl-4 sm:pl-5">
+              <span class="w-12 shrink-0 text-center leading-tight">
+                <span class="block text-lg font-semibold tabular">{{ despesa.vencimento|date:"d" }}</span>
+                <span class="block text-xs text-muted uppercase">{{ despesa.vencimento|date:"M" }}</span>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-1.5">
+                  <span class="truncate font-medium">{{ despesa.descricao }}</span>
+                  {% if despesa.recorrente or despesa.recorrencia_origem_id %}{% icon "repeat" classe="size-3.5 shrink-0 text-muted" rotulo="Repete todo mês" %}{% endif %}
+                  {% if despesa.anexo %}{% icon "paperclip" classe="size-3.5 shrink-0 text-muted" rotulo="Tem anexo" %}{% endif %}
+                </span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                  <span class="etiqueta-categoria cat-{{ despesa.categoria.cor }}">{{ despesa.categoria.nome }}</span>
+                  {% if despesa.fornecedor %}<span class="truncate">{{ despesa.fornecedor.nome }}</span>{% endif %}
+                  {% if despesa.paga %}<span class="tabular">pago em {{ despesa.pago_em|date:"d/m" }} · {{ despesa.get_origem_display|lower }}</span>{% endif %}
+                </span>
+              </span>
+              <span class="flex shrink-0 flex-col items-end gap-1">
+                <span class="font-semibold tabular{% if despesa.cancelada %} text-muted line-through{% endif %}">{{ despesa.valor|moeda }}</span>
+                {% include "financeiro/parciais/situacao_despesa.html" %}
+              </span>
+            </a>
+            {% if not despesa.paga and not despesa.cancelada %}
+              <button type="button" class="btn btn-secundario btn-sm shrink-0"
+                      data-url="{% url 'financeiro:despesa_pagar' despesa.pk %}" data-descricao="{{ despesa.descricao }}" data-valor="{{ despesa.valor|moeda }}"
+                      @click="pagar = { ...$el.dataset }; $nextTick(() => document.getElementById('modal-pagar').showModal())">
+                {% icon "wallet" classe="size-4" %}<span class="hidden sm:inline">Pagar</span>
+              </button>
+            {% else %}
+              <span class="w-9 shrink-0 sm:w-[5.25rem]" aria-hidden="true"></span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="border-t border-border">{% include "components/paginacao.html" %}</div>
+    {% else %}
+      <div class="px-6">
+        {% url 'financeiro:despesa_nova' as url_nova %}
+        {% if situacao or categoria_atual %}
+          {% include "components/empty_state.html" with icone="search-x" titulo="Nenhuma despesa com esse filtro" texto="Troque a situação ou a categoria." %}
+        {% else %}
+          {% include "components/empty_state.html" with icone="receipt" titulo="Nenhuma despesa neste mês" texto="Lance aluguel, energia, internet e as outras contas: as que se repetem todo mês aparecem sozinhas depois." acao_texto="Nova despesa" acao_url=url_nova acao_icone="plus" %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  {% include "financeiro/parciais/modal_pagar.html" %}
+</div>
+{% endblock %}

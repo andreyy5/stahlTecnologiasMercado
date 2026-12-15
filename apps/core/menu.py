@@ -45,7 +45,14 @@ MENU = [
         badge="apps.estoque.services.total_alertas",
     ),
     ItemMenu("Clientes", "users", "clientes:cliente_lista", ("clientes",)),
-    ItemMenu("Financeiro", "wallet", "financeiro:inicio", ("financeiro",), somente_admin=True),
+    ItemMenu(
+        "Financeiro",
+        "wallet",
+        "financeiro:inicio",
+        ("financeiro",),
+        somente_admin=True,
+        badge="apps.financeiro.services.contas_para_hoje",
+    ),
     ItemMenu(
         "Relatórios", "chart-column", "relatorios:inicio", ("relatorios",), somente_admin=True
     ),

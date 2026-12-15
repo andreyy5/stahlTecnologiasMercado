@@ -16,6 +16,7 @@ from ..services import (
     ErroCaixa,
     abrir_caixa,
     caixa_aberto_de,
+    despesa_pela_gaveta,
     fechar_caixa,
     formas_conferidas,
     registrar_movimento_caixa,
@@ -147,13 +148,23 @@ class CaixaMovimentoView(OperadorRequiredMixin, SessaoDoUsuarioMixin, FormView):
     def form_valid(self, form):
         dados = form.cleaned_data
         try:
-            movimento = registrar_movimento_caixa(
-                self.sessao,
-                dados["tipo"],
-                dados["valor"],
-                usuario=self.request.user,
-                descricao=dados["descricao"],
-            )
+            if dados["tipo"] == MovimentoCaixa.Tipo.DESPESA:
+                # Despesa pela gaveta também entra nas Despesas (já paga).
+                movimento = despesa_pela_gaveta(
+                    self.sessao,
+                    dados["valor"],
+                    usuario=self.request.user,
+                    descricao=dados["descricao"],
+                    categoria=dados["categoria"],
+                ).movimento_caixa
+            else:
+                movimento = registrar_movimento_caixa(
+                    self.sessao,
+                    dados["tipo"],
+                    dados["valor"],
+                    usuario=self.request.user,
+                    descricao=dados["descricao"],
+                )
         except ErroCaixa as erro:
             messages.error(self.request, str(erro))
         else:

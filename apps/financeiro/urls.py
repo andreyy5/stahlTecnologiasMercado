@@ -23,4 +23,35 @@ urlpatterns = [
     path("taxas/simular/", views.TaxaSimularView.as_view(), name="taxa_simular"),
     path("taxas/<int:pk>/", views.TaxaCartaoUpdateView.as_view(), name="taxa_editar"),
     path("taxas/<int:pk>/encerrar/", views.TaxaCartaoEncerrarView.as_view(), name="taxa_encerrar"),
+    # Despesas
+    path("despesas/", views.DespesaListView.as_view(), name="despesa_lista"),
+    path("despesas/nova/", views.DespesaCreateView.as_view(), name="despesa_nova"),
+    path("despesas/<int:pk>/", views.DespesaDetailView.as_view(), name="despesa_detalhe"),
+    path("despesas/<int:pk>/editar/", views.DespesaUpdateView.as_view(), name="despesa_editar"),
+    path("despesas/<int:pk>/pagar/", views.DespesaPagarView.as_view(), name="despesa_pagar"),
+    path(
+        "despesas/<int:pk>/cancelar/", views.DespesaCancelarView.as_view(), name="despesa_cancelar"
+    ),
+    path(
+        "despesas/<int:pk>/parar-recorrencia/",
+        views.DespesaPararRecorrenciaView.as_view(),
+        name="despesa_parar_recorrencia",
+    ),
+    path(
+        "despesas/categorias/",
+        views.CategoriaDespesaListView.as_view(),
+        name="categoria_despesa_lista",
+    ),
+    path(
+        "despesas/categorias/nova/",
+        views.CategoriaDespesaCreateView.as_view(),
+        name="categoria_despesa_nova",
+    ),
+    path(
+        "despesas/categorias/<int:pk>/",
+        views.CategoriaDespesaUpdateView.as_view(),
+        name="categoria_despesa_editar",
+    ),
+    # Fluxo de caixa
+    path("fluxo/", views.FluxoCaixaView.as_view(), name="fluxo"),
 ]

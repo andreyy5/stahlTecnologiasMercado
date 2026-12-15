@@ -17,6 +17,19 @@ from .caixa import (
     CaixaMovimentoView,
     MeuCaixaView,
 )
+from .despesas import (
+    CategoriaDespesaCreateView,
+    CategoriaDespesaListView,
+    CategoriaDespesaUpdateView,
+    DespesaCancelarView,
+    DespesaCreateView,
+    DespesaDetailView,
+    DespesaListView,
+    DespesaPagarView,
+    DespesaPararRecorrenciaView,
+    DespesaUpdateView,
+    FluxoCaixaView,
+)
 
 __all__ = [
     "CaixaAbrirView",
@@ -25,6 +38,17 @@ __all__ = [
     "CaixaImprimirView",
     "CaixaListView",
     "CaixaMovimentoView",
+    "CategoriaDespesaCreateView",
+    "CategoriaDespesaListView",
+    "CategoriaDespesaUpdateView",
+    "DespesaCancelarView",
+    "DespesaCreateView",
+    "DespesaDetailView",
+    "DespesaListView",
+    "DespesaPagarView",
+    "DespesaPararRecorrenciaView",
+    "DespesaUpdateView",
+    "FluxoCaixaView",
     "FormaPagamentoCreateView",
     "FormaPagamentoListView",
     "FormaPagamentoUpdateView",

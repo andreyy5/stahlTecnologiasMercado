@@ -376,17 +376,18 @@
   {% endcomponente %}
 
   {% componente "modal" id="modal-caixa" titulo="Movimentar o caixa" icone="wallet" %}
-    <form id="form-caixa" method="post" action="{% url 'financeiro:caixa_movimento' sessao.pk %}" class="space-y-4" novalidate>
+    <form id="form-caixa" method="post" action="{% url 'financeiro:caixa_movimento' sessao.pk %}" class="space-y-4" novalidate x-data="{ tipoCaixa: 'sangria' }">
       {% csrf_token %}
       <input type="hidden" name="voltar_para" value="pdv">
       <fieldset class="flex gap-1">
         <legend class="sr-only">Tipo</legend>
-        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="sangria" class="sr-only" checked>{% icon "arrow-up-from-line" classe="size-3.5" %}Sangria</label>
-        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="suprimento" class="sr-only">{% icon "arrow-down-to-line" classe="size-3.5" %}Suprimento</label>
-        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="despesa" class="sr-only">{% icon "receipt" classe="size-3.5" %}Despesa</label>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="sangria" class="sr-only" x-model="tipoCaixa">{% icon "arrow-up-from-line" classe="size-3.5" %}Sangria</label>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="suprimento" class="sr-only" x-model="tipoCaixa">{% icon "arrow-down-to-line" classe="size-3.5" %}Suprimento</label>
+        <label class="chip flex-1 cursor-pointer justify-center has-[:checked]:border-primary has-[:checked]:bg-primary-soft"><input type="radio" name="tipo" value="despesa" class="sr-only" x-model="tipoCaixa">{% icon "receipt" classe="size-3.5" %}Despesa</label>
       </fieldset>
       {{ form_caixa.valor.as_field_group }}
       {{ form_caixa.descricao.as_field_group }}
+      <div x-show="tipoCaixa === 'despesa'" x-cloak>{{ form_caixa.categoria.as_field_group }}</div>
     </form>
     {% slot "rodape" %}
       <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>

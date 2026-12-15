@@ -1,17 +1,20 @@
-"""Financeiro base: formas de pagamento, taxas de cartão e sessões de caixa.
+"""Financeiro: formas de pagamento, taxas de cartão, sessões de caixa e despesas.
 
 Nada se apaga: taxa sai de uso encerrando a vigência; forma de pagamento é desativada;
-sessão de caixa é fechada (com a conferência guardada).
+sessão de caixa é fechada (com a conferência guardada); despesa é cancelada (com estorno
+se o dinheiro saiu da gaveta).
 """
 
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.catalogo.models import Categoria
 from apps.core.models import ModeloBase
 from apps.core.texto import limpar_espacos
 
@@ -203,6 +206,7 @@ class MovimentoCaixa(ModeloBase):
         SANGRIA = "sangria", "Sangria"
         DESPESA = "despesa", "Despesa paga pela gaveta"
         DEVOLUCAO = "devolucao", "Devolução de venda cancelada"
+        ESTORNO_DESPESA = "estorno_despesa", "Estorno de despesa cancelada"
 
     sessao = models.ForeignKey(CaixaSessao, on_delete=models.PROTECT, related_name="movimentos")
     tipo = models.CharField("tipo", max_length=20, choices=Tipo)
@@ -229,6 +233,7 @@ class MovimentoCaixa(ModeloBase):
         return -1 if self.tipo in SAIDAS_CAIXA else 1
 
 
+# ESTORNO_DESPESA é entrada: o dinheiro da despesa cancelada volta para a gaveta.
 SAIDAS_CAIXA = (
     MovimentoCaixa.Tipo.SANGRIA,
     MovimentoCaixa.Tipo.DESPESA,
@@ -255,3 +260,184 @@ class ConferenciaForma(models.Model):
 
     def __str__(self):
         return f"{self.forma}: {self.informado} (esperado {self.esperado})"
+
+
+# --------------------------------------------------------------------------------------
+# Despesas (contas a pagar)
+# --------------------------------------------------------------------------------------
+
+ANEXO_EXTENSOES = ["pdf", "jpg", "jpeg", "png", "webp"]
+ANEXO_TAMANHO_MAX = 5 * 1024 * 1024
+
+
+def validar_tamanho_anexo(arquivo):
+    if arquivo and arquivo.size > ANEXO_TAMANHO_MAX:
+        raise ValidationError("O arquivo passa de 5 MB. Tire uma foto menor ou use o PDF.")
+
+
+class CategoriaDespesa(ModeloBase):
+    class Tipo(models.TextChoices):
+        FIXA = "fixa", "Fixa"
+        VARIAVEL = "variavel", "Variável"
+
+    nome = models.CharField("nome", max_length=60, unique=True)
+    tipo = models.CharField(
+        "tipo",
+        max_length=10,
+        choices=Tipo,
+        default=Tipo.VARIAVEL,
+        help_text="Fixa: o valor quase não muda de um mês para o outro (aluguel, internet).",
+    )
+    cor = models.CharField("cor", max_length=10, choices=Categoria.Cor, default=Categoria.Cor.CINZA)
+    ordem = models.PositiveSmallIntegerField("ordem", default=0)
+    ativa = models.BooleanField("ativa", default=True)
+
+    class Meta:
+        verbose_name = "categoria de despesa"
+        verbose_name_plural = "categorias de despesa"
+        ordering = ["ordem", "nome"]
+
+    def __str__(self):
+        return self.nome
+
+    def save(self, *args, **kwargs):
+        self.nome = limpar_espacos(self.nome)
+        super().save(*args, **kwargs)
+
+
+class Despesa(ModeloBase):
+    """Conta a pagar. Paga pela gaveta (gera MovimentoCaixa) ou por fora (conta, Pix...).
+
+    Recorrente: a despesa "modelo" tem recorrencia=MENSAL e gera uma cópia por mês
+    (services.gerar_recorrentes), ligadas a ela por recorrencia_origem.
+    """
+
+    class Origem(models.TextChoices):
+        CAIXA = "caixa", "Gaveta do caixa"
+        CONTA = "conta", "Por fora do caixa"
+
+    class Recorrencia(models.TextChoices):
+        NENHUMA = "", "Não se repete"
+        MENSAL = "mensal", "Todo mês"
+
+    class Situacao(models.TextChoices):
+        A_VENCER = "a_vencer", "A vencer"
+        VENCIDA = "vencida", "Vencida"
+        PAGA = "paga", "Paga"
+        CANCELADA = "cancelada", "Cancelada"
+
+    descricao = models.CharField("descrição", max_length=120)
+    categoria = models.ForeignKey(
+        CategoriaDespesa,
+        verbose_name="categoria",
+        on_delete=models.PROTECT,
+        related_name="despesas",
+    )
+    valor = models.DecimalField("valor", max_digits=12, decimal_places=2, validators=DINHEIRO_MIN)
+    vencimento = models.DateField("vencimento", default=timezone.localdate, db_index=True)
+    fornecedor = models.ForeignKey(
+        "estoque.Fornecedor",
+        verbose_name="fornecedor",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="despesas",
+    )
+    entrada = models.ForeignKey(
+        "estoque.Entrada",
+        verbose_name="entrada de mercadoria",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="despesas",
+    )
+    observacao = models.TextField("observação", blank=True)
+    anexo = models.FileField(
+        "anexo (boleto, nota, recibo)",
+        upload_to="despesas/%Y/%m/",
+        blank=True,
+        validators=[
+            FileExtensionValidator(ANEXO_EXTENSOES),
+            validar_tamanho_anexo,
+        ],
+        help_text="PDF ou foto, até 5 MB.",
+    )
+    recorrencia = models.CharField(
+        "repetir", max_length=10, choices=Recorrencia, default=Recorrencia.NENHUMA, blank=True
+    )
+    recorrencia_origem = models.ForeignKey(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="repeticoes"
+    )
+    # Pagamento
+    pago_em = models.DateField("pago em", null=True, blank=True, db_index=True)
+    pago_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    origem = models.CharField("pago com", max_length=10, choices=Origem, blank=True)
+    forma = models.ForeignKey(
+        FormaPagamento,
+        verbose_name="forma de pagamento",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    movimento_caixa = models.OneToOneField(
+        MovimentoCaixa, on_delete=models.PROTECT, null=True, blank=True, related_name="despesa"
+    )
+    # Cancelamento
+    cancelada_em = models.DateTimeField("cancelada em", null=True, blank=True)
+    cancelada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    motivo_cancelamento = models.CharField("motivo do cancelamento", max_length=200, blank=True)
+    estorno_caixa = models.OneToOneField(
+        MovimentoCaixa,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="despesa_estornada",
+    )
+
+    class Meta:
+        verbose_name = "despesa"
+        verbose_name_plural = "despesas"
+        ordering = ["vencimento", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recorrencia_origem", "vencimento"],
+                name="uma_repeticao_por_vencimento",
+            )
+        ]
+
+    def __str__(self):
+        return self.descricao
+
+    def save(self, *args, **kwargs):
+        self.descricao = limpar_espacos(self.descricao)
+        super().save(*args, **kwargs)
+
+    @property
+    def paga(self) -> bool:
+        return self.pago_em is not None
+
+    @property
+    def cancelada(self) -> bool:
+        return self.cancelada_em is not None
+
+    @property
+    def situacao(self) -> str:
+        if self.cancelada:
+            return self.Situacao.CANCELADA
+        if self.paga:
+            return self.Situacao.PAGA
+        if self.vencimento < timezone.localdate():
+            return self.Situacao.VENCIDA
+        return self.Situacao.A_VENCER
+
+    def get_situacao_display(self) -> str:
+        return self.Situacao(self.situacao).label
+
+    @property
+    def recorrente(self) -> bool:
+        return self.recorrencia == self.Recorrencia.MENSAL

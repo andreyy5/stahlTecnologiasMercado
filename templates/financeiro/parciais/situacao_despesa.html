@@ -1,0 +1,8 @@
+{# Badge da situação da despesa. despesa #}
+{% with s=despesa.situacao %}
+  {% if s == "paga" %}{% include "components/badge.html" with tipo="sucesso" icone="circle-check" texto="Paga" %}
+  {% elif s == "vencida" %}{% include "components/badge.html" with tipo="perigo" icone="circle-alert" texto="Vencida" %}
+  {% elif s == "cancelada" %}{% include "components/badge.html" with tipo="neutro" icone="ban" texto="Cancelada" %}
+  {% elif despesa.vencimento == hoje %}{% include "components/badge.html" with tipo="aviso" icone="clock" texto="Vence hoje" %}
+  {% else %}{% include "components/badge.html" with tipo="neutro" icone="calendar" texto="A vencer" %}{% endif %}
+{% endwith %}

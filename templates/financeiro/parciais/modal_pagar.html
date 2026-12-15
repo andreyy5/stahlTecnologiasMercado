@@ -1,0 +1,46 @@
+{% comment %}
+Modal "Pagar despesa". form_pagar, caixa_aberto_admin.
+Na lista, a despesa escolhida vem do Alpine (pagar.url, pagar.descricao, pagar.valor);
+no detalhe, passe acao (URL) e despesa.
+{% endcomment %}
+{% componente "modal" id="modal-pagar" titulo="Pagar despesa" icone="wallet" %}
+  <form id="form-pagar" method="post" {% if acao %}action="{{ acao }}"{% else %}:action="pagar.url"{% endif %} class="space-y-4" novalidate x-data="{ origem: 'conta' }">
+    {% csrf_token %}
+    <input type="hidden" name="proxima" value="{{ request.get_full_path }}">
+    <div class="rounded-xl bg-surface-2 px-4 py-3">
+      {% if acao %}
+        <p class="truncate text-sm font-medium">{{ despesa.descricao }}</p>
+        <p class="text-2xl font-semibold tabular">{{ despesa.valor|moeda }}</p>
+      {% else %}
+        <p class="truncate text-sm font-medium" x-text="pagar.descricao"></p>
+        <p class="text-2xl font-semibold tabular" x-text="pagar.valor"></p>
+      {% endif %}
+    </div>
+    <fieldset class="space-y-1.5">
+      <legend class="mb-1.5 text-sm font-medium">De onde saiu o dinheiro</legend>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="chip cursor-pointer justify-center py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+          <input type="radio" name="origem" value="conta" class="sr-only" x-model="origem" checked>{% icon "landmark" classe="size-3.5" %}Por fora do caixa
+        </label>
+        <label class="chip cursor-pointer justify-center py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+          <input type="radio" name="origem" value="caixa" class="sr-only" x-model="origem">{% icon "wallet" classe="size-3.5" %}Gaveta do caixa
+        </label>
+      </div>
+    </fieldset>
+    <div x-show="origem === 'conta'" class="grid gap-4 sm:grid-cols-2">
+      {{ form_pagar.pago_em.as_field_group }}
+      {{ form_pagar.forma.as_field_group }}
+    </div>
+    <div x-show="origem === 'caixa'" x-cloak>
+      {% if caixa_aberto_admin %}
+        {% include "components/alerta.html" with tipo="info" texto="Sai do seu caixa aberto agora, com a data de hoje. Entra na conferência do fechamento." %}
+      {% else %}
+        {% include "components/alerta.html" with tipo="aviso" titulo="Seu caixa está fechado" texto="Para pagar com dinheiro da gaveta, abra o seu caixa primeiro (Financeiro › Meu caixa)." %}
+      {% endif %}
+    </div>
+  </form>
+  {% slot "rodape" %}
+    <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+    <button type="submit" form="form-pagar" class="btn btn-primario">{% icon "check" %}Confirmar pagamento</button>
+  {% endslot %}
+{% endcomponente %}

@@ -21,7 +21,7 @@ OPCOES_PERIODO = [
 _ROTULOS = dict(OPCOES_PERIODO)
 
 
-def _somar_meses(data: date, meses: int) -> date:
+def somar_meses(data: date, meses: int) -> date:
     """Soma (ou subtrai) meses, ajustando o dia ao último dia do mês quando preciso."""
     total = data.year * 12 + (data.month - 1) + meses
     ano, mes = divmod(total, 12)
@@ -55,8 +55,8 @@ class Periodo:
         (ex.: 1 a 14/12 x 1 a 14/11), que é a comparação que faz sentido no mercado.
         """
         if self.chave in {"mes", "mes_passado"}:
-            inicio = _somar_meses(self.inicio, -1)
-            fim = _somar_meses(self.fim, -1)
+            inicio = somar_meses(self.inicio, -1)
+            fim = somar_meses(self.fim, -1)
             if self.chave == "mes_passado":
                 ultimo_dia = calendar.monthrange(inicio.year, inicio.month)[1]
                 fim = inicio.replace(day=ultimo_dia)

@@ -24,6 +24,9 @@ VERSOES = {
     # Chrome no Windows). O bundle UMD do @zxing/browser já inclui o @zxing/library.
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
+    # Gráficos (fluxo de caixa, relatórios e painel). Licença dupla: grátis ("Community
+    # License") para quem fatura menos de US$ 2 milhões por ano; acima disso, paga.
+    "apexcharts": "8.10.1",
 }
 
 # pacote -> [(caminho dentro do pacote, destino em static/vendor)]
@@ -43,6 +46,10 @@ ARQUIVOS = {
     ],
     # Só a licença (Apache-2.0): o código já vem dentro do bundle acima.
     "@zxing/library": [("LICENSE", "zxing/LICENSE-library")],
+    "apexcharts": [
+        ("dist/apexcharts.min.js", "apexcharts/apexcharts.min.js"),
+        ("LICENSE.md", "apexcharts/LICENSE.md"),
+    ],
 }
 
 

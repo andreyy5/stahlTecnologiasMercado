@@ -41,7 +41,7 @@ Módulos:
 | CSS | **Tailwind CSS v4** via CLI standalone | Sem Node obrigatório. Tokens de tema em CSS variables (ver §7) |
 | Views | **Class-Based Views** (genéricas + mixins) | Obrigatório. Ver §3.1 |
 | Interatividade | **HTMX** (+ `django-htmx`) + **Alpine.js** | HTMX para trocas parciais de tela; Alpine para estado local (carrinho do PDV, menus, modais) |
-| Gráficos | **ApexCharts** | Tema claro/escuro sincronizado com o tema do app |
+| Gráficos | **ApexCharts** | Tema claro/escuro sincronizado com o tema do app. Licença dupla desde a v4 (ver "Decisões tomadas") |
 | Ícones | **Lucide** (SVG inline via template tag/partial) | |
 | Leitura por câmera | API nativa `BarcodeDetector` com fallback **@zxing/browser** | Arquivos vendorizados em `static/vendor/` (não depender de CDN no caixa) |
 | Testes | **pytest + pytest-django + factory_boy** | |
@@ -73,7 +73,7 @@ Não adicionar bibliotecas fora desta lista sem justificar e perguntar.
 │   ├── estoque/              # Fornecedor, Entrada, MovimentoEstoque, Inventario
 │   ├── clientes/             # Cliente, busca, ficha com histórico de compras
 │   ├── vendas/               # Venda, ItemVenda, Pagamento, PDV
-│   ├── financeiro/           # FormaPagamento, TaxaCartao, CaixaSessao, MovimentoCaixa, Despesa, Recebivel
+│   ├── financeiro/           # FormaPagamento, TaxaCartao, CaixaSessao, MovimentoCaixa, CategoriaDespesa, Despesa
 │   ├── relatorios/           # Sem models: services de consulta + views + exportação
 │   └── painel/               # Tela inicial (dashboard)
 ├── templates/
@@ -206,10 +206,9 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - `FormaPagamento`: nome, tipo (`DINHEIRO`, `PIX`, `DEBITO`, `CREDITO`, `OUTRO`), ativa, ordem, `gera_troco` (só dinheiro), `entra_no_caixa_fisico` (só dinheiro), atalho de teclado.
 - `TaxaCartao`: forma de pagamento (débito/crédito), bandeira (opcional: "Todas", Visa, Master, Elo…), maquininha/adquirente (opcional), parcelas de/até, `percentual`, `tarifa_fixa`, `prazo_recebimento_dias`, vigência (início/fim). Taxas vêm do cadastro: nenhuma taxa fica fixa no código.
 - `CaixaSessao`: operador, `aberto_em`, `valor_abertura` (fundo de troco), `fechado_em`, valores **esperados** por forma (calculados), valores **informados** na conferência, diferença (quebra/sobra), observação, status.
-- `MovimentoCaixa`: sessão, tipo (`SUPRIMENTO`, `SANGRIA`, `DESPESA`, `DEVOLUCAO`), valor, descrição, usuário.
-- `CategoriaDespesa`: nome, tipo (fixa/variável), cor. Seeds: Aluguel, Energia, Água, Internet, Fornecedores, Salários/Pró-labore, Impostos, Manutenção, Embalagens, Outros.
-- `Despesa` (contas a pagar): descrição, categoria, valor, vencimento, `pago_em`, forma de pagamento, origem (`caixa` = saiu da gaveta, gera `MovimentoCaixa`; ou `conta` = paga por fora), recorrência (nenhuma/mensal), fornecedor opcional, anexo opcional.
-- `Recebivel`: gerado a partir de pagamentos em cartão. Valor bruto, taxa, líquido, data prevista, status (previsto/recebido), conciliado em.
+- `MovimentoCaixa`: sessão, tipo (`SUPRIMENTO`, `SANGRIA`, `DESPESA`, `DEVOLUCAO`, `ESTORNO_DESPESA`), valor, descrição, usuário.
+- `CategoriaDespesa`: nome, tipo (fixa/variável), cor (as mesmas oito do catálogo), ordem, ativa. Seeds: Aluguel, Energia, Água, Internet, Fornecedores, Salários/Pró-labore, Impostos, Manutenção, Embalagens, Outros.
+- `Despesa` (contas a pagar): descrição, categoria, valor, vencimento, `pago_em`, forma de pagamento, origem (`caixa` = saiu da gaveta, gera `MovimentoCaixa`; ou `conta` = paga por fora), recorrência (nenhuma/mensal; as cópias apontam para a original em `recorrencia_origem`), fornecedor opcional, `entrada` opcional (compra de mercadoria), anexo opcional (PDF/imagem até 5 MB). Cancelar exige motivo; se tinha saído da gaveta, gera `ESTORNO_DESPESA`.
 
 ---
 
@@ -224,7 +223,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
    - cria `MovimentoEstoque` `SAIDA_VENDA` para cada item e atualiza `estoque_atual` com `select_for_update`;
    - se estoque ficar negativo e `permitir_estoque_negativo=True`: permite e registra alerta; se False, bloqueia com mensagem clara;
    - cliente é opcional (F3); se vier, precisa estar ativo;
-   - cartão: cria `Recebivel`.
+   - cartão: o `Pagamento` guarda taxa, líquido e previsão de recebimento (não há `Recebivel`; ver "Decisões tomadas").
 3. **Cancelar venda finalizada:** apenas admin (ou com PIN), exige motivo e gera `ESTORNO_VENDA` no estoque e estorno financeiro. A venda nunca é apagada.
 4. Desconto: por item ou no total, em R$ ou %. Acima de `desconto_max_operador_pct` exige PIN do admin.
 
@@ -236,7 +235,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - Alertas: estoque ≤ mínimo, estoque negativo, validade em ≤ 15 dias (configurável), produto parado há 60+ dias.
 
 ### Caixa
-- **Esperado em dinheiro** = abertura + vendas em dinheiro − troco + suprimentos − sangrias − despesas pagas pela gaveta − devoluções de vendas canceladas.
+- **Esperado em dinheiro** = abertura + vendas em dinheiro − troco + suprimentos − sangrias − despesas pagas pela gaveta + estornos de despesas canceladas − devoluções de vendas canceladas.
 - Fechamento = conferência **por forma de pagamento** (dinheiro contado, total Pix, total cartão conforme a maquininha). O sistema mostra a diferença e exige observação se ela passar de R$ 5,00 (configurável).
 - Um operador só pode ter **uma** sessão aberta por vez.
 - Relatório de fechamento imprimível (cupom 80 mm e A4).
@@ -300,8 +299,8 @@ Telas:
 - **Caixa (sessões):** abrir, movimentar (suprimento/sangria/despesa), fechar com conferência; histórico de sessões com diferenças destacadas.
 - **Formas de pagamento** e **Taxas de cartão:** CRUD simples. A tela de taxas mostra um simulador ("venda de R$ 100,00 no crédito 3x → você recebe R$ X em DD/MM").
 - **Despesas / contas a pagar:** lista por mês com status (a vencer, vencida, paga), filtros por categoria, despesas recorrentes mensais geradas automaticamente, botão "Pagar" (escolhe se saiu do caixa ou da conta).
-- **Recebíveis de cartão:** o que vai cair e quando; marcar como recebido.
-- **Fluxo de caixa:** entradas × saídas por dia/semana/mês, realizado + previsto (recebíveis e contas a pagar futuras).
+- **Recebíveis de cartão:** sem tela nem model próprio (o cartão cai na hora). O líquido e a taxa de cada `Pagamento` entram no fluxo de caixa e nos relatórios.
+- **Fluxo de caixa:** entradas × saídas por dia/semana/mês, realizado + previsto (contas a pagar futuras).
 
 ### 6.4 Clientes
 - Cadastro rápido no PDV (nome + telefone bastam).
@@ -493,8 +492,8 @@ Criar `/ui/` (apenas admin, em dev) mostrando todos os componentes nos dois tema
 ### Fase 5: Clientes
 - CRUD de clientes (inativar em vez de excluir), cadastro rápido e escolha do cliente no PDV (F3), ficha com números e histórico, busca no `Ctrl+K`. Sem fiado.
 
-### Fase 6: Despesas, recebíveis e fluxo de caixa
-- Categorias de despesa (seeds), contas a pagar, recorrência mensal, pagar pela gaveta ou por fora, recebíveis de cartão e tela de fluxo de caixa (realizado + previsto).
+### Fase 6: Despesas e fluxo de caixa
+- Categorias de despesa (seeds), contas a pagar, recorrência mensal, pagar pela gaveta ou por fora, conta ao fornecedor na confirmação da entrada e tela de fluxo de caixa (realizado + previsto).
 
 ### Fase 7: Relatórios
 - Todos os relatórios da §6.5, com filtros, comparação, gráficos e exportação. Começar por Vendas → Produtos → Financeiro (DRE) → Estoque → Clientes → Projeções.
@@ -546,6 +545,7 @@ just test -k caixa    # pytest com argumentos
 python scripts/baixar_vendor.py      # atualiza htmx/alpine/inter/lucide/zxing (versões fixas no script)
 python manage.py seed_demo           # (Fase 9)
 python manage.py verificar_estoque   # estoque_atual × soma dos movimentos (sai com erro se divergir)
+python manage.py gerar_recorrentes   # gera as despesas mensais até o fim do mês que vem (as telas já fazem isso ao abrir)
 ```
 
 Atualize esta seção sempre que um comando mudar.
@@ -590,9 +590,12 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-14: Preço fixo.** Cada produto tem um preço por unidade, sem balança e sem preço de atacado. Se o atacado vier a existir, entra depois com uma migração simples.
 - **2026-12-14: Leitor.** O computador do caixa usa leitor USB em modo teclado (digita o código e manda Enter); no celular, a câmera.
 - **2026-12-15: Estoque (Fase 2).** Fardo/caixa como `ProdutoEmbalagem` (código que vale N unidades); validade por lote com saída FEFO e alerta; entrada confirmada pode ser cancelada pelo admin, com motivo e estorno (`ESTORNO_ENTRADA`, que desfaz a média quando ainda sobra estoque).
-- **2026-12-15: Caixa (Fase 3).** Fechamento **às cegas**: o operador digita o que contou por forma sem ver o esperado; esperado e diferença só aparecem para o admin (tela, relatório e cupom). Cupom de 80 mm com largura configurável (`Configuracao.largura_cupom_mm`: 80 ou 58) e versão A4, que também serve para "Salvar como PDF" no navegador (sem biblioteca de PDF). Nenhuma taxa de cartão vem pronta: o Andrey cadastra pela tela; sem taxa, o cartão entra pelo valor cheio.- **2026-12-15: PDV (Fase 4).** O cartão cai na hora: `TaxaCartao.prazo_recebimento_dias` passa a ter padrão 0 e a previsão do pagamento é a data da venda (a taxa continua descontada). Item avulso pode ser lançado pelo operador. Cancelar venda de caixa já fechado devolve o dinheiro pela gaveta aberta de quem cancela. `MovimentoEstoque` ganhou o campo `venda` (origem do movimento).
+- **2026-12-15: Caixa (Fase 3).** Fechamento **às cegas**: o operador digita o que contou por forma sem ver o esperado; esperado e diferença só aparecem para o admin (tela, relatório e cupom). Cupom de 80 mm com largura configurável (`Configuracao.largura_cupom_mm`: 80 ou 58) e versão A4, que também serve para "Salvar como PDF" no navegador (sem biblioteca de PDF). Nenhuma taxa de cartão vem pronta: o Andrey cadastra pela tela; sem taxa, o cartão entra pelo valor cheio.
+- **2026-12-15: PDV (Fase 4).** O cartão cai na hora: `TaxaCartao.prazo_recebimento_dias` passa a ter padrão 0 e a previsão do pagamento é a data da venda (a taxa continua descontada). Item avulso pode ser lançado pelo operador. Cancelar venda de caixa já fechado devolve o dinheiro pela gaveta aberta de quem cancela. `MovimentoEstoque` ganhou o campo `venda` (origem do movimento).
 - **2026-12-15: Sem fiado.** A loja não vende fiado. Saíram `FormaPagamento.Tipo.FIADO` e `MovimentoCaixa.Tipo.RECEBIMENTO_FIADO`; a migração `financeiro.0004` apaga a forma "Fiado" (inativa) criada pela 0002 ou, se algo já a usasse, a transforma em "Outro" inativa. O cliente serve para histórico e relatórios.
 - **2026-12-15: Clientes (Fase 5).** O operador cadastra e edita clientes; inativar é só do admin. `Venda.cliente` é opcional. O telefone não se repete entre clientes ativos e o CPF não se repete nunca.
+- **2026-12-15: Despesas (Fase 6).** Sem model `Recebivel`: o cartão cai na hora, então o fluxo usa o líquido e a `previsao_recebimento` do `Pagamento`. A despesa do caixa (tela do caixa e F6 no PDV) pede categoria (padrão "Outros") e vira uma `Despesa` já paga pela gaveta. Ao confirmar a entrada de mercadoria, a conta ao fornecedor sai por padrão como **já paga** (por fora do caixa, na data da entrada); dá para escolher "a pagar" (com vencimento) ou "não lançar". Cancelar a entrada cancela a conta que ainda não foi paga. As recorrências mensais são geradas ao abrir a lista de despesas ou o fluxo (sem agendador; há o comando `gerar_recorrentes`). Despesa paga não muda valor nem vencimento: cancela e lança de novo.
+- **2026-12-15: ApexCharts 4 (licença).** Desde a v4 a licença é dupla: a Community License é gratuita para quem fatura menos de US$ 2 milhões por ano (caso do mercado); revenda/OEM exige licença paga. Se o sistema for vendido para outros clientes, rever (alternativa livre: Chart.js, MIT).
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -605,43 +608,28 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [x] Fase 2: Estoque (2026-12-15, revisada)
 - [x] Fase 3: Financeiro base (2026-12-15, revisada)
 - [x] Fase 4: PDV (2026-12-15, revisada)
-- [x] Fase 5: Clientes (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 6: Despesas, recebíveis e fluxo de caixa
+- [x] Fase 5: Clientes (2026-12-15, revisada)
+- [x] Fase 6: Despesas e fluxo de caixa (2026-12-15, aguardando revisão do Andrey)
 - [ ] Fase 7: Relatórios
 - [ ] Fase 8: Painel inicial
 - [ ] Fase 9: Polimento e produção
 
-**Última sessão:** 2026-12-15. A Fase 5 foi implementada (app `apps/clientes`, em `/clientes/`), sem fiado:
-- fiado removido do código das Fases 3 e 4 (choices de `FormaPagamento` e `MovimentoCaixa`, service do caixa, checagem no `finalizar_venda`) com a migração `financeiro.0004`;
-- `Cliente` (nome, apelido, telefone normalizado, CPF validado, endereço, observações, ativo) e `Venda.cliente` opcional (`vendas.0002`);
-- lista com busca (nome/apelido sem acento ou pedaço do telefone), ordem (nome, comprou por último, mais compras, maior valor) e ativos/inativos; cadastro/edição pelo operador; inativar só admin;
-- ficha: total gasto, compras, ticket médio, última compra, 5 produtos preferidos, histórico paginado (canceladas riscadas, fora das contas), botão de WhatsApp (`wa.me`);
-- PDV: F3 (ou botão "Cliente" no painel de pagamento) busca com setas e Enter; sem resultado, Enter abre o cadastro rápido (nome + telefone); telefone repetido oferece "Usar esse cliente"; o cliente fica no `localStorage` com o carrinho e sai na nova venda;
-- venda mostra o cliente na lista (e busca por ele), no detalhe e no cupom; `Ctrl+K` acha clientes;
-- 493 testes; ruff limpo.
+**Última sessão:** 2026-12-15. A Fase 6 foi implementada (em `/financeiro/despesas/` e `/financeiro/fluxo/`):
+- `CategoriaDespesa` (10 categorias iniciais, migração `financeiro.0006`) e `Despesa` (`financeiro.0005`, que também acrescenta `MovimentoCaixa.ESTORNO_DESPESA`);
+- services: `pagar_despesa` (por fora ou pela gaveta do caixa aberto), `despesa_pela_gaveta`, `cancelar_despesa` (motivo; estorno no mesmo caixa se ainda aberto, senão no caixa de quem cancela), `gerar_recorrentes`, `parar_recorrencia`, `lancar_conta_da_entrada`, `cancelar_contas_da_entrada` e `fluxo_de_caixa`;
+- despesas: lista por mês (resumo total/pago/falta, aviso de vencidas, filtros por situação e categoria, "Pagar" em modal), cadastro com "já paga" e "salvar e lançar outra", detalhe com anexo, recorrência e cancelamento; categorias com CRUD (inativar em vez de apagar);
+- fluxo de caixa: mês (por dia ou semana) ou ano (por mês); entradas líquidas das vendas, taxas, saídas pagas, a pagar até o fim, saldo acumulado e previsto; gráfico ApexCharts (`static/js/charts.js`, cores dos tokens, refeito ao trocar o tema);
+- caixa e PDV (F6): despesa pede categoria e vira `Despesa`; entrada de mercadoria: ao confirmar, conta ao fornecedor (já paga / a pagar / não lançar), e a conta aparece no detalhe da entrada;
+- menu: badge do Financeiro com as contas vencidas ou que vencem hoje;
+- 538 testes; ruff limpo.
 
-**Critérios de pronto (Fase 5):** testes de busca, formulários (CPF, telefone, duplicados), permissões, estatísticas (canceladas e vendas sem cliente fora), venda com cliente inválido/inativo e endpoints do PDV. Navegador (Edge): F3 → cadastro rápido → busca pelo telefone → venda com cliente → ficha → `Ctrl+K`; 360 px sem rolagem lateral na lista, na ficha e no PDV; zero erros de console.
+**Critérios de pronto (Fase 6):** testes de pagar (conta, gaveta, sem caixa, sem dinheiro, futuro, em dobro), cancelar com estorno (caixa aberto e fechado), recorrência (sem duplicar, mês cancelado/alterado não volta, parar), conta da entrada (telas e services), fluxo (troco, canceladas, taxa, previsto, vencidas, faixas) e permissões. Navegador (Edge): lançar, pagar pelo modal, fluxo por dia/semana/ano nos dois temas, F6 no PDV com categoria; 360 px sem rolagem lateral; zero erros de console.
 
-**Fase 4** (app `apps/vendas`; PDV em `/pdv/`, histórico em `/vendas/`):
-- `Venda`, `ItemVenda` (snapshot de descrição, preço e custo com 4 casas; produto vazio = avulso) e `Pagamento` (valor entregue, troco, parcelas, bandeira, taxa, líquido, previsão). O número da venda é o `pk`;
-- `finalizar_venda` (atômico): recalcula tudo no servidor, troco só do dinheiro, taxa do cartão em snapshot, `SAIDA_VENDA` por item com aviso de estoque negativo (ou bloqueio, conforme a configuração), desconto acima do limite exige admin/PIN, `chave` do PDV evita venda duplicada;
-- `cancelar_venda`: admin ou PIN, motivo, `ESTORNO_VENDA`; caixa aberto: o esperado só diminui; caixa fechado: devolução em dinheiro sai do caixa aberto de quem cancela (`MovimentoCaixa.DEVOLUCAO`);
-- PIN: tela "Meu PIN" para o admin (menu do usuário); 5 erros seguidos bloqueiam por 5 minutos;
-- tela do PDV (`static/js/pdv.js` + `templates/vendas/pdv.html`): leitor USB, `3*`, busca por nome com setas, câmera no celular, item avulso, favoritos por categoria, desconto em R$ ou %, pagamento dividido, cédulas, parcelas e bandeira, F2/F4/F6/F8/F10/Del/Ctrl+Del/Esc, F10 sem pagamento = dinheiro exato, som, carrinho no `localStorage`, tela de sucesso com troco e cupom;
-- celular: abas Favoritos/Carrinho, barra fixa com total e "Cobrar", pagamento em painel por baixo;
-- histórico de vendas com resumo do período, detalhe (lucro bruto só para admin), cancelamento e cupom (80/58 mm);
-- 460 testes; ruff limpo.
+**Fase 5** (app `apps/clientes`): `Cliente` e `Venda.cliente` opcional; lista com busca e ordenações; ficha com números, preferidos, histórico e WhatsApp; F3 no PDV com cadastro rápido; `Ctrl+K` acha clientes. Fiado removido (`financeiro.0004`).
 
-**Critérios de pronto:**
-- Testes: venda simples, pagamento dividido, cartão com taxa, estoque negativo permitido/bloqueado, desconto com e sem PIN, avulso, venda repetida, cancelamento com estorno (caixa aberto e fechado) e o esperado do caixa com vendas e troco.
-- Navegador (Edge): 10 itens bipados + F10 só no teclado em 2,7 s; multiplicador, busca por nome, avulso, Del, recarregar a página (carrinho volta), PIN pedido, pagamento dividido; celular 360 sem rolagem lateral, venda pelos favoritos e "Cobrar". Zero erros de console.
-
-**Próximo passo:** o Andrey revisa a Fase 5. Depois, apresentar o plano da Fase 6 (Despesas e fluxo de caixa).
-
+**Próximo passo:** o Andrey revisa a Fase 6. Depois, apresentar o plano da Fase 7 (Relatórios).
 **Pendências/observações:**
-- Ao confirmar a entrada, lançar como conta a pagar ao fornecedor: entra na Fase 6 (depende de `Despesa`).
 - Sugestão de compra e previsão de ruptura: as vendas já existem; entram com os relatórios (Fase 7).
-- Fase 6: como o cartão cai na hora, "recebíveis" podem virar só um relatório dos `Pagamento` (líquido e data). Decidir no plano da Fase 6.
 - **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).
 - A importação de produtos por CSV não lança estoque: o saldo inicial entra por inventário ou entrada.
 - `Ctrl+K` busca produtos e clientes; vendas têm busca por número, produto ou cliente na própria lista.
@@ -649,5 +637,5 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
 - O cadastro de usuários continua no admin do Django (`/admin/`). O PIN já tem tela própria ("Meu PIN").
 - O campo de dinheiro corrige o cursor no foco e no clique. Se a máscara ainda incomodar no celular, revisar.
-- Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Badge do Financeiro entra na Fase 6 (`ItemMenu.badge`).
+- Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Estoque e Financeiro têm badge (`ItemMenu.badge`).
 - Os testes rodam em SQLite. Rodar em Postgres antes do deploy (Fase 9).

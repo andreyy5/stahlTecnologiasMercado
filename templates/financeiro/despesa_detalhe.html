@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="mx-auto max-w-3xl space-y-6">
+  {% if despesa.cancelada %}
+    {% include "components/alerta.html" with tipo="aviso" titulo="Despesa cancelada" texto=despesa.motivo_cancelamento %}
+  {% endif %}
+
+  <section class="card space-y-4 p-5">
+    <div class="flex flex-wrap items-start gap-4">
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="etiqueta-categoria cat-{{ despesa.categoria.cor }}">{{ despesa.categoria.nome }}</span>
+          {% include "financeiro/parciais/situacao_despesa.html" %}
+          {% if despesa.recorrente or despesa.recorrencia_origem_id %}{% include "components/badge.html" with icone="repeat" texto="Todo mês" %}{% endif %}
+        </div>
+        <h2 class="text-2xl font-semibold tracking-tight">{{ despesa.descricao }}</h2>
+        <p class="text-4xl font-bold tabular{% if despesa.cancelada %} text-muted line-through{% endif %}">{{ despesa.valor|moeda }}</p>
+      </div>
+      {% if not despesa.cancelada %}
+        <div class="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto sm:flex-col">
+          {% if not despesa.paga %}
+            <button type="button" class="btn btn-primario flex-1 sm:flex-none" data-abrir-dialogo="modal-pagar">{% icon "wallet" %}Pagar</button>
+          {% endif %}
+          <a href="{% url 'financeiro:despesa_editar' despesa.pk %}" class="btn btn-secundario flex-1 sm:flex-none">{% icon "pencil" %}Editar</a>
+          <button type="button" class="btn btn-fantasma flex-1 sm:flex-none" data-abrir-dialogo="modal-cancelar">{% icon "ban" %}Cancelar</button>
+        </div>
+      {% endif %}
+    </div>
+
+    <dl class="grid gap-x-8 gap-y-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+      <div><dt class="text-muted">Vencimento</dt><dd class="mt-0.5 font-medium tabular">{{ despesa.vencimento|date:"d/m/Y" }}</dd></div>
+      {% if despesa.paga %}
+        <div><dt class="text-muted">Pagamento</dt><dd class="mt-0.5 font-medium tabular">{{ despesa.pago_em|date:"d/m/Y" }} · {{ despesa.get_origem_display|lower }}{% if despesa.forma %} · {{ despesa.forma.nome }}{% endif %}{% if despesa.pago_por %} · {{ despesa.pago_por.nome_exibicao }}{% endif %}</dd></div>
+      {% endif %}
+      {% if despesa.movimento_caixa %}
+        <div><dt class="text-muted">Saiu da gaveta</dt><dd class="mt-0.5 font-medium"><a href="{% url 'financeiro:caixa_detalhe' despesa.movimento_caixa.sessao_id %}" class="text-primary hover:underline">Caixa nº {{ despesa.movimento_caixa.sessao_id }}</a></dd></div>
+      {% endif %}
+      {% if despesa.estorno_caixa %}
+        <div><dt class="text-muted">Voltou para a gaveta</dt><dd class="mt-0.5 font-medium"><a href="{% url 'financeiro:caixa_detalhe' despesa.estorno_caixa.sessao_id %}" class="text-primary hover:underline">Caixa nº {{ despesa.estorno_caixa.sessao_id }}</a></dd></div>
+      {% endif %}
+      {% if despesa.fornecedor %}<div><dt class="text-muted">Fornecedor</dt><dd class="mt-0.5 font-medium">{{ despesa.fornecedor.nome }}</dd></div>{% endif %}
+      {% if despesa.entrada %}<div><dt class="text-muted">Entrada de mercadoria</dt><dd class="mt-0.5 font-medium"><a href="{% url 'estoque:entrada_detalhe' despesa.entrada_id %}" class="text-primary hover:underline">Entrada nº {{ despesa.entrada_id }}</a></dd></div>{% endif %}
+      {% if despesa.anexo %}<div><dt class="text-muted">Anexo</dt><dd class="mt-0.5 font-medium"><a href="{{ despesa.anexo.url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-primary hover:underline">{% icon "paperclip" classe="size-4" %}Abrir arquivo</a></dd></div>{% endif %}
+      <div><dt class="text-muted">Lançada em</dt><dd class="mt-0.5 font-medium tabular">{{ despesa.criado_em|date:"d/m/Y H:i" }}{% if despesa.criado_por %} por {{ despesa.criado_por.nome_exibicao }}{% endif %}</dd></div>
+      {% if despesa.cancelada %}<div><dt class="text-muted">Cancelada em</dt><dd class="mt-0.5 font-medium tabular">{{ despesa.cancelada_em|date:"d/m/Y H:i" }} por {{ despesa.cancelada_por.nome_exibicao }}</dd></div>{% endif %}
+      {% if despesa.observacao %}<div class="sm:col-span-2"><dt class="text-muted">Observação</dt><dd class="mt-0.5">{{ despesa.observacao|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  {% if modelo.recorrente or repeticoes %}
+    {% componente "card" titulo="Todo mês" icone="repeat" corpo_classe="" %}
+      {% slot "acoes" %}
+        {% if modelo.recorrente %}
+          <form method="post" action="{% url 'financeiro:despesa_parar_recorrencia' despesa.pk %}">
+            {% csrf_token %}<button type="submit" class="btn btn-fantasma btn-sm">Parar de repetir</button>
+          </form>
+        {% endif %}
+      {% endslot %}
+      <p class="px-5 pt-3 text-sm text-muted">
+        {% if modelo.recorrente %}A conta de cada mês aparece sozinha nas Despesas, com o valor de “{{ modelo.descricao }}”.{% else %}Não se repete mais. As contas já lançadas continuam abaixo.{% endif %}
+      </p>
+      <ul class="mt-2 divide-y divide-border">
+        {% if modelo.pk != despesa.pk %}
+          <li><a href="{% url 'financeiro:despesa_detalhe' modelo.pk %}" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-surface-2"><span class="flex-1 tabular">{{ modelo.vencimento|date:"d/m/Y" }} <span class="text-muted">(original)</span></span>{% include "financeiro/parciais/situacao_despesa.html" with despesa=modelo %}</a></li>
+        {% endif %}
+        {% for item in repeticoes %}
+          <li><a href="{% url 'financeiro:despesa_detalhe' item.pk %}" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-surface-2{% if item.pk == despesa.pk %} bg-primary-soft{% endif %}"><span class="flex-1 tabular">{{ item.vencimento|date:"d/m/Y" }}</span><span class="tabular">{{ item.valor|moeda }}</span>{% include "financeiro/parciais/situacao_despesa.html" with despesa=item %}</a></li>
+        {% endfor %}
+      </ul>
+    {% endcomponente %}
+  {% endif %}
+</div>
+
+{% if not despesa.cancelada %}
+  {% if not despesa.paga %}
+    {% url 'financeiro:despesa_pagar' despesa.pk as url_pagar %}
+    {% include "financeiro/parciais/modal_pagar.html" with acao=url_pagar %}
+  {% endif %}
+  {% componente "modal" id="modal-cancelar" titulo="Cancelar esta despesa?" icone="ban" descricao="Ela some das contas e do fluxo, mas fica guardada com o motivo. Se foi paga pela gaveta, o dinheiro volta para o caixa aberto." %}
+    <form id="form-cancelar" method="post" action="{% url 'financeiro:despesa_cancelar' despesa.pk %}" novalidate>
+      {% csrf_token %}
+      {{ form_cancelar.motivo.as_field_group }}
+    </form>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
+      <button type="submit" form="form-cancelar" class="btn btn-perigo">{% icon "ban" %}Cancelar despesa</button>
+    {% endslot %}
+  {% endcomponente %}
+{% endif %}
+{% endblock %}

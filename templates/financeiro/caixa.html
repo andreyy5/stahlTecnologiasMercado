@@ -42,6 +42,7 @@
           {{ acao.form.tipo }}
           {{ acao.form.valor.as_field_group }}
           {{ acao.form.descricao.as_field_group }}
+          {% if acao.tipo == "despesa" %}{{ acao.form.categoria.as_field_group }}{% endif %}
         </form>
         {% slot "rodape" %}
           <button type="button" class="btn btn-secundario" data-fechar-dialogo>Voltar</button>
