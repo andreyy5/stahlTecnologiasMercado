@@ -72,6 +72,20 @@ class TestPdv:
         )
         assert [p["id"] for p in resposta.json()["opcoes"]] == [produto.pk]
 
+    def test_lista_enquanto_digita_o_codigo(self, cliente_operador, produto):
+        """4+ dígitos já mostram o produto (com foto e categoria) antes do código completo."""
+        inicio = produto.codigo_barras[:6]
+        resposta = cliente_operador.get(
+            reverse("vendas:pdv_buscar"), {"q": inicio, "modo": "lista"}
+        )
+        opcao = resposta.json()["opcoes"][0]
+        assert opcao["id"] == produto.pk
+        assert "imagem" in opcao and "categoriaNome" in opcao
+        curto = cliente_operador.get(
+            reverse("vendas:pdv_buscar"), {"q": "999", "modo": "lista"}
+        ).json()
+        assert curto["opcoes"] == []
+
     def test_codigo_desconhecido(self, cliente_operador):
         dados = cliente_operador.get(reverse("vendas:pdv_buscar"), {"q": ean13(99)}).json()
         assert dados["produto"] is None and dados["codigoNovo"] == ean13(99)

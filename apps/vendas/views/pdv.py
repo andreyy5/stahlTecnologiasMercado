@@ -32,6 +32,8 @@ def produto_pdv(produto: Produto) -> dict:
         "codigo": produto.codigo_barras or str(produto.codigo_interno),
         "categoria": produto.categoria_id,
         "cor": produto.categoria.cor if produto.categoria else "cinza",
+        "categoriaNome": produto.categoria.nome if produto.categoria else "",
+        "imagem": produto.imagem.url if produto.imagem else None,
     }
 
 

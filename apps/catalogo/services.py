@@ -150,16 +150,23 @@ def buscar_produtos(
     produtos = Produto.objects.select_related("categoria")
     if not incluir_inativos:
         produtos = produtos.ativos()
+    filtro = Q()
     for palavra in palavras:
-        produtos = produtos.filter(nome_busca__contains=palavra)
+        filtro &= Q(nome_busca__contains=palavra)
+    # Digitando o código (4+ dígitos): pedaços do código de barras também aparecem, para o
+    # produto surgir na lista antes de o código estar completo.
+    codigo = normalizar_codigo(texto)
+    parte_do_codigo = codigo.isdigit() and len(codigo) >= 4
+    if parte_do_codigo:
+        filtro |= Q(codigo_barras__contains=codigo)
+    produtos = produtos.filter(filtro)
     if exato is not None:
         produtos = produtos.exclude(pk=exato.pk)
+    primeiro = [When(nome_busca__startswith=palavras[0], then=Value(0))]
+    if parte_do_codigo:
+        primeiro.insert(0, When(codigo_barras__startswith=codigo, then=Value(0)))
     produtos = produtos.annotate(
-        prioridade=Case(
-            When(nome_busca__startswith=palavras[0], then=Value(0)),
-            default=Value(1),
-            output_field=IntegerField(),
-        )
+        prioridade=Case(*primeiro, default=Value(1), output_field=IntegerField())
     ).order_by("prioridade", "-favorito_pdv", "nome")
 
     resultado.extend(produtos[: max(limite - len(resultado), 0)])

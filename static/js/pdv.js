@@ -89,6 +89,7 @@
       ultimo: null,
       termo: "",
       opcoes: [],
+      termoOpcoes: "", // termo que gerou as opções (resultado atrasado não vale)
       indice: -1,
       naoAchado: null,
       buscando: false,
@@ -153,6 +154,10 @@
       // ---------------------------------------------------- formatação para o template
       moeda,
       qtdTexto,
+      // Cor de cada forma de pagamento (tokens de categoria): só visual.
+      corForma(tipo) {
+        return { dinheiro: "verde", pix: "ciano", debito: "azul", credito: "roxo" }[tipo] || "cinza";
+      },
       precoC(produto) {
         return centavos(produto.preco);
       },
@@ -218,8 +223,9 @@
         this.naoAchado = null;
         clearTimeout(this._timer);
         const busca = this.termo.replace(/^\s*\d+(?:[.,]\d+)?\s*\*/, "").trim();
-        // Só números = leitor/código: espera o Enter em vez de listar.
-        if (busca.length < 2 || /^\d+$/.test(busca)) {
+        // Nome: lista a partir de 2 letras. Código: a partir de 4 dígitos (o leitor digita
+        // tudo e manda Enter antes da pausa, então ele nunca espera a lista).
+        if (busca.length < 2 || (/^\d+$/.test(busca) && busca.length < 4)) {
           this.opcoes = [];
           this.indice = -1;
           return;
@@ -233,6 +239,7 @@
           const dados = await (await fetch(url, { headers: { Accept: "application/json" } })).json();
           if (seq !== this._seq) return;
           this.opcoes = dados.opcoes;
+          this.termoOpcoes = this.termo;
           this.indice = this.opcoes.length ? 0 : -1;
         } catch (e) {
           /* sem rede: o Enter tenta de novo */
@@ -247,7 +254,10 @@
       },
       async confirmarBusca() {
         clearTimeout(this._timer);
-        if (this.opcoes.length && this.indice >= 0) return this.escolher(this.opcoes[this.indice]);
+        // Só vale a opção marcada se a lista é do que está digitado agora.
+        if (this.opcoes.length && this.indice >= 0 && this.termoOpcoes === this.termo) {
+          return this.escolher(this.opcoes[this.indice]);
+        }
         const termo = this.termo.trim();
         if (!termo) return;
         await this.consultar(termo);
@@ -264,6 +274,7 @@
             this.adicionar(dados.produto, milesimos(dados.quantidade) || 1000);
           } else if (dados.opcoes.length) {
             this.opcoes = dados.opcoes;
+            this.termoOpcoes = this.termo;
             this.indice = 0;
             this.bip(false);
           } else {
@@ -291,6 +302,7 @@
       limparBusca() {
         this.termo = "";
         this.opcoes = [];
+        this.termoOpcoes = "";
         this.indice = -1;
         this.naoAchado = null;
       },
@@ -307,6 +319,8 @@
             id: produto.id,
             nome: produto.nome,
             unidade: produto.unidade,
+            imagem: produto.imagem || null,
+            cor: produto.cor || "cinza",
             preco,
             qtd,
             desc: 0,
@@ -575,6 +589,7 @@
           k: novaChave(),
           formaId: forma.id,
           nome: forma.nome,
+          tipo: forma.tipo,
           troco: forma.troco,
           cartao: forma.cartao,
           parcelasMax: forma.parcelasMax,

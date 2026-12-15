@@ -1,0 +1,8 @@
+{% comment %}
+Miniatura do produto dentro de um x-for do Alpine. obj = expressão JS do produto/item
+(precisa de .imagem e .cor), classe = tamanho (padrão size-12). Sem foto: ícone na cor da categoria.
+{% endcomment %}
+<span class="relative grid {{ classe|default:'size-12' }} shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-surface-2" :class="'cat-' + ({{ obj }}.cor || 'cinza')" aria-hidden="true">
+  <template x-if="{{ obj }}.imagem"><img :src="{{ obj }}.imagem" alt="" loading="lazy" class="size-full bg-surface object-contain p-0.5"></template>
+  <template x-if="!{{ obj }}.imagem"><span class="grid size-full place-items-center bg-(--cat)/12 text-(--cat)">{% icon "package" classe="size-1/2" %}</span></template>
+</span>

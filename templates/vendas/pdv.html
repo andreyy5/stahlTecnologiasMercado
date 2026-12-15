@@ -36,20 +36,35 @@
       </form>
 
       {# Opções da busca #}
-      <ul id="pdv-opcoes" x-show="opcoes.length" x-cloak role="listbox"
-          class="absolute inset-x-3 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-card lg:inset-x-4">
-        <template x-for="(p, i) in opcoes" :key="p.id">
-          <li :id="'opcao-' + i" role="option" :aria-selected="(i === indice).toString()" @mousedown.prevent="escolher(p)" @mouseenter="indice = i"
-              class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5" :class="i === indice && 'bg-surface-2'">
-            <span class="ponto-cor shrink-0" :class="'cat-' + p.cor" aria-hidden="true"></span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium" x-text="p.nome"></span>
-              <span class="block text-xs text-muted tabular" x-text="p.codigo + ' · estoque ' + estoqueTexto(p)"></span>
-            </span>
-            <span class="shrink-0 font-semibold tabular" x-text="moeda(precoC(p))"></span>
-          </li>
-        </template>
-      </ul>
+      <div x-show="opcoes.length" x-cloak x-transition.opacity.duration.150ms
+           class="absolute inset-x-3 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-card lg:inset-x-4">
+        <ul id="pdv-opcoes" role="listbox" aria-label="Produtos encontrados" class="max-h-[min(26rem,60dvh)] overflow-y-auto p-1.5">
+          <template x-for="(p, i) in opcoes" :key="p.id">
+            <li :id="'opcao-' + i" role="option" :aria-selected="(i === indice).toString()" @mousedown.prevent="escolher(p)" @mouseenter="indice = i"
+                class="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-100"
+                :class="i === indice ? 'bg-primary-soft ring-1 ring-primary/40' : 'hover:bg-surface-2'">
+              {% include "vendas/parciais/miniatura.html" with obj="p" classe="size-12 lg:size-14" %}
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium lg:text-base" x-text="p.nome"></span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  <span class="tabular" x-text="p.codigo"></span>
+                  <span x-show="p.categoriaNome" class="flex items-center gap-1"><span class="ponto-cor" :class="'cat-' + p.cor"></span><span x-text="p.categoriaNome"></span></span>
+                </span>
+              </span>
+              <span class="shrink-0 text-right">
+                <span class="block text-lg font-semibold tabular" x-text="moeda(precoC(p))"></span>
+                <span class="block text-xs tabular" :class="Number(p.estoque) > 0 ? 'text-muted' : 'text-danger'" x-text="'estoque ' + estoqueTexto(p) + ' ' + p.unidade.toLowerCase()"></span>
+              </span>
+            </li>
+          </template>
+        </ul>
+        <p class="hidden items-center gap-3 border-t border-border px-3 py-1.5 text-xs text-muted lg:flex">
+          <span class="flex items-center gap-1"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd>escolher</span>
+          <span class="flex items-center gap-1"><kbd class="kbd">Enter</kbd>adicionar</span>
+          <span class="flex items-center gap-1"><kbd class="kbd">Esc</kbd>fechar</span>
+          <span class="ml-auto"><span class="kbd">3*</span> antes do código ou nome multiplica</span>
+        </p>
+      </div>
 
       {# Código não encontrado #}
       <div x-show="naoAchado" x-cloak class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-danger/35 bg-danger/8 p-3 text-sm" role="alert">
@@ -82,6 +97,7 @@
               class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 transition-colors duration-150 sm:flex-nowrap lg:px-4"
               :class="[i === selecionado ? 'bg-primary-soft' : '', ultimo === item.k ? 'pdv-pisca' : '']">
             <span class="hidden w-6 shrink-0 text-right text-xs text-muted tabular sm:block" x-text="i + 1"></span>
+            <span class="hidden sm:block">{% include "vendas/parciais/miniatura.html" with obj="item" classe="size-10" %}</span>
             <span class="min-w-0 basis-full sm:flex-1 sm:basis-0">
               <span class="block truncate font-medium" x-text="item.nome"></span>
               <span class="block text-xs text-muted tabular">
@@ -113,9 +129,12 @@
       </div>
       <div class="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto p-3 sm:grid-cols-3 lg:grid-cols-4 lg:px-4 xl:grid-cols-5">
         <template x-for="p in favoritosVisiveis" :key="p.id">
-          <button type="button" @click="adicionar(p, 1000)" class="flex min-h-16 flex-col items-start justify-between gap-1 rounded-xl border border-border bg-page p-2.5 text-left transition-colors duration-150 hover:border-primary hover:bg-surface-2">
-            <span class="flex w-full items-start gap-1.5"><span class="ponto-cor mt-1.5 shrink-0" :class="'cat-' + p.cor" aria-hidden="true"></span><span class="line-clamp-2 text-sm font-medium leading-tight" x-text="p.nome"></span></span>
-            <span class="text-sm font-semibold tabular text-primary" x-text="moeda(precoC(p))"></span>
+          <button type="button" @click="adicionar(p, 1000)" class="flex min-h-16 items-center gap-2.5 rounded-xl border border-border bg-page p-2 text-left transition-colors duration-150 hover:border-primary hover:bg-surface-2 active:scale-[.98]">
+            {% include "vendas/parciais/miniatura.html" with obj="p" classe="size-11" %}
+            <span class="min-w-0 flex-1">
+              <span class="line-clamp-2 text-sm font-medium leading-tight" x-text="p.nome"></span>
+              <span class="mt-0.5 block text-sm font-semibold tabular text-primary" x-text="moeda(precoC(p))"></span>
+            </span>
           </button>
         </template>
       </div>
@@ -171,18 +190,28 @@
         {% icon "user-round-plus" %}<span>Cliente <span class="text-muted">(opcional)</span></span><kbd class="kbd ml-auto hidden lg:inline-flex">F3</kbd>
       </button>
 
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-        <template x-for="f in cfg.formas" :key="f.id">
-          <button type="button" data-forma class="btn btn-secundario btn-lg justify-between" @click="adicionarPagamento(f)" :disabled="!itens.length">
-            <span x-text="f.nome"></span><kbd class="kbd" x-show="f.atalho" x-text="f.atalho"></kbd>
-          </button>
-        </template>
+      <div>
+        <p class="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Forma de pagamento</p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
+          <template x-for="f in cfg.formas" :key="f.id">
+            <button type="button" data-forma :class="'cat-' + corForma(f.tipo)"
+                    class="group relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-page px-2 py-3 text-center transition-[colors,transform] duration-150 hover:border-(--cat) hover:bg-(--cat)/8 active:scale-[.97] disabled:pointer-events-none disabled:opacity-50"
+                    @click="adicionarPagamento(f)" :disabled="!itens.length">
+              <span class="grid size-10 place-items-center rounded-xl bg-(--cat)/14 text-(--cat) transition-colors duration-150 group-hover:bg-(--cat)/22">
+                {% include "vendas/parciais/icone_forma.html" with tipo="f.tipo" classe="size-5" %}
+              </span>
+              <span class="line-clamp-1 text-sm font-medium" x-text="f.nome"></span>
+              <kbd class="kbd absolute top-1.5 right-1.5 hidden lg:inline-flex" x-show="f.atalho" x-text="f.atalho"></kbd>
+            </button>
+          </template>
+        </div>
       </div>
 
       <ul class="space-y-3">
         <template x-for="(p, i) in pagamentos" :key="p.k">
           <li class="space-y-2 rounded-xl border border-border bg-page p-3">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2" :class="'cat-' + corForma(p.tipo)">
+              <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-(--cat)/14 text-(--cat)">{% include "vendas/parciais/icone_forma.html" with tipo="p.tipo" classe="size-4" %}</span>
               <label :for="'pag-' + p.k" class="min-w-0 flex-1 truncate text-sm font-medium" x-text="p.troco ? p.nome + ' (recebido)' : p.nome"></label>
               <button type="button" class="btn btn-fantasma btn-icone btn-sm" @click="removerPagamento(i)" :aria-label="'Remover ' + p.nome">{% icon "x" classe="size-4" %}</button>
             </div>

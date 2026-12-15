@@ -1,0 +1,15 @@
+{% comment %}
+Ícone da forma de pagamento dentro de um x-for do Alpine. tipo = expressão JS com o tipo
+(ex.: "f.tipo"), classe = tamanho do ícone. Pix: símbolo desenhado aqui (o Lucide não tem).
+{% endcomment %}
+<span x-show="{{ tipo }} === 'dinheiro'">{% icon "banknote" classe=classe %}</span>
+<span x-show="{{ tipo }} === 'pix'" x-cloak>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="{{ classe }}" aria-hidden="true" focusable="false">
+    <path d="M6.6 6.6 10.2 3a2.6 2.6 0 0 1 3.6 0l3.6 3.6"/>
+    <path d="M17.4 17.4 13.8 21a2.6 2.6 0 0 1-3.6 0l-3.6-3.6"/>
+    <path d="M4.5 8.7 3 10.2a2.6 2.6 0 0 0 0 3.6l1.5 1.5h1.8l3.4-3.4a1.4 1.4 0 0 1 2 0l3.4 3.4h1.8l1.5-1.5a2.6 2.6 0 0 0 0-3.6l-1.5-1.5h-1.8l-3.4 3.4a1.4 1.4 0 0 1-2 0L6.3 8.7z"/>
+  </svg>
+</span>
+<span x-show="{{ tipo }} === 'debito'" x-cloak>{% icon "credit-card" classe=classe %}</span>
+<span x-show="{{ tipo }} === 'credito'" x-cloak>{% icon "wallet-cards" classe=classe %}</span>
+<span x-show="!['dinheiro', 'pix', 'debito', 'credito'].includes({{ tipo }})" x-cloak>{% icon "circle-dollar-sign" classe=classe %}</span>
