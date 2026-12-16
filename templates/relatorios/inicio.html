@@ -2,7 +2,6 @@
 
 {% block conteudo %}
 <div class="space-y-5">
-  <p class="max-w-2xl text-sm text-muted">Números para decidir o que comprar, o que parar de vender e quando o dinheiro entra. Todo relatório tem filtro de período, comparação com o período anterior, exportação para o Excel e impressão.</p>
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {% for chave, rotulo, icone, descricao in cartoes_relatorios %}
       <a href="{% url 'relatorios:'|add:chave %}" class="card group flex gap-4 p-5 transition-colors duration-150 hover:border-primary/50">
