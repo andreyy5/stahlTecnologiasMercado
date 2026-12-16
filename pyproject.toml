@@ -15,6 +15,8 @@ dependencies = [
     "pillow>=12",
     # Servidor WSGI do computador da loja (funciona no Windows; ver scripts/servidor.py).
     "waitress>=3.0",
+    # QR Code do Pix no PDV (Python puro, sem dependências; ver apps/financeiro/pix.py).
+    "segno>=1.6",
 ]
 
 [project.optional-dependencies]

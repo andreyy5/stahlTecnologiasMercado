@@ -7,6 +7,7 @@ app_name = "vendas"
 urlpatterns = [
     path("pdv/", views.PdvView.as_view(), name="pdv"),
     path("pdv/buscar/", views.PdvBuscarProdutoView.as_view(), name="pdv_buscar"),
+    path("pdv/pix/", views.PdvPixQrView.as_view(), name="pdv_pix"),
     path("pdv/finalizar/", views.PdvFinalizarVendaView.as_view(), name="pdv_finalizar"),
     path("vendas/", views.VendaListView.as_view(), name="venda_lista"),
     path("vendas/<int:pk>/", views.VendaDetailView.as_view(), name="venda_detalhe"),

@@ -1,0 +1,23 @@
+{% autoescape off %}{
+  "name": "Stahl · {{ configuracao.nome_fantasia|escapejs }}",
+  "short_name": "Stahl",
+  "description": "Caixa, estoque e financeiro da loja.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b0d",
+  "theme_color": "#0b0b0d",
+  "icons": [
+    {"src": "{% static 'img/marca/icone-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'img/marca/icone-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ],
+  "shortcuts": [
+    {"name": "Abrir o caixa (PDV)", "short_name": "PDV", "url": "{% url 'vendas:pdv' %}",
+     "icons": [{"src": "{% static 'img/marca/icone-192.png' %}", "sizes": "192x192"}]},
+    {"name": "Painel", "short_name": "Painel", "url": "{% url 'painel:inicio' %}",
+     "icons": [{"src": "{% static 'img/marca/icone-192.png' %}", "sizes": "192x192"}]}
+  ]
+}{% endautoescape %}

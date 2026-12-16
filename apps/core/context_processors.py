@@ -4,6 +4,7 @@ from django.utils.module_loading import import_string
 
 from .menu import montar_menu
 from .models import Configuracao
+from .pwa import pwa_ativo
 
 
 def _caixa_aberto(usuario):
@@ -24,4 +25,5 @@ def stahl(request):
         "caixa_aberto": SimpleLazyObject(lambda: _caixa_aberto(usuario)) if logado else None,
         "tema_usuario": usuario.tema_preferido if logado else "",
         "modo_debug": settings.DEBUG,
+        "pwa_ativo": pwa_ativo(),
     }

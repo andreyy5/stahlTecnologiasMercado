@@ -101,7 +101,7 @@
         </table>
       </div>
       <div class="flex flex-wrap gap-2 border-t border-border px-5 py-3 print:hidden" x-data>
-        <textarea x-ref="texto" class="sr-only" tabindex="-1" aria-hidden="true" readonly>{{ r.texto_compra }}</textarea>
+        <textarea x-ref="texto" class="sr-only" tabindex="-1" aria-hidden="true" aria-label="Lista de compras para copiar" readonly>{{ r.texto_compra }}</textarea>
         <a href="https://wa.me/?text={{ r.texto_compra|urlencode }}" target="_blank" rel="noopener" class="btn btn-primario btn-sm">{% icon "message-circle" %}Mandar no WhatsApp</a>
         <button type="button" class="btn btn-secundario btn-sm"
                 @click="navigator.clipboard.writeText($refs.texto.value).then(() => Stahl.toast('Lista copiada.', 'sucesso'), () => Stahl.toast('Não deu para copiar. Use o botão do WhatsApp.', 'erro'))">{% icon "copy" %}Copiar lista</button>

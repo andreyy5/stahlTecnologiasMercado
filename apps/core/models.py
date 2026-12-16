@@ -145,6 +145,26 @@ class Configuracao(models.Model):
         help_text="Diferenças acima desse valor exigem uma observação ao fechar o caixa.",
     )
 
+    # Pix (QR Code com o valor da venda no PDV; sem integração com banco)
+    pix_qr_ativo = models.BooleanField(
+        "mostrar QR Code do Pix no caixa",
+        default=False,
+        help_text="Ao cobrar no Pix, o PDV mostra um QR com o valor da venda para o cliente pagar.",
+    )
+    pix_chave = models.CharField(
+        "chave Pix",
+        max_length=77,
+        blank=True,
+        help_text="CPF, CNPJ, celular, e-mail ou chave aleatória da conta que recebe.",
+    )
+    pix_nome_recebedor = models.CharField(
+        "nome de quem recebe",
+        max_length=25,
+        blank=True,
+        help_text="Como aparece no app do banco do cliente (até 25 letras, sem acento).",
+    )
+    pix_cidade = models.CharField("cidade", max_length=15, blank=True, default="Balsas")
+
     atualizado_em = models.DateTimeField("atualizado em", auto_now=True)
 
     class Meta:
@@ -165,3 +185,8 @@ class Configuracao(models.Model):
     def carregar(cls) -> "Configuracao":
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+    @property
+    def pix_pronto(self) -> bool:
+        """Ligado e com os dados preenchidos: o PDV pode mostrar o QR."""
+        return bool(self.pix_qr_ativo and self.pix_chave and self.pix_nome_recebedor)

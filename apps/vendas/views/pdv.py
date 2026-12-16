@@ -3,7 +3,8 @@
 import json
 from decimal import Decimal, InvalidOperation
 
-from django.http import JsonResponse
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.shortcuts import render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
@@ -14,6 +15,7 @@ from apps.core.mixins import CaixaAbertoRequiredMixin, OperadorRequiredMixin
 from apps.core.models import Configuracao
 from apps.financeiro.forms import MovimentoCaixaForm
 from apps.financeiro.models import FormaPagamento, TaxaCartao
+from apps.financeiro.pix import payload_pix, qr_svg
 from apps.financeiro.services import caixa_aberto_de
 
 from ..services import ErroVenda, ItemPedido, PagamentoPedido, finalizar_venda
@@ -52,10 +54,12 @@ class PdvView(OperadorRequiredMixin, CaixaAbertoRequiredMixin, TemplateView):
         ids_categoria = {p.categoria_id for p in favoritos if p.categoria_id}
         kwargs["sessao"] = self.caixa_sessao
         kwargs["form_caixa"] = MovimentoCaixaForm(auto_id="caixa_%s")
+        configuracao = Configuracao.carregar()
         kwargs["dados_pdv"] = {
             "usuario": usuario.pk,
+            "pix": configuracao.pix_pronto,
             "admin": usuario.is_admin,
-            "descontoMax": str(Configuracao.carregar().desconto_max_operador_pct),
+            "descontoMax": str(configuracao.desconto_max_operador_pct),
             "formas": [
                 {
                     "id": f.pk,
@@ -81,6 +85,7 @@ class PdvView(OperadorRequiredMixin, CaixaAbertoRequiredMixin, TemplateView):
                 "produtoNovo": reverse("catalogo:produto_novo") if usuario.is_admin else "",
                 "buscarCliente": reverse("clientes:cliente_buscar"),
                 "clienteRapido": reverse("clientes:cliente_rapido"),
+                "pix": reverse("vendas:pdv_pix"),
             },
         }
         return super().get_context_data(**kwargs)
@@ -109,6 +114,38 @@ class PdvBuscarProdutoView(OperadorRequiredMixin, View):
                 "termo": leitura.termo,
             }
         )
+
+
+class PdvPixQrView(OperadorRequiredMixin, View):
+    """GET ?centavos=1234: QR Code e "copia e cola" do Pix com esse valor (partial do modal).
+
+    Só mostra o QR: a venda continua sendo recalculada e registrada pelo servidor ao finalizar.
+    """
+
+    def get(self, request, *args, **kwargs):
+        configuracao = Configuracao.carregar()
+        if not configuracao.pix_pronto:
+            raise Http404
+        try:
+            centavos = int(request.GET.get("centavos", ""))
+        except ValueError:
+            return HttpResponseBadRequest("Valor inválido.")
+        if not 0 < centavos <= 100_000_000:
+            return HttpResponseBadRequest("Valor inválido.")
+        valor = Decimal(centavos) / 100
+        payload = payload_pix(
+            configuracao.pix_chave,
+            configuracao.pix_nome_recebedor,
+            configuracao.pix_cidade,
+            valor,
+        )
+        contexto = {
+            "valor": valor,
+            "payload": payload,
+            "svg": qr_svg(payload),
+            "recebedor": configuracao.pix_nome_recebedor,
+        }
+        return render(request, "vendas/parciais/pix_qr.html", contexto)
 
 
 def _decimal(valor, padrao="0") -> Decimal:

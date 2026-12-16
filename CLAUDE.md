@@ -49,6 +49,7 @@ Módulos:
 | Dev | `django-browser-reload`, `django-debug-toolbar` | Apenas em dev |
 | Deploy | **Computador da loja**: waitress + Tailscale (https), sem domínio nem VPS | Decidido em 2026-12-16. Passo a passo em `docs/servidor_loja.md`. Docker/VPS fica para depois |
 | Mobile | **PWA** (manifest + service worker simples) | Para "instalar" no celular |
+| QR Code do Pix | **segno** | Python puro, sem dependências. Aprovado em 2026-12-16 (Fase 9) |
 
 Não adicionar bibliotecas fora desta lista sem justificar e perguntar.
 
@@ -547,6 +548,7 @@ python manage.py seed_demo           # dados de demonstração (só com DEBUG e 
 python manage.py verificar_estoque   # estoque_atual × soma dos movimentos (sai com erro se divergir)
 python manage.py gerar_recorrentes   # gera as despesas mensais até o fim do mês que vem (as telas já fazem isso ao abrir)
 python manage.py backup             # cópia do banco + fotos/anexos (.zip) em STAHL_PASTA_BACKUP; apaga as de 30+ dias
+python manage.py restaurar_backup <arquivo.zip>  # volta um backup (com o servidor parado); antes copia o estado atual
 
 # servidor da loja (ver docs/servidor_loja.md)
 .venv\Scripts\python.exe scripts\instalar_loja.py  # no computador da loja, como administrador: .env, firewall, início automático, Tailscale
@@ -579,7 +581,7 @@ Atualize esta seção sempre que um comando mudar.
 3. ~~**Fiado**~~: resolvido em 2026-12-15 (não vai existir).
 4. **Impressora térmica:** modelo ainda não definido (por enquanto não há impressora). Cupom em 80 mm, configurável para 58 mm em Configurações; A4/PDF pelo navegador.
 5. ~~**Leitor de código de barras**~~: resolvido em 2026-12-14 (USB modo teclado no computador, câmera no celular).
-6. **Pix:** só registrar a forma de pagamento ou exibir QR Code da chave?
+6. ~~**Pix**~~: resolvido em 2026-12-16 (QR com o valor da venda, ligável em Configurações; ver "Decisões tomadas").
 7. **NFC-e:** confirmar que fica fora por enquanto.
 8. **Usuários:** quantas pessoas vão operar o caixa?
 9. ~~**Logo e identidade da Stahl Tecnologias**~~: resolvido em 2026-12-14 (ver abaixo).
@@ -606,6 +608,7 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-15: Campo de produto com sugestões.** `InputProduto` (entrada, inventário e ajuste) mostra a lista enquanto se digita; escolher troca o texto pelo código do produto (barras ou interno), então o servidor sempre recebe um código exato. O leitor USB continua igual (só números: Enter manda o código). Cadastros de cliente, fornecedor e despesa ganharam seções, exemplos nos campos, máscara de telefone/CPF/CNPJ (`x-mascara`, só visual) e o anexo `InputArquivo`.
 - **2026-12-16: "Categorias" do catálogo viram "Grupos" na tela.** Só os textos mudaram (menu, títulos, filtros, relatórios, CSV; URL `/produtos/grupos/`; o modelo de importação usa a coluna `grupo` e ainda aceita `categoria`). No código e no banco continua `Categoria`/`categoria` (migrações `catalogo.0003` e `estoque.0003` só trocam rótulos). As categorias de **despesa** (Financeiro) continuam "categorias".
 - **2026-12-16: Servidor na loja (sem domínio nem VPS).** O computador do mercado roda o sistema com **waitress** (dependência nova, aprovada) e as settings `config.settings.loja`: `DEBUG` desligado, chave secreta no `.env`, hosts = nome/IPs da máquina + o endereço do Tailscale, cookies sem `secure` (o Wi-Fi da loja é http). O próprio Django entrega `/static/` (público) e `/media/` (com login; anexos de despesa só para o admin) em `apps/core/arquivos.py`, sem nginx. **Tailscale** (`tailscale serve`) dá https para a câmera do celular e acesso de fora, só para aparelhos da conta. `scripts/servidor.py` gera o CSS, migra, junta os estáticos e faz backup ao ligar e a cada 6 h (comando `backup`: cópia segura do SQLite + `media/` em .zip, 30 dias). `scripts/instalar_loja.py` cria o `.env`, libera a porta no firewall (redes privadas) e registra o início automático no Agendador de Tarefas. O `manage.py` lê `DJANGO_SETTINGS_MODULE` do `.env`.
+- **2026-12-16: Fase 9.** **QR Code do Pix** com o valor da venda (BR Code estático do Banco Central, desenhado com `segno`), ligado/desligado em Configurações ("Pix no caixa": chave, nome de quem recebe, cidade); o sistema não consulta o banco, então quem está no caixa confere se o Pix caiu antes de finalizar. **Usuários** cadastrados dentro do sistema (`/configuracoes/usuarios/`, só admin): criar, papel, desativar (nunca apagar), definir senha; o admin não pode se desativar nem tirar o próprio papel, e sempre sobra um admin ativo. Todos trocam a própria senha. **PWA:** manifest, `/sw.js` e página offline; o service worker guarda só o visual (CSS, JS, fontes, ícones), telas e dados vêm sempre do servidor. Só registra em https (Tailscale) ou localhost e com `DEBUG` desligado (`STAHL_PWA`). **Restaurar backup** por comando (`restaurar_backup`). **Sem Dockerfile** por enquanto (o servidor é o computador da loja).
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -621,23 +624,27 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - [x] Fase 5: Clientes (2026-12-15, revisada)
 - [x] Fase 6: Despesas e fluxo de caixa (2026-12-15, revisada)
 - [x] Fase 7: Relatórios (2026-12-15, revisada)
-- [x] Fase 8: Painel inicial (2026-12-15, aguardando revisão do Andrey)
-- [ ] Fase 9: Polimento e produção
+- [x] Fase 8: Painel inicial (2026-12-15, revisada)
+- [x] Fase 9: Polimento e produção (2026-12-16, aguardando revisão do Andrey)
 
-**Última sessão:** 2026-12-15. A Fase 8 foi implementada e os campos de entrada foram revistos:
-- **Painel** (`/`): `apps/relatorios/services/painel.py` (reaproveita os services dos relatórios) e `PainelView`, que só renderiza; um parcial por card em `templates/painel/cards/`. Cards: Hoje (faturamento × média do mesmo dia da semana até a mesma hora, vendas, ticket, meta diária), Caixa (admin: todos os abertos com o dinheiro na gaveta), Alertas acionáveis, Dica do dia (regras: dia forte do produto, ruptura, pico, dinheiro parado, clientes sumidos; gira com a data), Mais vendidos (30 dias, sparkline), Previsão do mês, Lucro bruto do mês, Clientes por frequência e por valor, Formas de pagamento, Contas a pagar (vencidas + 7 dias), Horários de pico. Sem vendas: estado vazio.
-- **Campos:** `InputProduto` + `static/js/campo_produto.js` (sugestões com ↑/↓/Enter/Esc, acessível como combobox); a busca JSON devolve `codigo` e `codigo_exibicao`; a tela de ajuste mostra o produto escolhido com o estoque.
-- **Cadastros:** cliente, fornecedor e despesa em seções (como o de produto), barra de ações `components/form_acoes.html`, máscaras (`x-mascara` em `app.js`), `InputArquivo` (anexo) e prévia ao vivo no `InputImagem`. Badge de variação virou `components/variacao.html` (o KPI usa). Novos exemplos em `/ui/`.
-- **PDV:** a lista aparece também enquanto se digita o código (4+ dígitos; a busca acha pedaços do código de barras), com miniatura da foto (ou ícone na cor da categoria), categoria, preço e estoque; miniaturas no carrinho e nos favoritos; formas de pagamento em blocos com ícone e cor (Dinheiro, Pix, Débito, Crédito). O Enter só usa a opção marcada se a lista é do texto atual (o leitor USB nunca pega resultado atrasado).
-- Nenhum model nem migração mudou. 604 testes; ruff limpo.
+**Última sessão:** 2026-12-16. Grupos no catálogo, servidor da loja (waitress + Tailscale) e a Fase 9:
+- **Pix:** `apps/financeiro/pix.py` (BR Code com CRC16, confere com o exemplo do manual do Banco Central; chave normalizada: celular +55, CPF com dígito, CNPJ, e-mail, aleatória). `Configuracao` ganhou `pix_qr_ativo`, `pix_chave`, `pix_nome_recebedor`, `pix_cidade` (migração `core.0003_pix_qr`). No PDV, escolher Pix abre o modal com o QR e o "copia e cola" (`PdvPixQrView`, `vendas/parciais/pix_qr.html`).
+- **Usuários:** `apps/core/services.py::validar_mudanca_de_usuario`, telas `UsuarioListView/CreateView/UpdateView/SenhaView` e `MinhaSenhaView`; links no menu do usuário.
+- **PWA:** `apps/core/pwa.py` (manifest, `/sw.js` com versão pelos arquivos, `/offline/`), registro em `app.js`.
+- **Backup:** comando `restaurar_backup` (confere o zip, protege contra caminhos maliciosos, copia o estado atual antes de trocar).
+- **Acessibilidade:** varredura de 90 telas (imagens, rótulos, nomes de botões/links, ids, `lang`, `h1`, `tabindex`): só faltavam o `h1` do PDV e o rótulo de um campo oculto. Foco visível com Tab nos dois temas; modais fecham com Esc.
+- **Desempenho** (1 ano de demonstração, SQLite, sem cache): busca do PDV 7 a 13 ms; listas 20 a 70 ms; relatórios 80 a 520 ms (o mais lento é o Financeiro); painel 454 ms (com cache, ~50 ms). Sem N+1; nenhum índice novo.
+- 672 testes; ruff limpo.
 
-**Critérios (Fase 8):** testes de Hoje (até a mesma hora, meta), caixa (esperado só para o admin), mais vendidos, top clientes, lucro = DRE, alertas e links, contas, dica, versão do operador sem custo/lucro (contexto e HTML). Tempo com 1 ano de demonstração (21.876 vendas, SQLite): admin 609 ms sem cache e 50 ms com cache; operador 193 ms. Navegador (Edge headless): admin e operador nos dois temas, 1440 px e 360 px (via iframe) sem rolagem lateral; autocompletar e máscaras testados com digitação simulada.
+**Critérios (Fase 9):** navegador (Edge, servidor da loja na porta 8001 com o banco de demonstração): Pix ligado em Configurações e QR com o valor no PDV; usuário criado; service worker ativo com o visual em cache e a página offline sem rede; telas novas em 360 e 1440 px nos dois temas sem rolagem lateral e sem erro no console.
+
+**Fase 8** (`/`): cards do painel em `templates/painel/cards/`, service `apps/relatorios/services/painel.py`, versão do operador sem custo/lucro; campo de produto com sugestões e cadastros em seções.
 
 **Fase 7** (`/relatorios/`, só admin): services puros em `apps/relatorios/services/` (vendas, produtos, financeiro/DRE, estoque, clientes, projeções), filtro de período com comparação, Exportar (CSV) e Imprimir/PDF; `seed_demo`. O mais lento com 1 ano de dados é o Financeiro (444 ms no período padrão).
 
 **Fase 6** (`/financeiro/despesas/` e `/financeiro/fluxo/`): despesas, pagar pela gaveta ou por fora, recorrência mensal, conta ao fornecedor na entrada, fluxo de caixa. **Fase 5** (`apps/clientes`): cadastro, ficha, F3 no PDV, `Ctrl+K`; sem fiado.
 
-**Próximo passo:** o Andrey revisa a Fase 8 e os campos/cadastros. Depois, apresentar o plano da Fase 9 (Polimento e produção).
+**Próximo passo:** o Andrey revisa a Fase 9. Depois: instalar no computador do mercado (`docs/servidor_loja.md`), cadastrar os usuários e a chave Pix, e testar o QR com um Pix de verdade de R$ 0,01.
 **Pendências/observações:**
 - Com mais dados (Postgres em produção), medir os relatórios de novo; se algum passar de 1 s, avaliar índices (explicar antes de criar).
 - **Câmera no celular exige HTTPS** (ou `localhost`). Pelo Wi-Fi com `http://192.168...` o navegador bloqueia a câmera. Para testar agora: no Chrome do celular, `chrome://flags` → "Insecure origins treated as secure" com o endereço do servidor. A solução definitiva entra com a hospedagem (§12, item 1).
@@ -645,7 +652,7 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - `Ctrl+K` busca produtos e clientes; vendas têm busca por número, produto ou cliente na própria lista.
 - Listagens largas trocam lista por tabela conforme a largura do card (container queries `@2xl:`), não da tela, porque o menu lateral muda o espaço disponível.
 - **Contraste:** resolvido (ver "Decisões tomadas"). Botão primário: 7,23:1 no claro e 4,87:1 no escuro. Placeholder no campo: 5,12:1 no claro e 6,02:1 no escuro.
-- O cadastro de usuários continua no admin do Django (`/admin/`). O PIN já tem tela própria ("Meu PIN").
+- Usuários e senhas têm tela própria (`/configuracoes/usuarios/`, "Trocar minha senha"); o PIN, em "Meu PIN". O admin do Django (`/admin/`) fica só para emergências.
 - O campo de dinheiro corrige o cursor no foco e no clique. Se a máscara ainda incomodar no celular, revisar.
 - Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Estoque e Financeiro têm badge (`ItemMenu.badge`).
 - Os testes rodam em SQLite, que é o banco da loja. Postgres só se um dia for para VPS.

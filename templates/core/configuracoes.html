@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 
 {% block conteudo %}
-<form method="post" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6" x-data="{ enviando: false }" @submit="enviando = true">
+<form method="post" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6" x-data="{ enviando: false, pixAtivo: {{ form.pix_qr_ativo.value|yesno:'true,false' }} }" @submit="enviando = true">
   {% csrf_token %}
 
-  <p class="text-muted">Dados da loja e regras usadas pelo caixa, pelo estoque e pelos alertas.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-muted">Dados da loja e regras usadas pelo caixa, pelo estoque e pelos alertas.</p>
+    <a href="{% url 'core:usuario_lista' %}" class="btn btn-secundario">{% icon "users" %}Usuários</a>
+  </div>
 
   {% if form.non_field_errors %}
     {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
@@ -39,8 +42,19 @@
     </div>
   {% endcomponente %}
 
-  {% componente "card" titulo="Alertas e limites" icone="bell" %}
-    <div class="grid gap-5 sm:grid-cols-2">
+  {% componente "card" titulo="Pix no caixa" subtitulo="QR Code com o valor da venda, para o cliente pagar pelo celular" icone="qr-code" %}
+    <div class="space-y-5">
+      {{ form.pix_qr_ativo.as_field_group }}
+      <div class="grid gap-5 sm:grid-cols-2" x-show="pixAtivo" x-cloak x-transition.opacity>
+        <div class="sm:col-span-2">{{ form.pix_chave.as_field_group }}</div>
+        {{ form.pix_nome_recebedor.as_field_group }}
+        {{ form.pix_cidade.as_field_group }}
+        <p class="text-sm text-muted sm:col-span-2">O sistema não fala com o banco: antes de finalizar a venda, confira se o Pix caiu no celular da loja.</p>
+      </div>
+    </div>
+  {% endcomponente %}
+
+  {% componente "card" titulo="Alertas e limites" icone="bell" %}    <div class="grid gap-5 sm:grid-cols-2">
       {{ form.dias_alerta_validade.as_field_group }}
       {{ form.dias_produto_parado.as_field_group }}
       {{ form.tolerancia_diferenca_caixa.as_field_group }}

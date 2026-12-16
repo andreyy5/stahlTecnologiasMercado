@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{# Trocar a própria senha (MinhaSenhaView) ou o admin definir a de alguém (UsuarioSenhaView). #}
+
+{% block conteudo %}
+<form method="post" class="mx-auto max-w-md space-y-5" novalidate x-data="{ enviando: false }" @submit="enviando = true">
+  {% csrf_token %}
+  {% if usuario_alvo %}
+    {% include "components/alerta.html" with tipo="info" texto="A senha nova vale no próximo login de "|add:usuario_alvo.nome_exibicao|add:". Combine com a pessoa." %}
+  {% endif %}
+  {% if form.non_field_errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
+  {% endif %}
+  <div class="card space-y-5 p-5">
+    {% for campo in form %}{{ campo.as_field_group }}{% endfor %}
+  </div>
+  {% if usuario_alvo %}{% url 'core:usuario_lista' as voltar_url %}{% else %}{% url 'painel:inicio' as voltar_url %}{% endif %}
+  {% include "components/form_acoes.html" with voltar_url=voltar_url rotulo="Salvar senha" icone="key-round" %}
+</form>
+{% endblock %}

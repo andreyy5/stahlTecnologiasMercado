@@ -3,15 +3,17 @@ from decimal import Decimal
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
-from django.shortcuts import redirect
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import FormView, TemplateView, UpdateView
+from django.views.generic import CreateView, FormView, ListView, TemplateView, UpdateView
 
 from .forms import (
     ConfiguracaoForm,
@@ -21,6 +23,8 @@ from .forms import (
     InputProduto,
     LoginForm,
     PinForm,
+    UsuarioCriarForm,
+    UsuarioEditarForm,
 )
 from .mixins import AdminRequiredMixin, FiltroPeriodoMixin, PageTitleMixin
 from .models import Configuracao, Usuario
@@ -92,6 +96,84 @@ class MeuPinView(AdminRequiredMixin, PageTitleMixin, FormView):
         usuario.save(update_fields=["pin_autorizacao"])
         messages.success(self.request, "PIN salvo.")
         return redirect("core:meu_pin")
+
+
+# ---------------------------------------------------------------- senhas e usuários
+class MinhaSenhaView(LoginRequiredMixin, PageTitleMixin, SuccessMessageMixin, PasswordChangeView):
+    """Cada um troca a própria senha (a inicial é o admin quem define)."""
+
+    template_name = "core/senha.html"
+    form_class = PasswordChangeForm
+    success_url = reverse_lazy("painel:inicio")
+    success_message = "Senha trocada."
+    page_title = "Trocar minha senha"
+    breadcrumbs = [("Trocar minha senha", None)]
+
+
+TRILHA_USUARIOS = ("Usuários", "core:usuario_lista")
+
+
+class UsuarioListView(AdminRequiredMixin, PageTitleMixin, ListView):
+    model = Usuario
+    template_name = "core/usuario_lista.html"
+    context_object_name = "usuarios"
+    page_title = "Usuários"
+    breadcrumbs = [("Configurações", "core:configuracoes"), ("Usuários", None)]
+
+    def get_queryset(self):
+        return Usuario.objects.order_by("-is_active", "papel", "first_name", "username")
+
+
+class UsuarioCreateView(AdminRequiredMixin, PageTitleMixin, SuccessMessageMixin, CreateView):
+    model = Usuario
+    form_class = UsuarioCriarForm
+    template_name = "core/usuario_form.html"
+    success_url = reverse_lazy("core:usuario_lista")
+    success_message = "Usuário “%(username)s” cadastrado."
+    page_title = "Novo usuário"
+    breadcrumbs = [TRILHA_USUARIOS, ("Novo", None)]
+
+
+class UsuarioUpdateView(AdminRequiredMixin, PageTitleMixin, SuccessMessageMixin, UpdateView):
+    model = Usuario
+    form_class = UsuarioEditarForm
+    template_name = "core/usuario_form.html"
+    success_url = reverse_lazy("core:usuario_lista")
+    success_message = "Usuário “%(username)s” salvo."
+    page_title = "Editar usuário"
+    breadcrumbs = [TRILHA_USUARIOS, ("Editar", None)]
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "feita_por": self.request.user}
+
+
+class UsuarioSenhaView(AdminRequiredMixin, PageTitleMixin, SuccessMessageMixin, FormView):
+    """O admin define uma senha nova (ex.: o operador esqueceu a dele)."""
+
+    form_class = SetPasswordForm
+    template_name = "core/senha.html"
+    success_url = reverse_lazy("core:usuario_lista")
+    page_title = "Definir senha"
+    breadcrumbs = [TRILHA_USUARIOS, ("Definir senha", None)]
+
+    def dispatch(self, request, *args, **kwargs):
+        self.usuario = get_object_or_404(Usuario, pk=kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.usuario}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(usuario_alvo=self.usuario, **kwargs)
+
+    def form_valid(self, form):
+        form.save()
+        if self.usuario.pk == self.request.user.pk:
+            update_session_auth_hash(self.request, self.usuario)  # não derruba quem trocou
+        return super().form_valid(form)
+
+    def get_success_message(self, cleaned_data):
+        return f"Senha de {self.usuario.nome_exibicao} definida."
 
 
 class _FormDemonstracao(forms.Form):

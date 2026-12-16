@@ -14,6 +14,7 @@
 
 {% block pdv %}
 {{ dados_pdv|json_script:"dados-pdv" }}
+<h1 class="sr-only">Frente de caixa</h1>
 <div x-data="pdv" @keydown.window="teclado($event)" class="relative h-full lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
 
   {# ============================================================ coluna principal #}
@@ -240,6 +241,9 @@
                 </select>
               </div>
             </template>
+            <template x-if="p.tipo === 'pix' && cfg.pix">
+              <button type="button" class="btn btn-secundario w-full" @click="abrirPix(p)" :disabled="!p.valor">{% icon "qr-code" %}Mostrar QR Code do Pix</button>
+            </template>
           </li>
         </template>
       </ul>
@@ -404,7 +408,14 @@
     {% endslot %}
   {% endcomponente %}
 
-  {% componente "modal" id="modal-caixa" titulo="Movimentar o caixa" icone="wallet" %}
+  {% componente "modal" id="modal-pix" titulo="Pagar com Pix" icone="qr-code" %}
+    <div id="modal-pix-corpo" aria-live="polite"></div>
+    {% slot "rodape" %}
+      <button type="button" class="btn btn-primario" data-fechar-dialogo>{% icon "check" %}Voltar para a venda</button>
+    {% endslot %}
+  {% endcomponente %}
+
+{% componente "modal" id="modal-caixa" titulo="Movimentar o caixa" icone="wallet" %}
     <form id="form-caixa" method="post" action="{% url 'financeiro:caixa_movimento' sessao.pk %}" class="space-y-4" novalidate x-data="{ tipoCaixa: 'sangria' }">
       {% csrf_token %}
       <input type="hidden" name="voltar_para" value="pdv">

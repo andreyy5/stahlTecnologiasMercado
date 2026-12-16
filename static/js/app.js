@@ -295,4 +295,13 @@
       e.target.blur();
     }
   });
+
+  // PWA: o service worker só existe fora do desenvolvimento (data-service-worker no <html>).
+  // O navegador só aceita em https (Tailscale) ou em localhost; no http do Wi-Fi ele ignora.
+  const urlServiceWorker = html.dataset.serviceWorker;
+  if (urlServiceWorker && "serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register(urlServiceWorker, { scope: "/" }).catch(() => {});
+    });
+  }
 })();

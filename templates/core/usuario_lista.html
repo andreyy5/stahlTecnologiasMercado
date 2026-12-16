@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="mx-auto max-w-3xl space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-muted">Quem entra no sistema. Ninguém é apagado: desative quem saiu.</p>
+    <a href="{% url 'core:usuario_novo' %}" class="btn btn-primario">{% icon "user-plus" %}Novo usuário</a>
+  </div>
+  <div class="card overflow-hidden">
+    <ul class="divide-y divide-border">
+      {% for usuario in usuarios %}
+        <li class="flex items-center gap-3 px-4 py-3 sm:px-5{% if not usuario.is_active %} opacity-70{% endif %}">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold" aria-hidden="true">{{ usuario.nome_exibicao|iniciais }}</span>
+          <div class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <a href="{% url 'core:usuario_editar' usuario.pk %}" class="min-w-0 flex-1 hover:text-primary">
+            <span class="block truncate font-medium">{{ usuario.nome_exibicao }}{% if usuario.pk == user.pk %} <span class="text-sm font-normal text-muted">(você)</span>{% endif %}</span>
+            <span class="block truncate text-xs text-muted">@{{ usuario.username }} · {% if usuario.last_login %}último acesso {{ usuario.last_login|date:"d/m/Y H:i" }}{% else %}nunca entrou{% endif %}</span>
+          </a>
+          <span class="flex shrink-0 items-center gap-1.5">
+            {% if not usuario.is_active %}
+              {% include "components/badge.html" with tipo="neutro" icone="eye-off" texto="Desativado" %}
+            {% elif usuario.is_admin %}
+              {% include "components/badge.html" with tipo="primario" icone="shield-check" texto="Admin" %}
+            {% else %}
+              {% include "components/badge.html" with tipo="neutro" icone="user" texto="Operador" %}
+            {% endif %}
+          </span>
+          </div>
+          <a href="{% url 'core:usuario_senha' usuario.pk %}" class="btn btn-fantasma btn-icone btn-sm" title="Definir senha" aria-label="Definir senha de {{ usuario.nome_exibicao }}">{% icon "key-round" %}</a>
+          <a href="{% url 'core:usuario_editar' usuario.pk %}" class="btn btn-fantasma btn-icone btn-sm" title="Editar" aria-label="Editar {{ usuario.nome_exibicao }}">{% icon "pencil" %}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="text-sm text-muted">O PIN de autorização (desconto e cancelamento no PDV) cada administrador define no menu dele, em "Meu PIN".</p>
+</div>
+{% endblock %}

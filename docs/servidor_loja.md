@@ -71,7 +71,20 @@ Depois reinicie o servidor: Agendador de Tarefas → "Stahl - servidor da loja" 
 
 - Sem essa configuração, as cópias ficam em `C:\Stahl\backups`.
 - Para fazer uma cópia na hora: `.venv\Scripts\python.exe manage.py backup`.
-- Para restaurar: pare o servidor, abra o `.zip` mais recente, copie o `db.sqlite3` para `C:\Stahl` e a pasta `media` por cima da atual. Depois ligue o servidor de novo.
+- Para restaurar: pare o servidor (Agendador → "Stahl - servidor da loja" → Finalizar) e rode
+  ```
+  .venv\Scripts\python.exe manage.py restaurar_backup "C:\caminho\stahl-backup-AAAA-MM-DD_HHMMSS.zip"
+  ```
+  O comando confere o arquivo, faz antes uma cópia do estado atual (para dar para voltar atrás), troca o banco e as fotos/anexos e pede para digitar `restaurar` para confirmar. Depois ligue o servidor de novo (ele aplica as migrações sozinho).
+
+## 5.1 Celular como aplicativo
+
+Pelo endereço do Tailscale (https), o Chrome do celular oferece **"Instalar app"** (ou menu ⋮ → "Adicionar à tela inicial"). O ícone abre o sistema em tela cheia. Sem conexão com o computador da loja, aparece a página "Sem conexão com o servidor"; nada de venda fica guardado no celular.
+
+## 5.2 Usuários e Pix
+
+- **Usuários:** menu do usuário → "Usuários" (só o admin). Cria, muda o papel, desativa (ninguém é apagado) e define a senha. Cada um troca a própria senha em "Trocar minha senha".
+- **QR Code do Pix:** Configurações → "Pix no caixa". Ligado, o PDV mostra um QR com o valor da venda ao escolher Pix. O sistema não fala com o banco: confira no celular da loja se o Pix caiu antes de finalizar.
 
 ## 6. Atualizar o sistema
 

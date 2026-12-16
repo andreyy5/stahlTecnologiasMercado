@@ -18,8 +18,10 @@
       <p class="truncate text-xs text-muted">@{{ user.username }} · {{ user.get_papel_display }}</p>
     </div>
     <a href="{% url 'financeiro:caixa' %}" class="item-menu" role="menuitem">{% icon "wallet" %}Meu caixa{% if caixa_aberto %} <span class="ml-auto text-xs text-success">aberto</span>{% endif %}</a>
+    <a href="{% url 'core:minha_senha' %}" class="item-menu" role="menuitem">{% icon "key-round" %}Trocar minha senha</a>
     {% if user.is_admin %}
       <a href="{% url 'core:meu_pin' %}" class="item-menu" role="menuitem">{% icon "lock" %}Meu PIN{% if not user.tem_pin %} <span class="ml-auto text-xs text-warning">definir</span>{% endif %}</a>
+      <a href="{% url 'core:usuario_lista' %}" class="item-menu" role="menuitem">{% icon "users" %}Usuários</a>
       <a href="{% url 'core:configuracoes' %}" class="item-menu" role="menuitem">{% icon "settings" %}Configurações</a>
       {% if modo_debug %}
         <a href="{% url 'core:styleguide' %}" class="item-menu" role="menuitem">{% icon "palette" %}Componentes (UI)</a>

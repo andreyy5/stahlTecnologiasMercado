@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-tema-servidor="{{ tema_usuario }}">
+<html lang="pt-BR" data-tema-servidor="{{ tema_usuario }}"{% if pwa_ativo %} data-service-worker="{% url 'core:service_worker' %}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,6 +25,9 @@
   <link rel="icon" href="{% static 'img/marca/favicon.svg' %}" type="image/svg+xml">
   <link rel="icon" href="{% static 'img/marca/favicon-32.png' %}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{% static 'img/marca/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% url 'core:manifesto' %}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Stahl">
   {# Cor da barra do navegador no celular: valores de --bg de cada tema. #}
   <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">

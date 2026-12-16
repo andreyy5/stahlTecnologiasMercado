@@ -1,11 +1,12 @@
 from decimal import Decimal, InvalidOperation
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.forms.renderers import TemplatesSetting
 from django.urls import reverse_lazy
 
-from .models import Configuracao
+from .models import Configuracao, Usuario
+from .services import ErroUsuario, validar_mudanca_de_usuario
 
 
 class StahlFormRenderer(TemplatesSetting):
@@ -199,8 +200,17 @@ class ConfiguracaoForm(forms.ModelForm):
             "dias_alerta_validade",
             "dias_produto_parado",
             "tolerancia_diferenca_caixa",
+            "pix_qr_ativo",
+            "pix_chave",
+            "pix_nome_recebedor",
+            "pix_cidade",
         ]
         widgets = {
+            "pix_qr_ativo": forms.CheckboxInput(attrs={"role": "switch", "x-model": "pixAtivo"}),
+            "pix_chave": forms.TextInput(
+                attrs={"placeholder": "Ex.: (99) 98888-7777", "autocomplete": "off"}
+            ),
+            "pix_nome_recebedor": forms.TextInput(attrs={"placeholder": "Ex.: Mercado da Familia"}),
             "logo": InputImagem(),
             "rodape_cupom": forms.Textarea(attrs={"rows": 3}),
             "desconto_max_operador_pct": InputPercentual(),
@@ -208,3 +218,98 @@ class ConfiguracaoForm(forms.ModelForm):
             "tolerancia_diferenca_caixa": InputMoeda(),
             "permitir_estoque_negativo": forms.CheckboxInput(attrs={"role": "switch"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Só aparecem com o Pix ligado, e aí são obrigatórios (ver clean): sem "(opcional)".
+        for nome in ("pix_chave", "pix_nome_recebedor", "pix_cidade"):
+            self.fields[nome].sem_opcional = True
+
+    def clean_pix_chave(self):
+        # Importado aqui: o core não depende do financeiro no carregamento dos apps.
+        from apps.financeiro.pix import ChavePixInvalida, normalizar_chave
+
+        chave = self.cleaned_data.get("pix_chave", "").strip()
+        if not chave:
+            return ""
+        try:
+            return normalizar_chave(chave)
+        except ChavePixInvalida as erro:
+            raise forms.ValidationError(str(erro)) from erro
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("pix_qr_ativo"):
+            for campo in ("pix_chave", "pix_nome_recebedor", "pix_cidade"):
+                if not dados.get(campo) and campo not in self.errors:
+                    self.add_error(campo, "Preencha para mostrar o QR do Pix no caixa.")
+        return dados
+
+
+# ---------------------------------------------------------------- usuários
+ROTULOS_USUARIO = {
+    "first_name": "Nome",
+    "username": "Usuário (para entrar no sistema)",
+    "papel": "Papel",
+    "is_active": "Ativo",
+}
+AJUDAS_USUARIO = {
+    "username": "Sem espaços. Ex.: maria ou joao.caixa",
+    "papel": (
+        "Operador: PDV, caixa, produtos e clientes. "
+        "Dono/Admin: tudo, inclusive custos e relatórios."
+    ),
+    "is_active": "Desativado não entra mais no sistema. O histórico de vendas continua.",
+}
+
+
+def _rotular(form):
+    for nome, campo in form.fields.items():
+        if nome in ROTULOS_USUARIO:
+            campo.label = ROTULOS_USUARIO[nome]
+        if nome in AJUDAS_USUARIO:
+            campo.help_text = AJUDAS_USUARIO[nome]
+    form.fields["first_name"].required = True
+    form.fields["first_name"].widget.attrs.update(
+        {"autocomplete": "off", "placeholder": "Ex.: Maria"}
+    )
+    form.fields["username"].widget.attrs.update(
+        {"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}
+    )
+
+
+class UsuarioCriarForm(BaseUserCreationForm):
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "username", "papel"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _rotular(self)
+        self.fields["password1"].label = "Senha"
+        self.fields["password2"].label = "Repita a senha"
+        self.fields["password1"].help_text = "Pelo menos 8 caracteres, sem ser só números."
+
+
+class UsuarioEditarForm(forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ["first_name", "username", "papel", "is_active"]
+        widgets = {"is_active": forms.CheckboxInput(attrs={"role": "switch"})}
+
+    def __init__(self, *args, feita_por, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.feita_por = feita_por
+        _rotular(self)
+
+    def clean(self):
+        dados = super().clean()
+        if "papel" in dados and "is_active" in dados:
+            atual = Usuario.objects.get(pk=self.instance.pk)  # valores de antes do formulário
+            try:
+                validar_mudanca_de_usuario(
+                    atual, papel=dados["papel"], ativo=dados["is_active"], feita_por=self.feita_por
+                )
+            except ErroUsuario as erro:
+                raise forms.ValidationError(str(erro)) from erro
+        return dados

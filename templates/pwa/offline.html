@@ -1,0 +1,17 @@
+{% extends "base_raiz.html" %}
+{# Guardada pelo service worker: aparece quando o celular não alcança o servidor da loja. #}
+
+{% block titulo %}Sem conexão · Stahl{% endblock %}
+
+{% block corpo %}
+<main class="grid min-h-dvh place-items-center p-6">
+  <div class="card w-full max-w-sm space-y-5 p-6 text-center">
+    <span class="mx-auto grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">{% icon "wifi-off" classe="size-7" %}</span>
+    <div class="space-y-2">
+      <h1 class="text-xl font-semibold">Sem conexão com o servidor</h1>
+      <p class="text-sm text-muted">Confira se o celular está no Wi-Fi da loja (ou com o Tailscale ligado) e se o computador do caixa está ligado.</p>
+    </div>
+    <button type="button" class="btn btn-primario btn-lg w-full" onclick="location.reload()">{% icon "refresh-cw" %}Tentar de novo</button>
+  </div>
+</main>
+{% endblock %}

@@ -25,7 +25,7 @@ Os ids de ajuda/erro seguem o padrão do Django, que já liga o aria-describedby
   {% else %}
     {% if field.label %}
       <label for="{{ field.id_for_label }}" class="rotulo">
-        {{ field.label }}{% if not field.field.required %} <span class="font-normal text-muted">(opcional)</span>{% endif %}
+        {{ field.label }}{% if not field.field.required and not field.field.sem_opcional %} <span class="font-normal text-muted">(opcional)</span>{% endif %}
       </label>
     {% endif %}
     {{ field }}

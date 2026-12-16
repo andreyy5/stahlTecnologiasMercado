@@ -1,0 +1,23 @@
+{# QR Code do Pix com o valor (PdvPixQrView). Fica sempre preto no branco: leitores erram com QR invertido. #}
+<div class="space-y-4 text-center" x-data="{ copiado: false }">
+  <p class="text-sm text-muted">Peça para o cliente apontar a câmera do app do banco</p>
+  <div class="mx-auto w-full max-w-64 overflow-hidden rounded-xl border border-border [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="QR Code do Pix de {{ valor|moeda }} para {{ recebedor }}">{{ svg|safe }}</div>
+  <div>
+    <p class="text-4xl font-semibold tracking-tight tabular">{{ valor|moeda }}</p>
+    <p class="mt-1 text-sm text-muted">para <span class="font-medium text-fg">{{ recebedor }}</span></p>
+  </div>
+  <div class="text-left">
+    <label for="pix-copia-cola" class="mb-1.5 block text-sm font-medium">Pix copia e cola</label>
+    <div class="flex gap-2">
+      <input id="pix-copia-cola" type="text" readonly value="{{ payload }}" class="campo min-w-0 flex-1 font-mono text-xs" @focus="$el.select()">
+      <button type="button" class="btn btn-secundario shrink-0"
+              @click="const campo = document.getElementById('pix-copia-cola'); campo.select();
+                      (navigator.clipboard ? navigator.clipboard.writeText(campo.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+                      copiado = true; setTimeout(() => copiado = false, 2000)">
+        <span x-show="!copiado">{% icon "copy" %}</span><span x-show="copiado" x-cloak>{% icon "check" %}</span>
+        <span x-text="copiado ? 'Copiado' : 'Copiar'">Copiar</span>
+      </button>
+    </div>
+  </div>
+  {% include "components/alerta.html" with tipo="aviso" titulo="Confira antes de finalizar" texto="O sistema não fala com o banco. Veja se o Pix caiu no celular da loja e só então finalize a venda." %}
+</div>

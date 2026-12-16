@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<form method="post" class="mx-auto max-w-3xl space-y-6" novalidate x-data="{ enviando: false }" @submit="enviando = true">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Não foi possível salvar" lista=form.non_field_errors %}
+  {% elif form.errors %}
+    {% include "components/alerta.html" with tipo="erro" titulo="Revise os campos destacados" %}
+  {% endif %}
+
+  {% componente "card" titulo="Usuário" subtitulo="Nome, login e o que pode fazer no sistema" icone="user-cog" %}
+    <div class="grid gap-5 sm:grid-cols-2">
+      {{ form.first_name.as_field_group }}
+      {{ form.username.as_field_group }}
+      <div class="sm:col-span-2">{{ form.papel.as_field_group }}</div>
+      {% if form.is_active %}<div class="sm:col-span-2">{{ form.is_active.as_field_group }}</div>{% endif %}
+    </div>
+  {% endcomponente %}
+
+  {% if form.password1 %}
+    {% componente "card" titulo="Senha inicial" subtitulo="Combine com a pessoa; ela pode trocar depois em “Trocar minha senha”" icone="key-round" %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        {{ form.password1.as_field_group }}
+        {{ form.password2.as_field_group }}
+      </div>
+    {% endcomponente %}
+  {% else %}
+    <p class="text-sm text-muted">Para trocar a senha, use <a href="{% url 'core:usuario_senha' object.pk %}" class="font-medium text-primary hover:underline">Definir senha</a>.</p>
+  {% endif %}
+
+  {% url 'core:usuario_lista' as voltar_url %}
+  {% include "components/form_acoes.html" with voltar_url=voltar_url rotulo=object|yesno:"Salvar,Cadastrar usuário" %}
+</form>
+{% endblock %}

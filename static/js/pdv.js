@@ -600,6 +600,11 @@
         if (!existente) {
           pagamento.valor = this.falta;
           this.pagamentos.push(pagamento);
+          // Pix com QR ligado em Configurações: já mostra o QR com o valor que falta.
+          if (pagamento.tipo === "pix" && this.cfg.pix && pagamento.valor > 0) {
+            this.abrirPix(pagamento);
+            return;
+          }
         }
         this.cobrando = true;
         this.$nextTick(() => {
@@ -609,6 +614,21 @@
             campo.select();
           }
         });
+      },
+      // QR do Pix (só exibição): o valor vem do pagamento; a venda é recalculada ao finalizar.
+      async abrirPix(pagamento) {
+        if (!this.cfg.pix || !(pagamento.valor > 0)) return;
+        const corpo = document.getElementById("modal-pix-corpo");
+        corpo.innerHTML = '<p class="py-12 text-center text-sm text-muted">Gerando o QR Code...</p>';
+        this.abrir("modal-pix");
+        try {
+          const resposta = await fetch(`${this.cfg.urls.pix}?centavos=${Math.round(pagamento.valor)}`);
+          if (!resposta.ok) throw new Error(String(resposta.status));
+          corpo.innerHTML = await resposta.text();
+        } catch {
+          corpo.innerHTML =
+            '<p class="py-12 text-center text-sm">Não foi possível gerar o QR Code. Confira a conexão e tente de novo.</p>';
+        }
       },
       removerPagamento(indice) {
         this.pagamentos.splice(indice, 1);
