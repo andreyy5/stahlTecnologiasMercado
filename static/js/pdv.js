@@ -60,6 +60,14 @@
     }
   }
 
+  // Reinicia a animação curta de um elemento (classe .pdv-pulo em input.css).
+  function pular(elemento) {
+    if (!elemento) return;
+    elemento.classList.remove("pdv-pulo");
+    void elemento.offsetWidth;
+    elemento.classList.add("pdv-pulo");
+  }
+
   // ------------------------------------------------------------ sons (WebAudio, sem arquivo)
   let audio = null;
   function bipe(ok) {
@@ -127,6 +135,8 @@
         }
         if (!this.cfg.favoritos.length) this.aba = "carrinho";
         window.Alpine.effect(() => this.salvar());
+        // Efeito visual: o total dá um pulinho quando muda.
+        this.$watch("total", () => [this.$refs.total, this.$refs.totalBarra].forEach(pular));
         this.$nextTick(() => this.focarBusca());
       },
       salvar() {
@@ -157,6 +167,9 @@
       // Cor de cada forma de pagamento (tokens de categoria): só visual.
       corForma(tipo) {
         return { dinheiro: "verde", pix: "ciano", debito: "azul", credito: "roxo" }[tipo] || "cinza";
+      },
+      formaEscolhida(forma) {
+        return this.pagamentos.some((p) => p.formaId === forma.id);
       },
       precoC(produto) {
         return centavos(produto.preco);

@@ -471,14 +471,61 @@
       align-items: flex-start;
     }
   }
-  /* PDV: linha recém-adicionada pisca suavemente (movimento reduzido já desliga). */
+  /* PDV: efeitos curtos. "Reduzir movimento" no sistema já desliga todos (base, acima). */
   .pdv-pisca {
-    animation: pdv-pisca 0.7s ease-out;
+    animation:
+      pdv-pisca 0.7s ease-out,
+      pdv-entrar 0.25s ease-out;
   }
   @keyframes pdv-pisca {
     from {
       background-color: color-mix(in oklab, var(--primary) 22%, transparent);
     }
+  }
+  @keyframes pdv-entrar {
+    from {
+      opacity: 0.3;
+      transform: translateY(-6px);
+    }
+  }
+  /* Total muda: um pulinho. */
+  .pdv-pulo {
+    transform-origin: left center;
+    animation: pdv-pulo 0.3s ease-out;
+  }
+  @keyframes pdv-pulo {
+    40% {
+      transform: scale(1.06);
+    }
+  }
+  /* Cartão do total: degradê suave do destaque para a superfície. */
+  .pdv-total {
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--primary) 16%, var(--surface)),
+      var(--surface) 75%
+    );
+  }
+  /* Finalizar com o pagamento completo: anel e brilho na cor do destaque. */
+  .pdv-pronto {
+    box-shadow:
+      0 0 0 4px color-mix(in oklab, var(--primary) 22%, transparent),
+      0 10px 28px -10px color-mix(in oklab, var(--primary) 70%, transparent);
+  }
+  /* Venda concluída: o ícone aparece crescendo. */
+  .pdv-aparecer {
+    animation: pdv-aparecer 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+  @keyframes pdv-aparecer {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  /* Filtro de grupo ativo na cor do grupo (.chip.chip-cor.cat-<cor>.ativo). */
+  .chip.chip-cor.ativo {
+    background-color: color-mix(in oklab, var(--cat) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--cat) 50%, transparent);
   }
   .tabela tfoot td {
     @apply border-t border-border bg-surface-2 px-4 py-3 font-semibold;

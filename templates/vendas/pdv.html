@@ -26,7 +26,7 @@
         <div class="relative min-w-0 flex-1">
           <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">{% icon "scan-barcode" %}</span>
           <input id="pdv-busca" x-ref="busca" x-model="termo" @input="aoDigitar()" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
-                 placeholder="Bipe, digite o código ou o nome (3* multiplica)"
+                 placeholder="Bipe ou busque o produto"
                  class="campo h-12 pl-11 text-base lg:h-14 lg:text-lg"
                  @keydown.arrow-down.prevent="opcoes.length ? moverOpcao(1) : moverItem(1)"
                  @keydown.arrow-up.prevent="opcoes.length ? moverOpcao(-1) : moverItem(-1)"
@@ -87,17 +87,17 @@
     <div class="min-h-0 flex-1 overflow-y-auto" :class="aba !== 'carrinho' && 'max-lg:hidden'">
       <template x-if="!itens.length">
         <div class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-muted">
-          <span class="grid size-14 place-items-center rounded-2xl bg-surface-2">{% icon "scan-barcode" classe="size-7" %}</span>
-          <p class="font-medium text-fg">Pronto para vender</p>
-          <p class="text-sm">Bipe um produto ou toque num favorito.</p>
+          <span class="mb-1 grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary ring-1 ring-primary/25">{% icon "scan-barcode" classe="size-8" %}</span>
+          <p class="text-base font-semibold text-fg">Pronto para vender</p>
+          <p class="text-sm">Bipe um produto ou toque num favorito.<br><span class="text-xs"><span class="kbd">3*</span> antes do código multiplica</span></p>
         </div>
       </template>
       <ul class="divide-y divide-border">
         <template x-for="(item, i) in itens" :key="item.k">
           <li :id="'item-' + item.k" @click="selecionado = i"
-              class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 transition-colors duration-150 sm:flex-nowrap lg:px-4"
-              :class="[i === selecionado ? 'bg-primary-soft' : '', ultimo === item.k ? 'pdv-pisca' : '']">
-            <span class="hidden w-6 shrink-0 text-right text-xs text-muted tabular sm:block" x-text="i + 1"></span>
+              class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 pr-3 pl-4 transition-colors duration-150 sm:flex-nowrap lg:pr-4 lg:pl-5"
+              :class="['cat-' + item.cor, i === selecionado ? 'bg-primary-soft' : '', ultimo === item.k ? 'pdv-pisca' : '']">
+            <span class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-(--cat)" aria-hidden="true"></span>
             <span class="hidden sm:block">{% include "vendas/parciais/miniatura.html" with obj="item" classe="size-10" %}</span>
             <span class="min-w-0 basis-full sm:flex-1 sm:basis-0">
               <span class="block truncate font-medium" x-text="item.nome"></span>
@@ -107,13 +107,13 @@
                 <template x-if="item.desc"><span class="text-success" x-text="' · desconto ' + moeda(item.desc)"></span></template>
               </span>
             </span>
-            <div class="flex shrink-0 items-center rounded-lg border border-border">
+            <div class="flex shrink-0 items-center rounded-full border border-border bg-surface">
               <button type="button" class="grid size-8 place-items-center text-muted hover:text-fg" @click.stop="mudarQtd(i, -1)" :aria-label="'Diminuir ' + item.nome">{% icon "minus" classe="size-4" %}</button>
               <input type="text" inputmode="decimal" class="w-12 bg-transparent text-center text-sm font-medium tabular focus:outline-none" :value="qtdTexto(item.qtd)"
                      @change="definirQtd(i, $event.target.value); $event.target.value = qtdTexto(item.qtd)" @keydown.enter.prevent="$event.target.blur(); focarBusca()" :aria-label="'Quantidade de ' + item.nome">
               <button type="button" class="grid size-8 place-items-center text-muted hover:text-fg" @click.stop="mudarQtd(i, 1)" :aria-label="'Aumentar ' + item.nome">{% icon "plus" classe="size-4" %}</button>
             </div>
-            <span class="ml-auto w-24 shrink-0 text-right font-semibold tabular" x-text="moeda(totalItem(item))"></span>
+            <span class="ml-auto w-24 shrink-0 text-right text-base font-semibold tabular" x-text="moeda(totalItem(item))"></span>
             <button type="button" class="btn btn-fantasma btn-icone btn-sm shrink-0" @click.stop="remover(i)" :aria-label="'Remover ' + item.nome">{% icon "trash-2" classe="size-4" %}</button>
           </li>
         </template>
@@ -123,18 +123,19 @@
     {# Favoritos #}
     <div class="flex min-h-0 shrink-0 flex-col border-t border-border bg-surface max-lg:flex-1 lg:h-48" :class="aba !== 'favoritos' && 'max-lg:hidden'" x-show="cfg.favoritos.length">
       <div class="flex shrink-0 gap-1 overflow-x-auto px-3 pt-2.5 lg:px-4">
-        <button type="button" class="chip" :class="!categoria && 'ativo'" @click="categoria = null">Todos</button>
+        <button type="button" class="chip" :class="!categoria && 'ativo'" @click="categoria = null" :aria-pressed="(!categoria).toString()">Todos</button>
         <template x-for="c in cfg.categorias" :key="c.id">
-          <button type="button" class="chip" :class="categoria === c.id && 'ativo'" @click="categoria = c.id"><span class="ponto-cor" :class="'cat-' + c.cor" aria-hidden="true"></span><span x-text="c.nome"></span></button>
+          <button type="button" class="chip chip-cor" :class="['cat-' + c.cor, categoria === c.id && 'ativo']" @click="categoria = c.id" :aria-pressed="(categoria === c.id).toString()"><span class="ponto-cor" aria-hidden="true"></span><span x-text="c.nome"></span></button>
         </template>
       </div>
       <div class="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto p-3 sm:grid-cols-3 lg:grid-cols-4 lg:px-4 xl:grid-cols-5">
         <template x-for="p in favoritosVisiveis" :key="p.id">
-          <button type="button" @click="adicionar(p, 1000)" class="flex min-h-16 items-center gap-2.5 rounded-xl border border-border bg-page p-2 text-left transition-colors duration-150 hover:border-primary hover:bg-surface-2 active:scale-[.98]">
+          <button type="button" @click="adicionar(p, 1000)" :class="'cat-' + p.cor"
+                  class="flex min-h-16 items-center gap-2.5 rounded-xl border border-(--cat)/25 bg-(--cat)/6 p-2 text-left transition-[colors,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-(--cat)/60 hover:bg-(--cat)/12 hover:shadow-card active:translate-y-0 active:scale-[.97]">
             {% include "vendas/parciais/miniatura.html" with obj="p" classe="size-11" %}
             <span class="min-w-0 flex-1">
               <span class="line-clamp-2 text-sm font-medium leading-tight" x-text="p.nome"></span>
-              <span class="mt-0.5 block text-sm font-semibold tabular text-primary" x-text="moeda(precoC(p))"></span>
+              <span class="mt-0.5 block text-sm font-bold tabular" x-text="moeda(precoC(p))"></span>
             </span>
           </button>
         </template>
@@ -142,15 +143,27 @@
     </div>
 
     {# Atalhos (computador) #}
-    <footer class="hidden shrink-0 items-center gap-x-4 gap-y-1 border-t border-border bg-surface px-4 py-2 text-xs text-muted lg:flex lg:flex-wrap">
+    <footer class="relative hidden shrink-0 items-center gap-x-4 border-t border-border bg-surface px-4 py-2 text-xs text-muted lg:flex" x-data="{ maisAtalhos: false }">
       <span><kbd class="kbd">F2</kbd> buscar</span>
       <span><kbd class="kbd">F3</kbd> cliente</span>
-      <span><kbd class="kbd">F4</kbd> desconto</span>
-      <span><kbd class="kbd">F6</kbd> sangria/suprimento</span>
       <span><kbd class="kbd">F8</kbd> pagamento</span>
       <span><kbd class="kbd">F10</kbd> finalizar</span>
-      <span><kbd class="kbd">Del</kbd> remover item</span>
-      <span><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Del</kbd> cancelar venda</span>
+      <button type="button" class="flex items-center gap-1 hover:text-fg" @click="maisAtalhos = !maisAtalhos" :aria-expanded="maisAtalhos.toString()" aria-controls="pdv-atalhos">
+        {% icon "keyboard" classe="size-4" %}Atalhos
+      </button>
+      <div id="pdv-atalhos" x-show="maisAtalhos" x-cloak x-transition.opacity.duration.150ms @click.outside="maisAtalhos = false" @keydown.escape.window="maisAtalhos = false"
+           class="absolute bottom-full left-4 z-20 mb-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-surface p-3 text-sm text-fg shadow-card">
+        <kbd class="kbd justify-self-start">F2</kbd><span>Buscar produto</span>
+        <kbd class="kbd justify-self-start">F3</kbd><span>Cliente</span>
+        <kbd class="kbd justify-self-start">F4</kbd><span>Desconto</span>
+        <kbd class="kbd justify-self-start">F6</kbd><span>Sangria, suprimento ou despesa</span>
+        <kbd class="kbd justify-self-start">F8</kbd><span>Pagamento</span>
+        <kbd class="kbd justify-self-start">F10</kbd><span>Finalizar</span>
+        <span class="flex gap-1"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd></span><span>Escolher item</span>
+        <kbd class="kbd justify-self-start">Del</kbd><span>Remover item</span>
+        <span class="flex items-center gap-1"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Del</kbd></span><span>Cancelar a venda</span>
+        <kbd class="kbd justify-self-start">3*</kbd><span>Antes do código: multiplica</span>
+      </div>
       <button type="button" class="ml-auto flex items-center gap-1 hover:text-fg" @click="alternarSom()" :aria-pressed="som.toString()">
         <span x-show="som">{% icon "volume-2" classe="size-4" %}</span><span x-show="!som" x-cloak>{% icon "volume-x" classe="size-4" %}</span>Som
       </button>
@@ -161,10 +174,10 @@
   <aside class="flex-col border-border bg-surface lg:flex lg:h-full lg:min-h-0 lg:border-l"
          :class="cobrando ? 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:flex max-lg:max-h-[88dvh] max-lg:rounded-t-2xl max-lg:border-t max-lg:shadow-card' : 'max-lg:hidden'"
          aria-label="Pagamento">
-    <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 lg:p-5">
+    <div class="pdv-total flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 lg:p-5">
       <div class="min-w-0">
         <p class="text-xs font-medium tracking-wide text-muted uppercase">Total</p>
-        <p class="text-4xl font-bold text-primary tabular lg:text-6xl" x-text="moeda(total)"></p>
+        <p x-ref="total" class="text-4xl font-bold text-primary tabular lg:text-6xl" x-text="moeda(total)"></p>
         <p class="mt-1 text-sm text-muted tabular">
           <span x-text="quantidadeItens + (quantidadeItens === 1 ? ' item' : ' itens')"></span>
           <template x-if="descontoTotal"><span> · subtotal <span x-text="moeda(subtotal)"></span> · desconto <span class="text-success" x-text="'- ' + moeda(descontoTotal)"></span></span></template>
@@ -195,9 +208,9 @@
         <p class="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Forma de pagamento</p>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
           <template x-for="f in cfg.formas" :key="f.id">
-            <button type="button" data-forma :class="'cat-' + corForma(f.tipo)"
-                    class="group relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-page px-2 py-3 text-center transition-[colors,transform] duration-150 hover:border-(--cat) hover:bg-(--cat)/8 active:scale-[.97] disabled:pointer-events-none disabled:opacity-50"
-                    @click="adicionarPagamento(f)" :disabled="!itens.length">
+            <button type="button" data-forma :class="['cat-' + corForma(f.tipo), formaEscolhida(f) ? 'border-(--cat) bg-(--cat)/12 shadow-card' : 'border-border bg-page']"
+                    class="group relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-[colors,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-(--cat) hover:bg-(--cat)/8 hover:shadow-card active:translate-y-0 active:scale-[.97] disabled:pointer-events-none disabled:opacity-50"
+                    @click="adicionarPagamento(f)" :disabled="!itens.length" :aria-pressed="formaEscolhida(f).toString()">
               <span class="grid size-10 place-items-center rounded-xl bg-(--cat)/14 text-(--cat) transition-colors duration-150 group-hover:bg-(--cat)/22">
                 {% include "vendas/parciais/icone_forma.html" with tipo="f.tipo" classe="size-5" %}
               </span>
@@ -210,8 +223,9 @@
 
       <ul class="space-y-3">
         <template x-for="(p, i) in pagamentos" :key="p.k">
-          <li class="space-y-2 rounded-xl border border-border bg-page p-3">
-            <div class="flex items-center gap-2" :class="'cat-' + corForma(p.tipo)">
+          <li class="relative space-y-2 overflow-hidden rounded-xl border border-(--cat)/35 bg-page p-3 pl-4" :class="'cat-' + corForma(p.tipo)">
+            <span class="absolute inset-y-0 left-0 w-1 bg-(--cat)" aria-hidden="true"></span>
+            <div class="flex items-center gap-2">
               <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-(--cat)/14 text-(--cat)">{% include "vendas/parciais/icone_forma.html" with tipo="p.tipo" classe="size-4" %}</span>
               <label :for="'pag-' + p.k" class="min-w-0 flex-1 truncate text-sm font-medium" x-text="p.troco ? p.nome + ' (recebido)' : p.nome"></label>
               <button type="button" class="btn btn-fantasma btn-icone btn-sm" @click="removerPagamento(i)" :aria-label="'Remover ' + p.nome">{% icon "x" classe="size-4" %}</button>
@@ -225,7 +239,7 @@
             <template x-if="p.troco">
               <div class="flex flex-wrap gap-1.5">
                 <template x-for="c in cedulas" :key="c">
-                  <button type="button" class="chip" @click="cedula(p, c)" x-text="moeda(c)"></button>
+                  <button type="button" class="chip border border-(--cat)/30 bg-surface font-semibold text-fg tabular hover:border-(--cat) hover:bg-(--cat)/10" :class="p.valor === c && 'border-(--cat) bg-(--cat)/15'" @click="cedula(p, c)" x-text="moeda(c)"></button>
                 </template>
               </div>
             </template>
@@ -248,16 +262,19 @@
         </template>
       </ul>
 
-      <dl class="space-y-1 text-sm" x-show="pagamentos.length" x-cloak>
+      <dl class="space-y-1.5 text-sm" x-show="pagamentos.length" x-cloak>
+        <div class="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+          <div class="h-full rounded-full transition-[width] duration-300" :class="falta ? 'bg-warning' : 'bg-success'" :style="`width: ${total ? Math.min(100, (pago * 100) / total) : 0}%`"></div>
+        </div>
         <div class="flex justify-between"><dt class="text-muted">Pago</dt><dd class="tabular" x-text="moeda(pago)"></dd></div>
         <div class="flex justify-between font-medium" x-show="falta"><dt>Falta</dt><dd class="tabular text-danger" x-text="moeda(falta)"></dd></div>
-        <div class="flex items-center justify-between font-semibold" x-show="troco && !trocoInvalido"><dt>Troco</dt><dd class="text-2xl tabular" x-text="moeda(troco)"></dd></div>
+        <div class="flex items-center justify-between rounded-xl bg-success/12 px-3 py-2 font-semibold" x-show="troco && !trocoInvalido"><dt class="flex items-center gap-1.5">{% icon "coins" classe="size-4 text-success" %}Troco</dt><dd class="text-2xl tabular" x-text="moeda(troco)"></dd></div>
         <p class="flex items-center gap-1.5 text-danger" x-show="trocoInvalido">{% icon "circle-alert" classe="size-4" %}Passou do total: troco só sai do dinheiro.</p>
       </dl>
     </div>
 
     <div class="shrink-0 border-t border-border p-4 lg:p-5">
-      <button type="button" class="btn btn-primario btn-xl w-full" @click="finalizar()" :disabled="!itens.length || enviando">
+      <button type="button" class="btn btn-primario btn-xl w-full transition-shadow duration-300" :class="podeFinalizar && 'pdv-pronto'" @click="finalizar()" :disabled="!itens.length || enviando">
         <span x-show="!enviando">{% icon "check" %}</span><span x-text="enviando ? 'Registrando...' : 'Finalizar venda'"></span><kbd class="kbd ml-auto hidden lg:inline-flex">F10</kbd>
       </button>
     </div>
@@ -267,10 +284,10 @@
   <div x-show="cobrando" x-cloak class="fixed inset-0 z-30 bg-fg/40 lg:hidden" @click="cobrando = false" aria-hidden="true"></div>
 
   {# Barra fixa (celular) #}
-  <div class="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-border bg-surface px-4 py-3 lg:hidden" x-show="!cobrando">
+  <div class="pdv-total fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-border px-4 py-3 lg:hidden" x-show="!cobrando">
     <div class="min-w-0 flex-1">
       <p class="text-xs text-muted" x-text="quantidadeItens + (quantidadeItens === 1 ? ' item' : ' itens')"></p>
-      <p class="text-2xl font-bold text-primary tabular" x-text="moeda(total)"></p>
+      <p x-ref="totalBarra" class="text-2xl font-bold text-primary tabular" x-text="moeda(total)"></p>
     </div>
     <button type="button" class="btn btn-primario btn-lg" @click="cobrar()" :disabled="!itens.length">{% icon "wallet" %}Cobrar</button>
   </div>
@@ -278,7 +295,7 @@
   {# ============================================================ venda concluída #}
   <div x-show="sucesso" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-page/95 p-4" role="dialog" aria-modal="true" aria-labelledby="sucesso-titulo">
     <div class="card w-full max-w-md space-y-5 p-6 text-center">
-      <span class="mx-auto grid size-14 place-items-center rounded-full bg-success/12 text-success">{% icon "circle-check" classe="size-8" %}</span>
+      <span class="pdv-aparecer mx-auto grid size-16 place-items-center rounded-full bg-success/15 text-success ring-8 ring-success/8">{% icon "circle-check" classe="size-9" %}</span>
       <div>
         <h2 id="sucesso-titulo" class="text-lg font-semibold">Venda nº <span x-text="sucesso && sucesso.numero"></span> registrada</h2>
         <p class="text-sm text-muted tabular">Total <span x-text="sucesso && moeda(sucesso.total)"></span><span x-show="sucesso && sucesso.cliente" x-text="sucesso && ' · ' + sucesso.cliente"></span></p>
