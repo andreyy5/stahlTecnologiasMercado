@@ -78,6 +78,11 @@
   --cat-laranja: #c25e1c;
   --cat-rosa: #b8487a;
   --cat-roxo: #7357a6;
+  --cat-grafite: #3f4450;
+  --cat-indigo: #4f5bd5;
+  --cat-lima: #4d7c0f;
+  --cat-marrom: #8a5a3b;
+  --cat-fucsia: #a8329c;
 }
 
 .dark {
@@ -110,6 +115,11 @@
   --cat-laranja: #f08a4b;
   --cat-rosa: #f06fa8;
   --cat-roxo: #a98bf0;
+  --cat-grafite: #d4d4d8;
+  --cat-indigo: #8b95f5;
+  --cat-lima: #9bd14a;
+  --cat-marrom: #c99a72;
+  --cat-fucsia: #e27ad6;
 }
 
 @theme {
@@ -370,6 +380,25 @@
     @apply bg-primary-soft text-fg;
   }
 
+  /* Menu de seção (Catálogo, Estoque, Financeiro, Relatórios): abas grandes, rola no celular. */
+  .nav-secao {
+    @apply flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1.5 shadow-card;
+    scrollbar-width: thin;
+  }
+  .nav-secao-item {
+    @apply inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap text-fg transition-colors duration-150 hover:bg-surface-2;
+  }
+  .nav-secao-item > svg {
+    @apply text-muted;
+  }
+  .nav-secao-item.ativo {
+    @apply bg-primary-soft font-semibold text-fg;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  .nav-secao-item.ativo > svg {
+    @apply text-primary;
+  }
+
   /* Card */
   .card {
     @apply rounded-xl border border-border bg-surface shadow-card;
@@ -499,6 +528,21 @@
   }
   .cat-roxo {
     --cat: var(--cat-roxo);
+  }
+  .cat-grafite {
+    --cat: var(--cat-grafite);
+  }
+  .cat-indigo {
+    --cat: var(--cat-indigo);
+  }
+  .cat-lima {
+    --cat: var(--cat-lima);
+  }
+  .cat-marrom {
+    --cat: var(--cat-marrom);
+  }
+  .cat-fucsia {
+    --cat: var(--cat-fucsia);
   }
   .etiqueta-categoria {
     @apply inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap text-fg;

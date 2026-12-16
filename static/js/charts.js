@@ -200,7 +200,7 @@
   };
 
   // Ordem das cores quando o dado não traz a cor de categoria.
-  const PALETA = ["azul", "verde", "ambar", "roxo", "ciano", "laranja", "rosa", "cinza"];
+  const PALETA = ["azul", "verde", "ambar", "roxo", "ciano", "laranja", "rosa", "cinza", "indigo", "lima", "fucsia", "marrom", "grafite"];
 
   function corCategoria(nome) {
     return token(`cat-${nome || "cinza"}`) || token("primary");

@@ -208,7 +208,7 @@ class EntradaConfirmarView(AdminRequiredMixin, SuccessMessageMixin, FormView):
 - `TaxaCartao`: forma de pagamento (débito/crédito), bandeira (opcional: "Todas", Visa, Master, Elo…), maquininha/adquirente (opcional), parcelas de/até, `percentual`, `tarifa_fixa`, `prazo_recebimento_dias`, vigência (início/fim). Taxas vêm do cadastro: nenhuma taxa fica fixa no código.
 - `CaixaSessao`: operador, `aberto_em`, `valor_abertura` (fundo de troco), `fechado_em`, valores **esperados** por forma (calculados), valores **informados** na conferência, diferença (quebra/sobra), observação, status.
 - `MovimentoCaixa`: sessão, tipo (`SUPRIMENTO`, `SANGRIA`, `DESPESA`, `DEVOLUCAO`, `ESTORNO_DESPESA`), valor, descrição, usuário.
-- `CategoriaDespesa`: nome, tipo (fixa/variável), cor (as mesmas oito do catálogo), ordem, ativa. Seeds: Aluguel, Energia, Água, Internet, Fornecedores, Salários/Pró-labore, Impostos, Manutenção, Embalagens, Outros.
+- `CategoriaDespesa`: nome, tipo (fixa/variável), cor (as mesmas do catálogo), ordem, ativa. Seeds: Aluguel, Energia, Água, Internet, Fornecedores, Salários/Pró-labore, Impostos, Manutenção, Embalagens, Outros.
 - `Despesa` (contas a pagar): descrição, categoria, valor, vencimento, `pago_em`, forma de pagamento, origem (`caixa` = saiu da gaveta, gera `MovimentoCaixa`; ou `conta` = paga por fora), recorrência (nenhuma/mensal; as cópias apontam para a original em `recorrencia_origem`), fornecedor opcional, `entrada` opcional (compra de mercadoria), anexo opcional (PDF/imagem até 5 MB). Cancelar exige motivo; se tinha saído da gaveta, gera `ESTORNO_DESPESA`.
 
 ---
@@ -423,7 +423,7 @@ Regras:
 - Fundo com texto branco em cima (botão primário, badge cheio) usa `bg-primary-solid`, nunca `bg-primary`: o `--primary` do escuro dá só 4,23:1 com branco. Inputs usam `bg-campo`.
 - O vermelho é acento, não fundo: usar em botões principais, indicador do item ativo no menu, foco, gráficos e no TOTAL do PDV. Evitar áreas grandes vermelhas.
 - Os gráficos usam paletas derivadas dos tokens e são re-renderizados ao trocar de tema.
-- Cores de categoria: oito tokens `--cat-*` (cinza, azul, ciano, verde, âmbar, laranja, rosa, roxo), com valor próprio em cada tema, usados via `.cat-<cor>` com `.etiqueta-categoria` ou `.ponto-cor`. Não há vermelho na lista, para não confundir com erro nem com o acento.
+- Cores de categoria: treze tokens `--cat-*` (cinza, grafite, azul, índigo, ciano, verde, lima, âmbar, laranja, marrom, rosa, fúcsia, roxo; as cinco novas em 2026-12-16, migrações `catalogo.0004` e `financeiro.0007` só trocam as opções), com valor próprio em cada tema, usados via `.cat-<cor>` com `.etiqueta-categoria` ou `.ponto-cor`. Não há vermelho na lista, para não confundir com erro nem com o acento.
 
 ### Tipografia
 - **Inter** (ou Geist) para a interface, vendorizada em `static/`.

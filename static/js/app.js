@@ -296,6 +296,15 @@
     }
   });
 
+  // Menu de seção no celular: rola até a aba atual, para ela não ficar escondida na borda.
+  document.querySelectorAll(".nav-secao").forEach((menu) => {
+    const atual = menu.querySelector(".ativo");
+    if (atual && menu.scrollWidth > menu.clientWidth) {
+      const esquerda = atual.getBoundingClientRect().left - menu.getBoundingClientRect().left;
+      menu.scrollLeft += esquerda - (menu.clientWidth - atual.offsetWidth) / 2;
+    }
+  });
+
   // PWA: o service worker só existe fora do desenvolvimento (data-service-worker no <html>).
   // O navegador só aceita em https (Tailscale) ou em localhost; no http do Wi-Fi ele ignora.
   const urlServiceWorker = html.dataset.serviceWorker;

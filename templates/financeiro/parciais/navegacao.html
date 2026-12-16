@@ -1,9 +1,9 @@
 {# Navegação do financeiro (admin). atual: caixas | meu_caixa | despesas | fluxo | formas | taxas #}
-<nav class="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" aria-label="Financeiro">
-  <a href="{% url 'financeiro:inicio' %}" class="chip shrink-0{% if atual == 'caixas' %} ativo" aria-current="page{% endif %}">{% icon "history" classe="size-3.5" %}Caixas</a>
-  <a href="{% url 'financeiro:caixa' %}" class="chip shrink-0{% if atual == 'meu_caixa' %} ativo" aria-current="page{% endif %}">{% icon "wallet" classe="size-3.5" %}Meu caixa</a>
-  <a href="{% url 'financeiro:despesa_lista' %}" class="chip shrink-0{% if atual == 'despesas' %} ativo" aria-current="page{% endif %}">{% icon "receipt" classe="size-3.5" %}Despesas</a>
-  <a href="{% url 'financeiro:fluxo' %}" class="chip shrink-0{% if atual == 'fluxo' %} ativo" aria-current="page{% endif %}">{% icon "chart-column" classe="size-3.5" %}Fluxo de caixa</a>
-  <a href="{% url 'financeiro:forma_lista' %}" class="chip shrink-0{% if atual == 'formas' %} ativo" aria-current="page{% endif %}">{% icon "banknote" classe="size-3.5" %}Formas de pagamento</a>
-  <a href="{% url 'financeiro:taxa_lista' %}" class="chip shrink-0{% if atual == 'taxas' %} ativo" aria-current="page{% endif %}">{% icon "credit-card" classe="size-3.5" %}Taxas de cartão</a>
+<nav class="nav-secao" aria-label="Financeiro">
+  <a href="{% url 'financeiro:inicio' %}" class="nav-secao-item{% if atual == 'caixas' %} ativo" aria-current="page{% endif %}">{% icon "history" classe="size-4.5 shrink-0" %}Caixas</a>
+  <a href="{% url 'financeiro:caixa' %}" class="nav-secao-item{% if atual == 'meu_caixa' %} ativo" aria-current="page{% endif %}">{% icon "wallet" classe="size-4.5 shrink-0" %}Meu caixa</a>
+  <a href="{% url 'financeiro:despesa_lista' %}" class="nav-secao-item{% if atual == 'despesas' %} ativo" aria-current="page{% endif %}">{% icon "receipt" classe="size-4.5 shrink-0" %}Despesas</a>
+  <a href="{% url 'financeiro:fluxo' %}" class="nav-secao-item{% if atual == 'fluxo' %} ativo" aria-current="page{% endif %}">{% icon "chart-column" classe="size-4.5 shrink-0" %}Fluxo de caixa</a>
+  <a href="{% url 'financeiro:forma_lista' %}" class="nav-secao-item{% if atual == 'formas' %} ativo" aria-current="page{% endif %}">{% icon "banknote" classe="size-4.5 shrink-0" %}Formas de pagamento</a>
+  <a href="{% url 'financeiro:taxa_lista' %}" class="nav-secao-item{% if atual == 'taxas' %} ativo" aria-current="page{% endif %}">{% icon "credit-card" classe="size-4.5 shrink-0" %}Taxas de cartão</a>
 </nav>

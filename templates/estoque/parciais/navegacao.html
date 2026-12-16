@@ -1,9 +1,9 @@
 {# Navegação do estoque. atual: alertas | entradas | ajustes | movimentos | inventarios | fornecedores #}
-<nav class="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" aria-label="Estoque">
-  <a href="{% url 'estoque:inicio' %}" class="chip{% if atual == 'alertas' %} ativo" aria-current="page{% endif %}">{% icon "bell-ring" classe="size-3.5" %}Alertas</a>
-  <a href="{% url 'estoque:entrada_lista' %}" class="chip{% if atual == 'entradas' %} ativo" aria-current="page{% endif %}">{% icon "package-plus" classe="size-3.5" %}Entradas</a>
-  <a href="{% url 'estoque:ajuste_novo' %}" class="chip{% if atual == 'ajustes' %} ativo" aria-current="page{% endif %}">{% icon "package-minus" classe="size-3.5" %}Saídas e ajustes</a>
-  <a href="{% url 'estoque:movimento_lista' %}" class="chip{% if atual == 'movimentos' %} ativo" aria-current="page{% endif %}">{% icon "history" classe="size-3.5" %}Movimentações</a>
-  <a href="{% url 'estoque:inventario_lista' %}" class="chip{% if atual == 'inventarios' %} ativo" aria-current="page{% endif %}">{% icon "clipboard-list" classe="size-3.5" %}Inventário</a>
-  <a href="{% url 'estoque:fornecedor_lista' %}" class="chip{% if atual == 'fornecedores' %} ativo" aria-current="page{% endif %}">{% icon "truck" classe="size-3.5" %}Fornecedores</a>
+<nav class="nav-secao" aria-label="Estoque">
+  <a href="{% url 'estoque:inicio' %}" class="nav-secao-item{% if atual == 'alertas' %} ativo" aria-current="page{% endif %}">{% icon "bell-ring" classe="size-4.5 shrink-0" %}Alertas</a>
+  <a href="{% url 'estoque:entrada_lista' %}" class="nav-secao-item{% if atual == 'entradas' %} ativo" aria-current="page{% endif %}">{% icon "package-plus" classe="size-4.5 shrink-0" %}Entradas</a>
+  <a href="{% url 'estoque:ajuste_novo' %}" class="nav-secao-item{% if atual == 'ajustes' %} ativo" aria-current="page{% endif %}">{% icon "package-minus" classe="size-4.5 shrink-0" %}Saídas e ajustes</a>
+  <a href="{% url 'estoque:movimento_lista' %}" class="nav-secao-item{% if atual == 'movimentos' %} ativo" aria-current="page{% endif %}">{% icon "history" classe="size-4.5 shrink-0" %}Movimentações</a>
+  <a href="{% url 'estoque:inventario_lista' %}" class="nav-secao-item{% if atual == 'inventarios' %} ativo" aria-current="page{% endif %}">{% icon "clipboard-list" classe="size-4.5 shrink-0" %}Inventário</a>
+  <a href="{% url 'estoque:fornecedor_lista' %}" class="nav-secao-item{% if atual == 'fornecedores' %} ativo" aria-current="page{% endif %}">{% icon "truck" classe="size-4.5 shrink-0" %}Fornecedores</a>
 </nav>

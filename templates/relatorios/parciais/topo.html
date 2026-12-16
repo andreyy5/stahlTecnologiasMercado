@@ -3,9 +3,9 @@
   {{ page_title }}{% if usa_periodo %} · {{ periodo.inicio|date:"d/m/Y" }}{% if periodo.inicio != periodo.fim %} a {{ periodo.fim|date:"d/m/Y" }}{% endif %}{% endif %}
 </h1>
 <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-  <nav class="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1" aria-label="Relatórios">
+  <nav class="nav-secao" aria-label="Relatórios">
     {% for chave, rotulo, icone in abas_relatorios %}
-      <a href="{% url 'relatorios:'|add:chave %}" class="chip shrink-0{% if aba == chave %} ativo" aria-current="page{% endif %}">{% icon icone classe="size-3.5" %}{{ rotulo }}</a>
+      <a href="{% url 'relatorios:'|add:chave %}" class="nav-secao-item{% if aba == chave %} ativo" aria-current="page{% endif %}">{% icon icone classe="size-4.5 shrink-0" %}{{ rotulo }}</a>
     {% endfor %}
   </nav>
   <div class="flex gap-2">

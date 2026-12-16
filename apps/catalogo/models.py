@@ -16,12 +16,17 @@ class Categoria(ModeloBase):
         # Cada cor é um token (--cat-<cor>) com versão clara e escura em static/css/input.css.
         # Sem vermelho de propósito: no tema escuro o vermelho é o destaque e o sinal de erro.
         CINZA = "cinza", "Cinza"
+        GRAFITE = "grafite", "Grafite"
         AZUL = "azul", "Azul"
+        INDIGO = "indigo", "Índigo"
         CIANO = "ciano", "Ciano"
         VERDE = "verde", "Verde"
+        LIMA = "lima", "Lima"
         AMBAR = "ambar", "Âmbar"
         LARANJA = "laranja", "Laranja"
+        MARROM = "marrom", "Marrom"
         ROSA = "rosa", "Rosa"
+        FUCSIA = "fucsia", "Fúcsia"
         ROXO = "roxo", "Roxo"
 
     nome = models.CharField("nome", max_length=60)
