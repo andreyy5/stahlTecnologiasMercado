@@ -57,7 +57,7 @@ class ProdutoForm(forms.ModelForm):
                 pk=self.instance.categoria_id
             )
         self.fields["categoria"].queryset = categorias.order_by("ordem", "nome")
-        self.fields["categoria"].empty_label = "Sem categoria"
+        self.fields["categoria"].empty_label = "Sem grupo"
 
         codigo = self.fields["codigo_barras"].widget
         codigo.attrs.update(

@@ -71,7 +71,7 @@ VERDADEIRO = {"sim", "s", "1", "x", "true", "verdadeiro", "yes", "y"}
 FALSO = {"nao", "n", "0", "false", "falso", "no"}
 
 MODELO_LINHAS = [
-    COLUNAS,
+    ["grupo" if coluna == "categoria" else coluna for coluna in COLUNAS],
     ["7891234567895", "Água mineral 500 ml", "Bebidas", "UN", "2,50", "12", "não", "não"],
     ["", "Pão francês", "Padaria", "UN", "0,80", "0", "sim", "não"],
 ]
@@ -322,7 +322,7 @@ def _ler_linha(numero: int, valores: list[str], mapa: dict[int, str]) -> LinhaIm
 
     if categoria := celulas.get("categoria", ""):
         if len(categoria) > 60:
-            erros.append("Categoria com mais de 60 letras.")
+            erros.append("Grupo com mais de 60 letras.")
         else:
             dados["categoria"] = categoria
 

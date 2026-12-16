@@ -11,7 +11,7 @@
       <div class="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
         <a href="{% url 'catalogo:categoria_lista' %}" class="btn btn-secundario"
            @click="if ($el.closest('dialog')) { $event.preventDefault(); $el.closest('dialog').close() }">Cancelar</a>
-        <button type="submit" class="btn btn-primario">{% icon "check" %}{% if form.instance.pk %}Salvar{% else %}Criar categoria{% endif %}</button>
+        <button type="submit" class="btn btn-primario">{% icon "check" %}{% if form.instance.pk %}Salvar{% else %}Criar grupo{% endif %}</button>
       </div>
     </form>
     {% endpartialdef %}

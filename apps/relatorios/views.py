@@ -30,7 +30,7 @@ RELATORIOS = [
         "produtos",
         "Produtos",
         "package",
-        "Mais vendidos, curva ABC, margem por produto e categoria, produtos parados.",
+        "Mais vendidos, curva ABC, margem por produto e grupo, produtos parados.",
     ),
     (
         "financeiro",
@@ -316,8 +316,8 @@ class RelatorioProdutosView(RelatorioView):
                 ],
             ),
             Tabela(
-                "Categorias",
-                ["Categoria", "Produtos", "Faturamento", "Custo", "Lucro", "Margem (%)"],
+                "Grupos",
+                ["Grupo", "Produtos", "Faturamento", "Custo", "Lucro", "Margem (%)"],
                 [
                     [c.nome, c.n_produtos, c.faturamento, c.custo, c.lucro, c.margem]
                     for c in r.categorias
@@ -438,8 +438,8 @@ class RelatorioEstoqueView(RelatorioView):
     def tabelas(self, r):
         return [
             Tabela(
-                "Posição atual por categoria",
-                ["Categoria", "Produtos", "A custo", "A preço de venda"],
+                "Posição atual por grupo",
+                ["Grupo", "Produtos", "A custo", "A preço de venda"],
                 [[c.nome, c.n_produtos, c.a_custo, c.a_venda] for c in r.posicao.categorias],
             ),
             Tabela(

@@ -71,13 +71,13 @@
 
     {{ graficos.categorias|json_script:"dados-categorias" }}
     <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
-      {% componente "card" titulo="Faturamento por categoria" icone="chart-column" classe="lg:col-span-3" %}
-        <div data-grafico="barras" data-dados="dados-categorias" role="img" aria-label="Faturamento por categoria. Os valores estão na tabela ao lado."></div>
+      {% componente "card" titulo="Faturamento por grupo" icone="chart-column" classe="lg:col-span-3" %}
+        <div data-grafico="barras" data-dados="dados-categorias" role="img" aria-label="Faturamento por grupo. Os valores estão na tabela ao lado."></div>
       {% endcomponente %}
-      {% componente "card" titulo="Margem por categoria" icone="percent" classe="lg:col-span-2" corpo_classe="" %}
+      {% componente "card" titulo="Margem por grupo" icone="percent" classe="lg:col-span-2" corpo_classe="" %}
         <div class="overflow-x-auto">
           <table class="tabela">
-            <thead><tr><th scope="col">Categoria</th><th scope="col" class="num">Lucro</th><th scope="col" class="num">Margem</th></tr></thead>
+            <thead><tr><th scope="col">Grupo</th><th scope="col" class="num">Lucro</th><th scope="col" class="num">Margem</th></tr></thead>
             <tbody>
               {% for cat in r.categorias %}
                 <tr>

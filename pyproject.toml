@@ -13,6 +13,8 @@ dependencies = [
     "psycopg[binary]>=3.3",
     # Necessário para os ImageField (logo da loja, imagem de produto).
     "pillow>=12",
+    # Servidor WSGI do computador da loja (funciona no Windows; ver scripts/servidor.py).
+    "waitress>=3.0",
 ]
 
 [project.optional-dependencies]

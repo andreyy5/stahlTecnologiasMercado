@@ -151,7 +151,7 @@ def linhas_por_produto(periodo: Periodo) -> list[LinhaProduto]:
             produto_id=item["produto_id"],
             nome=item["produto__nome"],
             unidade=item["produto__unidade"],
-            categoria=item["produto__categoria__nome"] or "Sem categoria",
+            categoria=item["produto__categoria__nome"] or "Sem grupo",
             cor=item["produto__categoria__cor"] or "cinza",
             quantidade=item["qtd"],
             faturamento=centavos(item["fat"]),

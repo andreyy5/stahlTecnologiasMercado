@@ -23,8 +23,8 @@ class CategoriaListView(AdminRequiredMixin, PageTitleMixin, ListView):
     model = Categoria
     template_name = "catalogo/categoria_lista.html"
     context_object_name = "categorias"
-    page_title = "Categorias"
-    breadcrumbs = [("Produtos", "catalogo:produto_lista"), ("Categorias", None)]
+    page_title = "Grupos"
+    breadcrumbs = [("Produtos", "catalogo:produto_lista"), ("Grupos", None)]
 
     def get_queryset(self):
         return Categoria.objects.annotate(
@@ -45,15 +45,15 @@ class _CategoriaFormMixin(
 
 
 class CategoriaCreateView(_CategoriaFormMixin, AuditoriaMixin, CreateView):
-    page_title = "Nova categoria"
-    breadcrumbs = [("Categorias", "catalogo:categoria_lista"), ("Nova", None)]
-    success_message = "Categoria “%(nome)s” criada."
+    page_title = "Novo grupo"
+    breadcrumbs = [("Grupos", "catalogo:categoria_lista"), ("Novo", None)]
+    success_message = "Grupo “%(nome)s” criado."
 
 
 class CategoriaUpdateView(_CategoriaFormMixin, UpdateView):
-    page_title = "Editar categoria"
-    breadcrumbs = [("Categorias", "catalogo:categoria_lista"), ("Editar", None)]
-    success_message = "Categoria “%(nome)s” salva."
+    page_title = "Editar grupo"
+    breadcrumbs = [("Grupos", "catalogo:categoria_lista"), ("Editar", None)]
+    success_message = "Grupo “%(nome)s” salvo."
 
 
 class CategoriaMoverView(AdminRequiredMixin, View):

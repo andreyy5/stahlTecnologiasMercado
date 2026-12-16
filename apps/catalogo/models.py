@@ -28,18 +28,18 @@ class Categoria(ModeloBase):
     cor = models.CharField("cor", max_length=10, choices=Cor, default=Cor.CINZA)
     ordem = models.PositiveSmallIntegerField("ordem", default=0)
     ativa = models.BooleanField(
-        "ativa", default=True, help_text="Categorias inativas somem dos filtros e do PDV."
+        "ativo", default=True, help_text="Grupos inativos somem dos filtros e do PDV."
     )
 
     class Meta:
-        verbose_name = "categoria"
-        verbose_name_plural = "categorias"
+        verbose_name = "grupo"
+        verbose_name_plural = "grupos"
         ordering = ["ordem", "nome"]
         constraints = [
             models.UniqueConstraint(
                 Lower("nome"),
                 name="catalogo_categoria_nome_unico",
-                violation_error_message="Já existe uma categoria com esse nome.",
+                violation_error_message="Já existe um grupo com esse nome.",
             )
         ]
 
@@ -99,7 +99,7 @@ class Produto(ModeloBase):
     codigo_interno = models.PositiveIntegerField("código interno", unique=True, editable=False)
     categoria = models.ForeignKey(
         Categoria,
-        verbose_name="categoria",
+        verbose_name="grupo",
         on_delete=models.PROTECT,
         null=True,
         blank=True,

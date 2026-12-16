@@ -363,7 +363,7 @@ def contar(inventario: Inventario, produto: Produto, quantidade, *, somar: bool 
     """Registra a contagem: bipar soma; digitar a quantidade substitui."""
     _exigir_aberto(inventario)
     if inventario.categoria_id and produto.categoria_id != inventario.categoria_id:
-        raise ErroEstoque(f"{produto.nome} não é da categoria {inventario.categoria.nome}.")
+        raise ErroEstoque(f"{produto.nome} não é do grupo {inventario.categoria.nome}.")
     quantidade = Decimal(quantidade)
     if quantidade < 0:
         raise ErroEstoque("A quantidade não pode ser negativa.")

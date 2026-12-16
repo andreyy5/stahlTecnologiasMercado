@@ -42,17 +42,17 @@
 
   {{ graficos.posicao|json_script:"dados-posicao" }}
   <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
-    {% componente "card" titulo="Estoque por categoria (a custo)" icone="warehouse" classe="lg:col-span-3" %}
+    {% componente "card" titulo="Estoque por grupo (a custo)" icone="warehouse" classe="lg:col-span-3" %}
       {% if r.posicao.categorias %}
-        <div data-grafico="barras" data-dados="dados-posicao" role="img" aria-label="Valor do estoque a custo por categoria. Os valores estão na tabela ao lado."></div>
+        <div data-grafico="barras" data-dados="dados-posicao" role="img" aria-label="Valor do estoque a custo por grupo. Os valores estão na tabela ao lado."></div>
       {% else %}
         <p class="py-6 text-sm text-muted">Nenhum produto com estoque.</p>
       {% endif %}
     {% endcomponente %}
-    {% componente "card" titulo="Posição por categoria" icone="table" classe="lg:col-span-2" corpo_classe="" %}
+    {% componente "card" titulo="Posição por grupo" icone="table" classe="lg:col-span-2" corpo_classe="" %}
       <div class="overflow-x-auto">
         <table class="tabela">
-          <thead><tr><th scope="col">Categoria</th><th scope="col" class="num">A custo</th><th scope="col" class="num">A venda</th></tr></thead>
+          <thead><tr><th scope="col">Grupo</th><th scope="col" class="num">A custo</th><th scope="col" class="num">A venda</th></tr></thead>
           <tbody>
             {% for cat in r.posicao.categorias %}
               <tr>

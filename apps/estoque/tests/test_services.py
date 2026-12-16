@@ -301,7 +301,7 @@ class TestInventario:
 
     def test_produto_de_outra_categoria(self, admin):
         inv = Inventario.objects.create(categoria=CategoriaFactory(), criado_por=admin)
-        with pytest.raises(ErroEstoque, match="não é da categoria"):
+        with pytest.raises(ErroEstoque, match="não é do grupo"):
             contar(inv, ProdutoFactory(), 1)
 
     def test_confirmar_gera_as_diferencas(self, admin):

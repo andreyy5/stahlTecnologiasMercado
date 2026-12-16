@@ -319,7 +319,7 @@ class TestCategorias:
             reverse("catalogo:categoria_nova"), {"nome": "bebidas", "cor": "azul"}, **HTMX
         )
         assert resposta.status_code == 200
-        assert "Já existe uma categoria com esse nome" in resposta.content.decode()
+        assert "Já existe um grupo com esse nome" in resposta.content.decode()
 
     def test_inativar_pela_edicao(self, cliente_admin):
         categoria = CategoriaFactory()

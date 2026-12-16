@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 admin.site.site_header = "Stahl Tecnologias"
 admin.site.site_title = "Stahl"
@@ -18,6 +18,14 @@ urlpatterns = [
     path("", include("apps.vendas.urls")),
     path("admin/", admin.site.urls),
 ]
+
+if settings.STAHL_SERVIR_ARQUIVOS:
+    from apps.core.arquivos import ArquivoEstaticoView, ArquivoMidiaView
+
+    urlpatterns += [
+        re_path(r"^static/(?P<caminho>.+)$", ArquivoEstaticoView.as_view()),
+        re_path(r"^media/(?P<caminho>.+)$", ArquivoMidiaView.as_view()),
+    ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -121,7 +121,7 @@ class Inventario(ModeloBase):
     descricao = models.CharField("descrição", max_length=80, blank=True)
     categoria = models.ForeignKey(
         Categoria,
-        verbose_name="categoria",
+        verbose_name="grupo",
         on_delete=models.PROTECT,
         null=True,
         blank=True,

@@ -73,7 +73,7 @@ def posicao_estoque() -> Posicao:
     return Posicao(
         categorias=[
             PosicaoCategoria(
-                nome=linha["categoria__nome"] or "Sem categoria",
+                nome=linha["categoria__nome"] or "Sem grupo",
                 cor=linha["categoria__cor"] or "cinza",
                 n_produtos=linha["n"],
                 a_custo=centavos(linha["custo"]),

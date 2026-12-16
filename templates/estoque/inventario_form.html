@@ -1,4 +1,4 @@
 {% extends "estoque/form_simples.html" %}
-{% block intro %}<p class="text-sm text-muted">Conte tudo ou uma categoria. Enquanto a contagem estiver aberta, nada muda no estoque: as diferenças só entram quando você confirmar.</p>{% endblock %}
+{% block intro %}<p class="text-sm text-muted">Conte tudo ou um grupo. Enquanto a contagem estiver aberta, nada muda no estoque: as diferenças só entram quando você confirmar.</p>{% endblock %}
 {% block voltar %}{% url 'estoque:inventario_lista' %}{% endblock %}
 {% block botao %}Começar a contagem{% endblock %}

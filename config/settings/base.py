@@ -173,6 +173,11 @@ MESSAGE_TAGS = {
 STAHL_CAIXA_ABERTO = "apps.financeiro.services.caixa_aberto_de"
 # URL (nome) para onde o CaixaAbertoRequiredMixin manda quem não tem caixa aberto.
 STAHL_URL_ABRIR_CAIXA = "financeiro:caixa"
+# Servidor da loja (sem nginx): o próprio Django entrega /static/ e /media/ (ver config/urls.py).
+STAHL_SERVIR_ARQUIVOS = False
+# Pasta das cópias de segurança (comando `backup`). Pode ser uma pasta do Google Drive/OneDrive.
+STAHL_PASTA_BACKUP = env("STAHL_PASTA_BACKUP") or str(BASE_DIR / "backups")
+STAHL_BACKUP_MANTER_DIAS = int(env("STAHL_BACKUP_MANTER_DIAS", "30"))
 
 LOGGING = {
     "version": 1,

@@ -47,7 +47,7 @@ Módulos:
 | Testes | **pytest + pytest-django + factory_boy** | |
 | Qualidade | **ruff** (lint + format) | |
 | Dev | `django-browser-reload`, `django-debug-toolbar` | Apenas em dev |
-| Deploy | Docker + Coolify **[CONFIRMAR hospedagem, ver §12]** | |
+| Deploy | **Computador da loja**: waitress + Tailscale (https), sem domínio nem VPS | Decidido em 2026-12-16. Passo a passo em `docs/servidor_loja.md`. Docker/VPS fica para depois |
 | Mobile | **PWA** (manifest + service worker simples) | Para "instalar" no celular |
 
 Não adicionar bibliotecas fora desta lista sem justificar e perguntar.
@@ -546,6 +546,11 @@ python scripts/baixar_vendor.py      # atualiza htmx/alpine/inter/lucide/zxing (
 python manage.py seed_demo           # dados de demonstração (só com DEBUG e banco sem vendas; --meses 6 --vendas-por-dia 60 --produtos 300 --semente 2026 --forcar)
 python manage.py verificar_estoque   # estoque_atual × soma dos movimentos (sai com erro se divergir)
 python manage.py gerar_recorrentes   # gera as despesas mensais até o fim do mês que vem (as telas já fazem isso ao abrir)
+python manage.py backup             # cópia do banco + fotos/anexos (.zip) em STAHL_PASTA_BACKUP; apaga as de 30+ dias
+
+# servidor da loja (ver docs/servidor_loja.md)
+.venv\Scripts\python.exe scripts\instalar_loja.py  # no computador da loja, como administrador: .env, firewall, início automático, Tailscale
+just servidor                       # waitress na porta 8000 (settings loja), com backup a cada 6 h
 ```
 
 Atualize esta seção sempre que um comando mudar.
@@ -569,7 +574,7 @@ Atualize esta seção sempre que um comando mudar.
 ---
 
 ## 12. Decisões em aberto [CONFIRMAR]
-1. **Hospedagem:** (a) servidor na nuvem (Coolify/VPS), acessível de qualquer lugar, mas o caixa para se a internet cair; ou (b) servidor no computador do mercado, acessível pelo celular via Wi-Fi local, sem depender de internet para vender. *Sugestão: (b) para o caixa + backup automático diário para a nuvem; reavaliar depois.*
+1. ~~**Hospedagem**~~: resolvido em 2026-12-16 (computador da loja + Tailscale; ver "Decisões tomadas").
 2. ~~**"Vender no preço"**~~: resolvido em 2026-12-14 (preço fixo por unidade, sem atacado).
 3. ~~**Fiado**~~: resolvido em 2026-12-15 (não vai existir).
 4. **Impressora térmica:** modelo ainda não definido (por enquanto não há impressora). Cupom em 80 mm, configurável para 58 mm em Configurações; A4/PDF pelo navegador.
@@ -599,6 +604,8 @@ _(Registrar aqui cada decisão confirmada, com data. Ex.: "2026-12-15: hospedage
 - **2026-12-15: Relatórios (Fase 7).** Exportar = CSV que abre no Excel (UTF-8 com BOM, `;`, vírgula decimal, proteção contra fórmula), sem biblioteca nova. A DRE conta as despesas pelo **vencimento** (competência), pagas ou não; a conta de compra de mercadoria (`Despesa.entrada`) **não** entra como despesa, porque vira CMV quando o produto é vendido. Curva ABC: o produto é A enquanto o acumulado *antes* dele for < 80% (B até 95%). Segmentos de clientes (últimos 180 dias): Novos (1ª compra há ≤ 30 dias), Fiéis (≥ 4 compras e comprou nos últimos 30 dias), Em risco (≥ 4 compras e sumiu há 30+ dias), Ocasionais (o resto). Previsão do mês: média do mesmo dia da semana nas últimas 8 semanas (faixa pelos quartis). O `seed_demo` foi antecipado para a Fase 7.
 - **2026-12-15: Painel (Fase 8).** Sem o card "recebíveis nos próximos 7 dias" (o cartão cai na hora). O operador vê Hoje e meta, o próprio caixa (sem o valor esperado: fechamento às cegas), mais vendidos só em quantidade, clientes por frequência, horários de pico, alertas de estoque (levam à lista de produtos) e a dica do dia; sem lucro, margem, previsão, formas de pagamento, contas e clientes por valor. "Hoje" compara com a média do mesmo dia da semana **até o mesmo horário** (8 semanas). Hoje e caixa são ao vivo; o resto fica 10 min em cache.
 - **2026-12-15: Campo de produto com sugestões.** `InputProduto` (entrada, inventário e ajuste) mostra a lista enquanto se digita; escolher troca o texto pelo código do produto (barras ou interno), então o servidor sempre recebe um código exato. O leitor USB continua igual (só números: Enter manda o código). Cadastros de cliente, fornecedor e despesa ganharam seções, exemplos nos campos, máscara de telefone/CPF/CNPJ (`x-mascara`, só visual) e o anexo `InputArquivo`.
+- **2026-12-16: "Categorias" do catálogo viram "Grupos" na tela.** Só os textos mudaram (menu, títulos, filtros, relatórios, CSV; URL `/produtos/grupos/`; o modelo de importação usa a coluna `grupo` e ainda aceita `categoria`). No código e no banco continua `Categoria`/`categoria` (migrações `catalogo.0003` e `estoque.0003` só trocam rótulos). As categorias de **despesa** (Financeiro) continuam "categorias".
+- **2026-12-16: Servidor na loja (sem domínio nem VPS).** O computador do mercado roda o sistema com **waitress** (dependência nova, aprovada) e as settings `config.settings.loja`: `DEBUG` desligado, chave secreta no `.env`, hosts = nome/IPs da máquina + o endereço do Tailscale, cookies sem `secure` (o Wi-Fi da loja é http). O próprio Django entrega `/static/` (público) e `/media/` (com login; anexos de despesa só para o admin) em `apps/core/arquivos.py`, sem nginx. **Tailscale** (`tailscale serve`) dá https para a câmera do celular e acesso de fora, só para aparelhos da conta. `scripts/servidor.py` gera o CSS, migra, junta os estáticos e faz backup ao ligar e a cada 6 h (comando `backup`: cópia segura do SQLite + `media/` em .zip, 30 dias). `scripts/instalar_loja.py` cria o `.env`, libera a porta no firewall (redes privadas) e registra o início automático no Agendador de Tarefas. O `manage.py` lê `DJANGO_SETTINGS_MODULE` do `.env`.
 - **2026-12-14: Custo unitário com 4 casas.** Custo médio, custo da entrada e snapshot do custo na venda usam `decimal_places=4`, para o arredondamento não se acumular no CMV (ex.: fardo de 12 por R$ 10,00 = R$ 0,8333 a unidade). Na tela tudo aparece em centavos.
 
 ---
@@ -641,4 +648,5 @@ _(O Claude Code atualiza esta seção ao final de cada fase ou sessão.)_
 - O cadastro de usuários continua no admin do Django (`/admin/`). O PIN já tem tela própria ("Meu PIN").
 - O campo de dinheiro corrige o cursor no foco e no clique. Se a máscara ainda incomodar no celular, revisar.
 - Menu: os itens de fases futuras aparecem como "Em breve" (`apps/core/menu.py`). Estoque e Financeiro têm badge (`ItemMenu.badge`).
-- Os testes rodam em SQLite. Rodar em Postgres antes do deploy (Fase 9).
+- Os testes rodam em SQLite, que é o banco da loja. Postgres só se um dia for para VPS.
+- Servidor da loja pronto (`docs/servidor_loja.md`), testado neste computador pelo IP da rede (login, telas, cadastro por modal, backup). Falta instalar no computador do mercado e configurar o Tailscale lá.

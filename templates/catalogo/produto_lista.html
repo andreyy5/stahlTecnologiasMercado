@@ -19,13 +19,13 @@
         hx-sync="this:replace">
     <div class="flex flex-col gap-3 sm:flex-row">
       <div class="min-w-0 flex-1">{{ busca.q }}</div>
-      <label class="sr-only" for="filtro-categoria">Categoria</label>
+      <label class="sr-only" for="filtro-categoria">Grupo</label>
       <select name="categoria" id="filtro-categoria" class="campo sm:w-56">
-        <option value="">Todas as categorias</option>
+        <option value="">Todos os grupos</option>
         {% for categoria in categorias %}
           <option value="{{ categoria.pk }}"{% if categoria_atual == categoria.pk|stringformat:'s' %} selected{% endif %}>{{ categoria.nome }}</option>
         {% endfor %}
-        <option value="sem"{% if categoria_atual == 'sem' %} selected{% endif %}>Sem categoria</option>
+        <option value="sem"{% if categoria_atual == 'sem' %} selected{% endif %}>Sem grupo</option>
       </select>
     </div>
     <div class="-mx-1 flex gap-1 overflow-x-auto px-1" role="radiogroup" aria-label="Situação">
@@ -74,7 +74,7 @@
             <thead>
               <tr>
                 <th scope="col">Produto</th>
-                <th scope="col" class="hidden @4xl:table-cell">Categoria</th>
+                <th scope="col" class="hidden @4xl:table-cell">Grupo</th>
                 <th scope="col" class="num">Preço</th>
                 <th scope="col" class="num">Estoque</th>
                 {% if user.is_admin %}

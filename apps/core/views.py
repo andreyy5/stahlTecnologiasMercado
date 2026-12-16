@@ -98,7 +98,7 @@ class _FormDemonstracao(forms.Form):
     nome = forms.CharField(label="Nome do produto", help_text="Como aparece no cupom.")
     preco = forms.DecimalField(label="Preço de venda", widget=InputMoeda())
     categoria = forms.ChoiceField(
-        label="Categoria",
+        label="Grupo",
         choices=[("", "Selecione..."), ("agua", "Água"), ("bomboniere", "Bomboniere")],
     )
     observacao = forms.CharField(

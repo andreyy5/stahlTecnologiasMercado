@@ -14,9 +14,12 @@ db.sqlite3
 db.sqlite3-journal
 /media/
 /staticfiles/
+/backups/
+/logs/
 
 # Ambiente
 .env
+.env.antes-da-loja
 
 # Tailwind: binário standalone (baixado por `just tailwind-install`) e CSS gerado
 /bin/

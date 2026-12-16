@@ -38,6 +38,14 @@ run:
 dev:
     {{ python }} scripts/dev.py
 
+# Servidor da loja (waitress, settings loja). Instalar no computador da loja: scripts/instalar_loja.py
+servidor:
+    {{ python }} scripts/servidor.py
+
+# Cópia de segurança agora (banco + fotos/anexos)
+backup:
+    {{ python }} manage.py backup
+
 # Aplica as migrações
 migrate:
     {{ python }} manage.py migrate
